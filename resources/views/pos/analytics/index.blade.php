@@ -96,7 +96,7 @@
 
         <!-- 3. Total Paid / Cash Inflow -->
         <div class="col">
-            <div class="analytics-card p-3 h-100 position-relative overflow-hidden" style="border-top: 3px solid #0d6efd;">
+            <div class="analytics-card p-3 h-100 position-relative overflow-hidden" style="border-top: 3px solid var(--theme-accent, #c5a880);">
                 <div class="d-flex justify-content-between align-items-start">
                     <div class="w-100">
                         <div class="analytics-metric-title text-primary">Total Paid (Inflow)</div>
@@ -226,7 +226,7 @@
 
             {{-- Card --}}
             <div class="col-6 col-sm-4 col-xl-2">
-                <div class="p-2 rounded-3 border bg-light h-100 d-flex flex-column justify-content-between" style="border-left: 3px solid #0d6efd !important;">
+                <div class="p-2 rounded-3 border bg-light h-100 d-flex flex-column justify-content-between" style="border-left: 3px solid var(--theme-accent, #c5a880) !important;">
                     <div class="d-flex align-items-center justify-content-between mb-1">
                         <span class="small fw-bold text-primary"><i class="fas fa-credit-card me-1"></i>Card</span>
                         <span class="badge bg-primary bg-opacity-10 text-primary rounded-pill" style="font-size:0.68rem;">{{ number_format($paymentMethodBreakdown['card_pct'] ?? 0, 1) }}%</span>

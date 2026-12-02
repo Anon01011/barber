@@ -884,9 +884,11 @@ class BookingController extends Controller
             'status' => 'required|in:pending,confirm,confirmed,arrived,started,staff_completed,completed,cancelled,no_show,frozen'
         ]);
 
-        // Restrict 'completed' status to authorized roles only
-        if ($request->status === 'completed' && !auth()->user()->hasAnyRole(['super_admin', 'salon_admin', 'manager', 'receptionist'])) {
-            return response()->json(['success' => false, 'message' => 'Unauthorized to complete appointments. Only managers and receptionists can perform this action.'], 403);
+        // Restrict 'completed' status to authorized roles/permissions (pure employees use 'staff_completed')
+        $currentUser = auth()->user();
+        $isPureEmployee = $currentUser->hasRole('employee') && !$currentUser->roles()->whereNotIn('name', ['employee', 'customer'])->exists();
+        if ($request->status === 'completed' && ($isPureEmployee || (!$currentUser->hasAnyRole(['super_admin', 'salon_admin', 'manager', 'receptionist']) && !$currentUser->can('bookings.edit') && !$currentUser->can('bookings.manage_status')))) {
+            return response()->json(['success' => false, 'message' => 'Unauthorized to complete appointments. Only managers and authorized staff can perform this action.'], 403);
         }
 
         // Allow 'staff_completed' for all roles (including employees)
@@ -1060,9 +1062,11 @@ class BookingController extends Controller
             'tip_amount' => 'nullable|numeric|min:0'
         ]);
 
-        // Restrict completion with payment to authorized roles only
-        if (!auth()->user()->hasAnyRole(['super_admin', 'salon_admin', 'manager', 'receptionist'])) {
-            return response()->json(['success' => false, 'message' => 'Unauthorized to complete appointments. Only managers and receptionists can perform this action.'], 403);
+        // Restrict completion with payment to authorized roles/permissions (pure employees excluded)
+        $currentUser = auth()->user();
+        $isPureEmployee = $currentUser->hasRole('employee') && !$currentUser->roles()->whereNotIn('name', ['employee', 'customer'])->exists();
+        if ($isPureEmployee || (!$currentUser->hasAnyRole(['super_admin', 'salon_admin', 'manager', 'receptionist']) && !$currentUser->can('bookings.edit') && !$currentUser->can('bookings.manage_status'))) {
+            return response()->json(['success' => false, 'message' => 'Unauthorized to complete appointments. Only managers and authorized staff can perform this action.'], 403);
         }
 
         try {
@@ -1320,7 +1324,7 @@ class BookingController extends Controller
      *
      * @return \Illuminate\View\View
      */
-    public function stats()
+    public function stats(Request $request)
     {
         // Get current salon
         $salon = app()->bound('current_salon') ? app('current_salon') : null;
@@ -1337,6 +1341,52 @@ class BookingController extends Controller
         $startOfMonth = now($timezone)->startOfMonth();
         $thirtyDaysAgo = now($timezone)->subDays(30);
 
+        // Date range filter resolution
+        $dateRange = $request->get('date_range', '6_months');
+        $customStart = $request->get('start_date');
+        $customEnd = $request->get('end_date');
+
+        if ($customStart && $customEnd) {
+            try {
+                $filterStart = Carbon::parse($customStart, $timezone)->startOfDay();
+                $filterEnd = Carbon::parse($customEnd, $timezone)->endOfDay();
+                $dateRange = 'custom';
+            } catch (\Exception $e) {
+                $filterStart = now($timezone)->subMonths(6)->startOfDay();
+                $filterEnd = now($timezone)->endOfDay();
+            }
+        } elseif ($dateRange === 'today') {
+            $filterStart = now($timezone)->startOfDay();
+            $filterEnd = now($timezone)->endOfDay();
+        } elseif ($dateRange === 'yesterday') {
+            $filterStart = now($timezone)->subDay()->startOfDay();
+            $filterEnd = now($timezone)->subDay()->endOfDay();
+        } elseif ($dateRange === 'this_week') {
+            $filterStart = now($timezone)->startOfWeek();
+            $filterEnd = now($timezone)->endOfWeek();
+        } elseif ($dateRange === 'this_month') {
+            $filterStart = now($timezone)->startOfMonth();
+            $filterEnd = now($timezone)->endOfMonth();
+        } elseif ($dateRange === 'last_30_days') {
+            $filterStart = now($timezone)->subDays(30)->startOfDay();
+            $filterEnd = now($timezone)->endOfDay();
+        } elseif ($dateRange === 'this_year') {
+            $filterStart = now($timezone)->startOfYear();
+            $filterEnd = now($timezone)->endOfYear();
+        } elseif ($dateRange === 'all') {
+            $filterStart = now($timezone)->subYears(10)->startOfDay();
+            $filterEnd = now($timezone)->endOfDay();
+        } else {
+            $dateRange = '6_months';
+            $filterStart = now($timezone)->subMonths(6)->startOfDay();
+            $filterEnd = now($timezone)->endOfDay();
+        }
+
+        $startDateFormatted = $filterStart->format('Y-m-d');
+        $endDateFormatted = $filterEnd->format('Y-m-d');
+        $filterStartUtc = $filterStart->copy()->setTimezone('UTC');
+        $filterEndUtc = $filterEnd->copy()->setTimezone('UTC');
+
         // Helper to get UTC range for a salon date
         $getUtcRange = function ($date) use ($timezone) {
             $start = Carbon::parse($date, $timezone)->startOfDay()->setTimezone('UTC');
@@ -1352,8 +1402,10 @@ class BookingController extends Controller
             });
         };
 
-        // Basic stats
-        $totalBookings = $nonPosBookingQuery(Booking::where('salon_id', $salonId))->count();
+        // Basic stats scoped to filter window
+        $totalBookings = $nonPosBookingQuery(Booking::where('salon_id', $salonId))
+            ->whereBetween('start_time', [$filterStartUtc, $filterEndUtc])
+            ->count();
 
         // Today's range
         [$todayStart, $todayEnd] = $getUtcRange($today);
@@ -1380,10 +1432,16 @@ class BookingController extends Controller
             ->where('start_time', '>', now('UTC'))
             ->whereNotIn('status', ['completed', 'cancelled', 'staff_completed'])
             ->count();
-        $completedBookings = $nonPosBookingQuery(Booking::where('salon_id', $salonId))->whereIn('status', ['completed', 'staff_completed'])->count();
-        $cancelledBookings = Booking::where('salon_id', $salonId)->where('status', 'cancelled')->count();
+        $completedBookings = $nonPosBookingQuery(Booking::where('salon_id', $salonId))
+            ->whereBetween('start_time', [$filterStartUtc, $filterEndUtc])
+            ->whereIn('status', ['completed', 'staff_completed'])
+            ->count();
+        $cancelledBookings = Booking::where('salon_id', $salonId)
+            ->whereBetween('start_time', [$filterStartUtc, $filterEndUtc])
+            ->where('status', 'cancelled')
+            ->count();
 
-        // POS Sales stats (Today/Month/Total) for revenue inclusion
+        // POS Sales stats (Today/Month/Filtered Window) for revenue inclusion
         $posToday = \App\Models\PosSale::where('salon_id', $salonId)
             ->whereBetween('sale_date', [$todayStart, $todayEnd])
             ->where('payment_status', '!=', 'pending')
@@ -1395,28 +1453,32 @@ class BookingController extends Controller
             ->where('status', '!=', 'voided');
 
         $posTotal = \App\Models\PosSale::where('salon_id', $salonId)
+            ->whereBetween('sale_date', [$filterStartUtc, $filterEndUtc])
             ->where('payment_status', '!=', 'pending')
             ->where('status', '!=', 'voided');
 
-        // Additional metrics
+        // Additional metrics in window
         $bookingCompletionRate = $totalBookings > 0 ? round(($completedBookings / $totalBookings) * 100) : 0;
         $cancellationRate = $totalBookings > 0 ? round(($cancelledBookings / $totalBookings) * 100) : 0;
 
         // Average booking value (excluding tips) - Deduplicated
         $avgBookingValue = $nonPosBookingQuery(Booking::where('salon_id', $salonId))
+            ->whereBetween('start_time', [$filterStartUtc, $filterEndUtc])
             ->whereIn('status', ['completed', 'staff_completed'])
             ->avg('amount') ?? 0;
 
         // Average tip value - Deduplicated
         $avgTipValue = $nonPosBookingQuery(Booking::where('salon_id', $salonId))
+            ->whereBetween('start_time', [$filterStartUtc, $filterEndUtc])
             ->whereIn('status', ['completed', 'staff_completed'])
             ->avg('tip_amount') ?? 0;
 
         // Get Timezone Offset
         $offset = now($timezone)->format('P');
 
-        // Peak hours (most common booking hour) - Adjust for Timezone
+        // Peak hours (most common booking hour) - Adjust for Timezone in window
         $peakHour = Booking::where('salon_id', $salonId)
+            ->whereBetween('start_time', [$filterStartUtc, $filterEndUtc])
             ->select(DB::raw("HOUR(CONVERT_TZ(start_time, '+00:00', '$offset')) as hour"), DB::raw('COUNT(*) as count'))
             ->groupBy('hour')
             ->orderBy('count', 'desc')
@@ -1424,8 +1486,9 @@ class BookingController extends Controller
 
         $peakHourFormatted = $peakHour ? date('g A', strtotime($peakHour->hour . ':00')) : 'N/A';
 
-        // Busiest day of week - Adjust for Timezone
+        // Busiest day of week - Adjust for Timezone in window
         $busiestDay = Booking::where('salon_id', $salonId)
+            ->whereBetween('start_time', [$filterStartUtc, $filterEndUtc])
             ->select(DB::raw("DAYNAME(CONVERT_TZ(start_time, '+00:00', '$offset')) as day"), DB::raw('COUNT(*) as count'))
             ->groupBy('day')
             ->orderBy('count', 'desc')
@@ -1444,9 +1507,10 @@ class BookingController extends Controller
                 ->avg('ratings.rating') ?? 0;
         }
 
-        // Repeat customers (customers with more than 1 booking)
+        // Repeat customers in window
         $repeatCustomers = DB::table('bookings')
             ->where('salon_id', $salonId)
+            ->whereBetween('start_time', [$filterStartUtc, $filterEndUtc])
             ->select('customer_id', DB::raw('COUNT(*) as booking_count'))
             ->groupBy('customer_id')
             ->having('booking_count', '>', 1)
@@ -1454,25 +1518,28 @@ class BookingController extends Controller
 
         $totalCustomers = DB::table('bookings')
             ->where('salon_id', $salonId)
+            ->whereBetween('start_time', [$filterStartUtc, $filterEndUtc])
             ->distinct('customer_id')
             ->count('customer_id');
         $repeatCustomerRate = $totalCustomers > 0 ? round(($repeatCustomers / $totalCustomers) * 100) : 0;
 
-        // Revenue calculations (Combined Booking and POS)
+        // Revenue calculations (Combined Booking and POS in window)
         // Note: We exclude bookings linked to POS from the booking SUM because their revenue is already in $posRevenueTotal
         $bookingRevenueTotal = $nonPosBookingQuery(Booking::where('salon_id', $salonId))
+            ->whereBetween('start_time', [$filterStartUtc, $filterEndUtc])
             ->whereIn('status', ['completed', 'staff_completed'])
             ->sum('amount') ?? 0;
         $bookingTipsTotal = $nonPosBookingQuery(Booking::where('salon_id', $salonId))
+            ->whereBetween('start_time', [$filterStartUtc, $filterEndUtc])
             ->whereIn('status', ['completed', 'staff_completed'])
             ->sum('tip_amount') ?? 0;
 
         $posRevenueTotal = $posTotal->sum('total') - $posTotal->sum('tip');
         $posTipsTotal = $posTotal->sum('tip');
 
-        $totalBookingAmount = $bookingRevenueTotal + $posRevenueTotal; // Combined Gross Revenue
+        $totalBookingAmount = $bookingRevenueTotal + $posRevenueTotal; // Combined Gross Revenue in window
         $totalTips = $bookingTipsTotal + $posTipsTotal;
-        $totalRevenue = $totalBookingAmount + $totalTips; // Total Earnings
+        $totalRevenue = $totalBookingAmount + $totalTips; // Total Earnings in window
 
         // Today
         $todayBookingRev = $nonPosBookingQuery(Booking::where('salon_id', $salonId))
@@ -1570,7 +1637,7 @@ class BookingController extends Controller
             ->get();
 
         // Get top services (Unified Bookings + POS without duplicates)
-        $bookingServiceCounts = $nonPosBookingQuery(Booking::where('salon_id', $salonId))
+        $bookingServiceCounts = Booking::where('salon_id', $salonId)
             ->whereIn('status', ['completed', 'staff_completed'])
             ->select('service_id', DB::raw('count(*) as booking_count'))
             ->groupBy('service_id')
@@ -1582,14 +1649,14 @@ class BookingController extends Controller
             ->where('pos_sales.salon_id', $salonId)
             ->where('pos_sales.payment_status', '!=', 'pending')
             ->where('pos_sales.status', '!=', 'voided')
-            ->where('pos_sale_items.item_type', 'service')
+            ->whereIn('pos_sale_items.item_type', ['service', \App\Models\Service::class])
             ->select('pos_sale_items.item_id', DB::raw('SUM(pos_sale_items.quantity) as sale_count'))
             ->groupBy('pos_sale_items.item_id')
             ->get()
             ->pluck('sale_count', 'item_id');
 
-        // Combine and Get Details
-        $allServiceIds = $bookingServiceCounts->keys()->merge($posServiceCounts->keys())->unique();
+        // Combine booking service counts + POS service counts into unified top services
+        $allServiceIds = $bookingServiceCounts->keys()->merge($posServiceCounts->keys())->unique()->filter();
 
         $topServices = \App\Models\Service::whereIn('id', $allServiceIds)
             ->with(['category'])
@@ -1602,7 +1669,8 @@ class BookingController extends Controller
                 return $service;
             })
             ->sortByDesc('booking_count')
-            ->take(5);
+            ->take(5)
+            ->values(); // reset keys so @json() produces [] not {}
 
         // Required for Service Distribution Chart
         $bookingsByService = $topServices;
@@ -1700,7 +1768,7 @@ class BookingController extends Controller
                     ->where('pos_sales.salon_id', $salonId)
                     ->where('pos_sales.payment_status', '!=', 'pending')
                     ->where('pos_sales.status', '!=', 'voided')
-                    ->selectRaw('SUM(pos_sale_items.total) as total, SUM(CASE WHEN pos_sale_items.item_type = "service" THEN pos_sale_items.total ELSE 0 END) as service_total')
+                    ->selectRaw("SUM(pos_sale_items.total) as total, SUM(CASE WHEN pos_sale_items.item_type IN ('service', 'App\\\\Models\\\\Service') THEN pos_sale_items.total ELSE 0 END) as service_total")
                     ->first();
 
                 $posTotal = $posRes->total ?? 0;
@@ -1730,10 +1798,35 @@ class BookingController extends Controller
                 return $item;
             });
 
-        // Trends with Timezone Awareness (Exclude POS-linked bookings for Trends)
-        $monthlyBookings = $nonPosBookingQuery(Booking::where('salon_id', $salonId))
+        // For the Monthly Trend Chart: Ensure a continuous timeline window (at least 6 months)
+        // If the date filter is short (today, this_week, this_month, 30_days) or 6_months, show the last 6 months trend
+        if (in_array($dateRange, ['today', 'yesterday', 'this_week', 'this_month', 'last_30_days', '6_months'])) {
+            $trendStart = now($timezone)->subMonths(5)->startOfMonth();
+            $trendEnd = now($timezone)->endOfMonth();
+            $trendBadge = 'Last 6 Months';
+        } elseif ($dateRange === 'this_year') {
+            $trendStart = now($timezone)->startOfYear();
+            $trendEnd = now($timezone)->endOfMonth();
+            $trendBadge = 'This Year (' . now($timezone)->year . ')';
+        } elseif ($dateRange === 'all') {
+            $trendStart = now($timezone)->subYears(2)->startOfMonth();
+            $trendEnd = now($timezone)->endOfMonth();
+            $trendBadge = 'All Time';
+        } else {
+            $trendStart = $filterStart->copy()->startOfMonth();
+            $trendEnd = $filterEnd->copy()->startOfMonth();
+            if ($trendStart->diffInMonths($trendEnd) < 5) {
+                $trendStart = $trendEnd->copy()->subMonths(5)->startOfMonth();
+            }
+            $trendBadge = $trendStart->format('M Y') . ' - ' . $trendEnd->format('M Y');
+        }
+        $trendStartUtc = $trendStart->copy()->setTimezone('UTC');
+        $trendEndUtc = $trendEnd->copy()->setTimezone('UTC');
+
+        // Trends with Timezone Awareness (Include ALL completed bookings across trend window; POS revenue merged from $monthlyPos)
+        $monthlyBookings = Booking::where('salon_id', $salonId)
             ->whereIn('status', ['completed', 'staff_completed'])
-            ->where('start_time', '>=', now($timezone)->subMonths(6)->startOfMonth()->setTimezone('UTC'))
+            ->whereBetween('start_time', [$trendStartUtc, $trendEndUtc])
             ->select(
                 DB::raw("YEAR(CONVERT_TZ(start_time, '+00:00', '$offset')) as year"),
                 DB::raw("MONTH(CONVERT_TZ(start_time, '+00:00', '$offset')) as month"),
@@ -1749,7 +1842,7 @@ class BookingController extends Controller
         $monthlyPos = \App\Models\PosSale::where('salon_id', $salonId)
             ->where('payment_status', '!=', 'pending')
             ->where('status', '!=', 'voided')
-            ->where('sale_date', '>=', now($timezone)->subMonths(6)->startOfMonth()->setTimezone('UTC'))
+            ->whereBetween('sale_date', [$trendStartUtc, $trendEndUtc])
             ->select(
                 DB::raw("YEAR(CONVERT_TZ(sale_date, '+00:00', '$offset')) as year"),
                 DB::raw("MONTH(CONVERT_TZ(sale_date, '+00:00', '$offset')) as month"),
@@ -1762,9 +1855,10 @@ class BookingController extends Controller
                 return $item->year . '-' . $item->month;
             });
 
-        // Day of Week Trends (Exclude POS-linked bookings)
-        $bookingsByDay = $nonPosBookingQuery(Booking::where('salon_id', $salonId))
+        // Day of Week Trends (Include ALL completed bookings)
+        $bookingsByDay = Booking::where('salon_id', $salonId)
             ->whereIn('status', ['completed', 'staff_completed'])
+            ->whereBetween('start_time', [$filterStartUtc, $filterEndUtc])
             ->select(
                 DB::raw("DAYOFWEEK(CONVERT_TZ(start_time, '+00:00', '$offset')) as day_of_week"),
                 DB::raw('count(*) as count')
@@ -1772,27 +1866,50 @@ class BookingController extends Controller
             ->groupBy('day_of_week')
             ->pluck('count', 'day_of_week');
 
-        // Format data for charts
+        // Format data for charts — iterate EVERY month in the trend window so lines always connect
         $monthlyLabels = [];
         $monthlyData = [];
         $monthlyBookingAmount = [];
         $monthlyTips = [];
         $monthlyRevenue = [];
 
-        foreach ($monthlyBookings as $booking) {
-            $key = $booking->year . '-' . $booking->month;
+        // Index $monthlyBookings by year-month key for fast lookup
+        $bookingsByMonth = $monthlyBookings->keyBy(fn($b) => $b->year . '-' . $b->month);
+
+        // Walk from first month to last month of the trend window
+        $cursor = $trendStart->copy();
+        $targetEnd = $trendEnd->copy()->startOfMonth();
+
+        while ($cursor->lte($targetEnd)) {
+            $key = $cursor->year . '-' . $cursor->month;
+            $booking = $bookingsByMonth->get($key);
             $pos = $monthlyPos->get($key);
 
-            $date = \Carbon\Carbon::createFromDate($booking->year, $booking->month, 1);
-            $monthlyLabels[] = $date->format('M Y');
-            $monthlyData[] = $booking->count;
+            $monthlyLabels[] = $cursor->format('M Y');
+            $monthlyData[] = $booking ? (int) $booking->count : 0;
 
-            $totalBamount = (float) ($booking->booking_amount ?? 0) + (float) (($pos->pos_total ?? 0) - ($pos->pos_tips ?? 0));
-            $totalTamount = (float) ($booking->tips ?? 0) + (float) ($pos->pos_tips ?? 0);
+            if ($booking || $pos) {
+                // Revenue: prefer POS total when available (covers service + products)
+                if ($pos) {
+                    $totalBamount = max(
+                        (float) ($booking->booking_amount ?? 0),
+                        (float) ($pos->pos_total ?? 0) - (float) ($pos->pos_tips ?? 0)
+                    );
+                    $totalTamount = (float) ($pos->pos_tips ?? 0);
+                } else {
+                    $totalBamount = (float) ($booking->booking_amount ?? 0);
+                    $totalTamount = (float) ($booking->tips ?? 0);
+                }
+            } else {
+                $totalBamount = 0;
+                $totalTamount = 0;
+            }
 
-            $monthlyBookingAmount[] = $totalBamount;
-            $monthlyTips[] = $totalTamount;
-            $monthlyRevenue[] = $totalBamount + $totalTamount;
+            $monthlyBookingAmount[] = round($totalBamount, 2);
+            $monthlyTips[] = round($totalTamount, 2);
+            $monthlyRevenue[] = round($totalBamount + $totalTamount, 2);
+
+            $cursor->addMonth();
         }
 
         // Format day of week data
@@ -1865,8 +1982,10 @@ class BookingController extends Controller
             'positiveReviews' => $positiveReviews,
 
             // Date ranges
-            'startDate' => now($timezone)->subMonths(6)->format('Y-m-d'),
-            'endDate' => now($timezone)->format('Y-m-d'),
+            'startDate' => $startDateFormatted,
+            'endDate' => $endDateFormatted,
+            'dateRange' => $dateRange,
+            'trendBadge' => $trendBadge,
         ]);
     }
 

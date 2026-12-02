@@ -13,6 +13,19 @@ use Illuminate\Support\Facades\Validator;
 
 class RoleController extends Controller
 {
+    /**
+     * Hardcoded default system roles that cannot be deleted.
+     */
+    public static array $defaultProtectedRoles = [
+        'super_admin',
+        'salon_admin',
+        'admin',
+        'manager',
+        'employee',
+        'customer',
+        'receptionist'
+    ];
+
     public function __construct()
     {
         $this->middleware(['auth', 'verified']);
@@ -51,6 +64,14 @@ class RoleController extends Controller
 
         $roles = $query->orderBy('created_at', 'desc')->get();
 
+        // Ensure all permissions defined in PermissionService exist in DB
+        $flatPermissions = \App\Services\PermissionService::getFlatPermissions();
+        if (Permission::count() < count($flatPermissions)) {
+            foreach ($flatPermissions as $permName) {
+                Permission::firstOrCreate(['name' => $permName, 'guard_name' => 'web']);
+            }
+        }
+
         // Get permissions based on plan features for salon admins
         if ($user->isSuperAdmin()) {
             $permissions = Permission::all();
@@ -58,8 +79,8 @@ class RoleController extends Controller
             // Get salon's plan
             $plan = $user->salon?->activeSubscription?->plan;
 
-            // Get available permission names based on plan
-            $availablePermissionNames = \App\Services\PermissionService::getAvailablePermissions($plan);
+            // Get available permission names based on plan and salon modules
+            $availablePermissionNames = \App\Services\PermissionService::getAvailablePermissions($plan, $user->salon_id);
 
             // Fetch actual Permission models
             $permissions = Permission::whereIn('name', $availablePermissionNames)->get();
@@ -68,7 +89,7 @@ class RoleController extends Controller
         // For non-super admins, mark which permissions are available in their plan
         if (!$user->isSuperAdmin()) {
             $settingsService = app(\App\Services\SettingsService::class);
-            $enabledModules = $settingsService->get('enabled_modules', [], false, false);
+            $enabledModules = $settingsService->get('enabled_modules', [], $user->salon_id, false);
             $subscription = $user->salon?->activeSubscription;
             $plan = $subscription?->plan;
 
@@ -79,39 +100,40 @@ class RoleController extends Controller
             $prefixMap = [
                 'bookings' => ['module' => 'appointments', 'feature' => 'Booking System'],
                 'appointments' => ['module' => 'appointments', 'feature' => 'Booking System'],
-                'packages' => ['module' => 'services', 'feature' => 'Packages'],
-                'memberships' => ['module' => 'services', 'feature' => 'Memberships'],
-                'services' => ['module' => 'services', 'feature' => null], // Base feature
+                'packages' => ['module' => 'packages', 'feature' => 'Packages'],
+                'memberships' => ['module' => 'memberships', 'feature' => 'Memberships'],
+                'services' => ['module' => 'services', 'feature' => ['Service Management', 'Booking System']],
                 'staff' => ['module' => 'staff', 'feature' => 'Staff Management'],
-                'reports' => ['module' => 'reports', 'feature' => 'Analytics & Reports'],
-                'finance' => ['module' => 'reports', 'feature' => 'Analytics & Reports'], // Finance is part of reports
-                'marketing' => ['module' => 'reports', 'feature' => 'Analytics & Reports'], // Marketing is part of reports
-                'customers' => ['module' => 'customers', 'feature' => 'Customer Management'],
-                'pos' => ['module' => 'pos', 'feature' => 'POS System'],
+                'reports' => ['module' => 'reports', 'feature' => ['Analytics & Reports', 'Basic Reports', 'Advanced Reports']],
+                'finance' => ['module' => 'reports', 'feature' => ['Analytics & Reports', 'Advanced Reports']],
+                'marketing' => ['module' => 'reports', 'feature' => ['Analytics & Reports', 'Email Marketing', 'Email Notifications']],
+                'customers' => ['module' => 'customers', 'feature' => ['Customer Management', 'Booking System']],
+                'view_unmasked_customer_data' => ['module' => 'customers', 'feature' => ['Customer Management', 'Booking System']],
+                'pos' => ['module' => 'pos', 'feature' => ['POS System', 'Basic POS System']],
                 'inventory' => ['module' => 'inventory', 'feature' => 'Inventory Management'],
-                'products' => ['module' => 'inventory', 'feature' => 'Inventory Management'], // Products are part of inventory
+                'products' => ['module' => 'inventory', 'feature' => 'Inventory Management'],
                 'commissions' => ['module' => 'commissions', 'feature' => 'Commission Management'],
-                'system' => ['module' => 'system', 'feature' => 'Role Management'],
+                'ai' => ['module' => 'ai', 'feature' => ['AI Insights & Automation', 'AI Insights & Copilot']],
+                'system' => ['module' => 'system', 'feature' => null],
                 'salon' => ['module' => 'salon', 'feature' => null],
             ];
 
-            // Mark each permission as available or not (but don't filter them out)
-            $permissions = $permissions->map(function ($permission) use ($enabledModules, $plan, $prefixMap, $hasActiveSubscription) {
-                $prefix = explode('.', $permission->name)[0];
-                $map = $prefixMap[$prefix] ?? ['module' => $prefix, 'feature' => null];
+            $permissionFeatureOverrides = [
+                'salon.manage_branches' => ['module' => 'branches', 'feature' => ['Multi-Branch Support', 'Multi-Branch Management']],
+                'salon.manage_email_templates' => ['module' => 'email', 'feature' => ['Email Notifications', 'Email Marketing']],
+                'salon.manage_email_settings' => ['module' => 'email', 'feature' => ['Email Notifications', 'Email Marketing']],
+                'customers.manage_loyalty' => ['module' => 'loyalty', 'feature' => ['Loyalty Program', 'Loyalty Rewards Program']],
+                'marketing.manage_loyalty' => ['module' => 'loyalty', 'feature' => ['Loyalty Program', 'Loyalty Rewards Program']],
+                'marketing.manage_reviews' => ['module' => 'feedback', 'feature' => ['Customer Feedback & Reviews', 'Customer Feedback']],
+                'system.manage_roles' => ['module' => 'system', 'feature' => ['Role Management']],
+            ];
+
+            // Mark each permission as available or not (aligned with PermissionService)
+            $permissions = $permissions->map(function ($permission) use ($enabledModules, $plan, $prefixMap, $permissionFeatureOverrides, $hasActiveSubscription) {
+                $prefix = $permission->name === 'view_unmasked_customer_data' ? 'customers' : explode('.', $permission->name)[0];
+                $map = $permissionFeatureOverrides[$permission->name] ?? ($prefixMap[$prefix] ?? ['module' => $prefix, 'feature' => null]);
                 $module = $map['module'];
                 $feature = $map['feature'];
-
-                // Special handling for 'salon' prefix
-                if ($prefix === 'salon') {
-                    if ($permission->name === 'salon.manage_branches') {
-                        $module = 'branches';
-                        $feature = 'Multi-Branch Support';
-                    } elseif (str_starts_with($permission->name, 'salon.manage_email')) {
-                        $module = 'email';
-                        $feature = 'Email Marketing';
-                    }
-                }
 
                 // Default to available if has active subscription
                 $isAvailable = $hasActiveSubscription;
@@ -120,33 +142,34 @@ class RoleController extends Controller
                 if ($hasActiveSubscription && (!empty($enabledModules) || $plan)) {
                     // Check if module is enabled (only if modules are configured)
                     if (!empty($enabledModules)) {
-                        $isModuleEnabled = in_array($module, ['system', 'salon', 'commissions', 'email']) ||
-                            (isset($enabledModules[$module]) && $enabledModules[$module]);
+                        $isModuleEnabled = in_array($module, ['system', 'salon', 'commissions', 'email', 'ai', 'loyalty', 'feedback']) ||
+                            (!isset($enabledModules[$module]) || (bool) $enabledModules[$module]);
 
                         if (!$isModuleEnabled) {
                             $isAvailable = false;
                         }
                     }
 
-                    // Check if plan has the feature (only if plan exists and has features configured)
+                    // Check if plan has any matching feature
                     if ($isAvailable && $plan && $feature) {
                         $planFeatures = $plan->features;
 
-                        // Only check if features are actually configured (non-empty array)
                         if (is_array($planFeatures) && !empty($planFeatures)) {
-                            if ($prefix === 'system' && $permission->name === 'system.manage_roles') {
-                                $isAvailable = $plan->hasFeature('Role Management');
-                            } elseif ($feature) {
-                                $isAvailable = $plan->hasFeature($feature);
+                            $hasAnyFeature = false;
+                            foreach ((array) $feature as $candidateFeature) {
+                                if ($plan->hasFeature($candidateFeature)) {
+                                    $hasAnyFeature = true;
+                                    break;
+                                }
                             }
+                            $isAvailable = $hasAnyFeature;
                         }
-                        // If features array is empty or null, assume all features are available
                     }
                 }
 
                 // Mark permission availability
                 $permission->is_available = $isAvailable;
-                $permission->requires_feature = $feature;
+                $permission->requires_feature = is_array($feature) ? implode(' / ', $feature) : $feature;
                 $permission->requires_module = $module;
 
                 return $permission;
@@ -163,33 +186,39 @@ class RoleController extends Controller
 
         // Group permissions by module for better organization
         $groupedPermissions = $permissions->groupBy(function ($permission) {
+            if ($permission->name === 'view_unmasked_customer_data') {
+                return 'Customers';
+            }
             $parts = explode('.', $permission->name);
             return ucfirst($parts[0] ?? 'other');
         });
 
-        // Add module metadata for display
+        // Add clean, concise module metadata for display
         $moduleMetadata = [
-            'system' => ['name' => 'System', 'icon' => 'cog'],
-            'salon' => ['name' => 'Salon', 'icon' => 'store'],
-            'bookings' => ['name' => 'Bookings', 'icon' => 'calendar-check'],
-            'appointments' => ['name' => 'Appointments', 'icon' => 'calendar-alt'],
-            'staff' => ['name' => 'Staff', 'icon' => 'users'],
-            'services' => ['name' => 'Services', 'icon' => 'cut'],
-            'customers' => ['name' => 'Customers', 'icon' => 'user-friends'],
-            'pos' => ['name' => 'POS', 'icon' => 'cash-register'],
-            'inventory' => ['name' => 'Inventory', 'icon' => 'boxes'],
-            'products' => ['name' => 'Products', 'icon' => 'box'],
-            'packages' => ['name' => 'Packages', 'icon' => 'gift'],
-            'memberships' => ['name' => 'Memberships', 'icon' => 'id-card'],
-            'reports' => ['name' => 'Reports & Analytics', 'icon' => 'chart-line'],
-            'finance' => ['name' => 'Finance (Reports)', 'icon' => 'dollar-sign'],
-            'marketing' => ['name' => 'Marketing (Reports)', 'icon' => 'bullhorn'],
-            'commissions' => ['name' => 'Commissions', 'icon' => 'percentage'],
+            'system' => ['name' => 'System & Admin', 'icon' => 'shield-alt', 'description' => 'System roles, user permissions, and security logs'],
+            'bookings' => ['name' => 'Bookings', 'icon' => 'calendar-check', 'description' => 'Appointment bookings, calendars, and schedules'],
+            'appointments' => ['name' => 'Appointments', 'icon' => 'calendar-alt', 'description' => 'Client appointment records and calendar workflows'],
+            'services' => ['name' => 'Services', 'icon' => 'cut', 'description' => 'Services catalog, pricing, categories, and duration'],
+            'packages' => ['name' => 'Packages', 'icon' => 'gift', 'description' => 'Service bundles and promotional package deals'],
+            'memberships' => ['name' => 'Memberships', 'icon' => 'id-card', 'description' => 'Customer memberships and recurring member benefits'],
+            'pos' => ['name' => 'POS & Checkout', 'icon' => 'cash-register', 'description' => 'Sales register, cart checkout, refunds, and receipts'],
+            'inventory' => ['name' => 'Inventory', 'icon' => 'boxes', 'description' => 'Stock tracking, stock replenishment, and suppliers'],
+            'products' => ['name' => 'Products', 'icon' => 'box', 'description' => 'Product data, categories, imports, and exports'],
+            'customers' => ['name' => 'Customers', 'icon' => 'user-friends', 'description' => 'Customer directory, history, loyalty, and communications'],
+            'staff' => ['name' => 'Staff & Team', 'icon' => 'users', 'description' => 'Staff directory, schedules, attendance, and performance'],
+            'commissions' => ['name' => 'Commissions', 'icon' => 'percentage', 'description' => 'Commission rules, staff payout summaries, and approvals'],
+            'reports' => ['name' => 'Reports', 'icon' => 'chart-line', 'description' => 'Operational analytics, sales, and activity reports'],
+            'finance' => ['name' => 'Finance & Sales', 'icon' => 'file-invoice-dollar', 'description' => 'Financial register, transaction audit, taxes, and revenue analytics'],
+            'marketing' => ['name' => 'Marketing', 'icon' => 'bullhorn', 'description' => 'Notifications setup, customer reviews, loyalty, and AI campaigns'],
+            'ai' => ['name' => 'AI Copilot', 'icon' => 'robot', 'description' => 'AI smart assistant, predictive insights, and automated actions'],
+            'branches' => ['name' => 'Branches', 'icon' => 'code-branch', 'description' => 'Branch switching and multi-location management'],
+            'salon' => ['name' => 'Salon Settings', 'icon' => 'store', 'description' => 'Salon profile, working hours, and notification setup'],
         ];
 
         $routePrefix = $user->isSuperAdmin() ? 'admin.super.roles' : 'admin.roles';
+        $protectedRoles = self::$defaultProtectedRoles;
 
-        return view('admin.roles.index', compact('roles', 'permissions', 'groupedPermissions', 'routePrefix', 'moduleMetadata'));
+        return view('admin.roles.index', compact('roles', 'permissions', 'groupedPermissions', 'routePrefix', 'moduleMetadata', 'protectedRoles'));
     }
 
     public function store(Request $request)
@@ -341,6 +370,14 @@ class RoleController extends Controller
             ]
         ]);
 
+        // Prevent modifying the system key of default protected roles
+        if (in_array(strtolower($role->name), self::$defaultProtectedRoles) && strtolower($validated['name']) !== strtolower($role->name)) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'The system key for default role "' . $role->name . '" cannot be modified.'
+            ], 422);
+        }
+
         try {
             DB::beginTransaction();
 
@@ -362,11 +399,12 @@ class RoleController extends Controller
 
             $role->syncPermissions($permissionNames);
 
-            // Clear permission cache for all users with this role
+            // Clear permission cache for all users with this role and tenant cache
             foreach ($role->users as $user) {
                 $user->forgetCachedPermissions();
             }
             cache()->forget('spatie.permission.cache');
+            app(\Spatie\Permission\PermissionRegistrar::class)->forgetCachedPermissions();
 
             DB::commit();
 
@@ -387,10 +425,10 @@ class RoleController extends Controller
 
     public function destroy(Role $role)
     {
-        if ($role->name === 'super_admin' || $role->name === 'salon_admin') {
+        if (in_array(strtolower($role->name), self::$defaultProtectedRoles)) {
             return response()->json([
                 'status' => 'error',
-                'message' => 'Cannot delete ' . $role->name . ' role'
+                'message' => 'The default system role "' . $role->name . '" is protected and cannot be deleted.'
             ], 403);
         }
 
@@ -446,6 +484,8 @@ class RoleController extends Controller
             // Toggle the status
             $role->status = !$role->status;
             $role->save();
+
+            app(\Spatie\Permission\PermissionRegistrar::class)->forgetCachedPermissions();
 
             DB::commit();
 
@@ -543,11 +583,15 @@ class RoleController extends Controller
                 'description' => $role->description,
                 'status' => (bool) $role->status,
                 'users_count' => $usersCount,
+                'is_protected' => in_array(strtolower($role->name), self::$defaultProtectedRoles),
                 'permissions' => $role->permissions->map(function ($permission) {
+                    $module = $permission->name === 'view_unmasked_customer_data'
+                        ? 'customers'
+                        : explode('.', $permission->name)[0];
                     return [
                         'id' => $permission->id,
                         'name' => $permission->name,
-                        'module' => explode('.', $permission->name)[0]
+                        'module' => $module
                     ];
                 })->toArray(),
                 'users' => [] // Removed full users list to prevent memory exhaustion
@@ -717,6 +761,7 @@ class RoleController extends Controller
             }
 
             $user->assignRole($role);
+            app(\Spatie\Permission\PermissionRegistrar::class)->forgetCachedPermissions();
 
             return response()->json([
                 'status' => 'success',
@@ -781,6 +826,7 @@ class RoleController extends Controller
             }
 
             $user->removeRole($role);
+            app(\Spatie\Permission\PermissionRegistrar::class)->forgetCachedPermissions();
 
             return response()->json([
                 'status' => 'success',

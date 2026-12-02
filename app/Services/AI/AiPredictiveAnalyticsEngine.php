@@ -40,10 +40,10 @@ class AiPredictiveAnalyticsEngine
                 $riskScore += 15;
             }
 
-            // 2. Customer history risk
+            // 2. Customer history risk (strictly scoped to salon_id)
             if ($booking->customer) {
-                $pastTotal = Booking::where('customer_id', $booking->customer->id)->count();
-                $pastNoShows = Booking::where('customer_id', $booking->customer->id)->where('status', 'no_show')->count();
+                $pastTotal = Booking::where('salon_id', $salon->id)->where('customer_id', $booking->customer->id)->count();
+                $pastNoShows = Booking::where('salon_id', $salon->id)->where('customer_id', $booking->customer->id)->where('status', 'no_show')->count();
                 if ($pastTotal > 0) {
                     $noShowRatio = $pastNoShows / $pastTotal;
                     $riskScore += ($noShowRatio * 50);
@@ -189,7 +189,7 @@ class AiPredictiveAnalyticsEngine
 
         return [
             'active_upsell_rules' => $rules,
-            'avg_ticket_size_boost' => '+$18.50 per customer transaction',
+            'avg_ticket_size_boost' => '+' . format_currency(18.50) . ' per customer transaction',
         ];
     }
 }

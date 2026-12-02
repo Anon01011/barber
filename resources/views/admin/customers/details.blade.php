@@ -3,1831 +3,1455 @@
 @section('title', $customer->name . ' - Customer Details')
 
 @section('content')
-    <style>
-        /* Remove hover animations as requested */
-        .table tbody tr:hover {
-            background-color: transparent !important;
-        }
+<style>
+    /* Compact Modern Dashboard Styles */
+    .customer-compact-card {
+        background: #ffffff;
+        border: 1px solid #e9ecef;
+        border-radius: 10px;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+    }
+    .customer-avatar-badge {
+        width: 54px;
+        height: 54px;
+        min-width: 54px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+        color: #ffffff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.25rem;
+        font-weight: 700;
+        box-shadow: 0 2px 6px rgba(79, 70, 229, 0.25);
+    }
+    .customer-kpi-card {
+        background: #ffffff;
+        border: 1px solid #e9ecef;
+        border-radius: 8px;
+        padding: 10px 14px;
+        transition: all 0.2s ease;
+    }
+    .customer-kpi-card:hover {
+        border-color: #cbd5e1;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+    }
+    .kpi-icon-pill {
+        width: 32px;
+        height: 32px;
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.85rem;
+    }
+    .nav-tabs-modern {
+        border-bottom: 2px solid #e2e8f0;
+        gap: 4px;
+    }
+    .nav-tabs-modern .nav-link {
+        border: none;
+        border-bottom: 2px solid transparent;
+        color: #64748b;
+        font-weight: 600;
+        font-size: 0.84rem;
+        padding: 8px 14px;
+        border-radius: 6px 6px 0 0;
+        transition: all 0.2s ease;
+        background: transparent;
+    }
+    .nav-tabs-modern .nav-link:hover {
+        color: #334155;
+        background: #f8fafc;
+    }
+    .nav-tabs-modern .nav-link.active {
+        color: #4f46e5;
+        border-bottom: 2px solid #4f46e5;
+        background: transparent;
+    }
+    .nav-tabs-modern .nav-link .badge {
+        font-size: 0.68rem;
+        padding: 2px 6px;
+    }
+    .table-compact th {
+        font-size: 0.74rem;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        font-weight: 600;
+        color: #64748b;
+        background-color: #f8fafc;
+        padding: 8px 12px;
+        border-top: none;
+    }
+    .table-compact td {
+        font-size: 0.82rem;
+        padding: 8px 12px;
+        vertical-align: middle;
+    }
+    .review-card {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 8px;
+        padding: 12px 14px;
+        transition: all 0.2s ease;
+    }
+    .review-card:hover {
+        border-color: #cbd5e1;
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
+    }
+    .star-rating i {
+        font-size: 0.8rem;
+    }
+    /* Proper Modern Reference Badges */
+    .ref-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 4px 10px;
+        border-radius: 6px;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+        font-size: 0.74rem;
+        font-weight: 600;
+        letter-spacing: 0.3px;
+        transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        text-decoration: none !important;
+        white-space: nowrap;
+        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+    }
+    .ref-badge-invoice {
+        background: #f1f5f9;
+        color: #0369a1;
+        border: 1px solid #cbd5e1;
+    }
+    .ref-badge-invoice:hover {
+        background: #0284c7;
+        color: #ffffff !important;
+        border-color: #0284c7;
+        box-shadow: 0 2px 6px rgba(2, 132, 199, 0.3);
+        transform: translateY(-1px);
+    }
+    .ref-badge-invoice:hover i {
+        color: #ffffff !important;
+    }
+    .ref-badge-booking {
+        background: #f0fdf4;
+        color: #15803d;
+        border: 1px solid #bbf7d0;
+    }
+    .ref-badge-ai {
+        background: #faf5ff;
+        color: #6b21a8;
+        border: 1px solid #e9d5ff;
+    }
+</style>
 
-        .view-booking-btn:hover {
-            transform: none !important;
-        }
-
-        .badge {
-            font-weight: 500;
-        }
-    </style>
-    <div class="container-fluid px-4 py-3">
-        <!-- Header Section -->
-        <div class="d-flex justify-content-between align-items-center mb-4">
-            <div>
-                <nav aria-label="breadcrumb" class="mb-2">
-                    <ol class="breadcrumb mb-0">
-                        <li class="breadcrumb-item"><a href="{{ route('dashboard') }}"
-                                class="text-decoration-none">Dashboard</a></li>
-                        <li class="breadcrumb-item"><a href="{{ route('admin.customers.index') }}"
-                                class="text-decoration-none">Customers</a></li>
-                        <li class="breadcrumb-item active" aria-current="page">{{ $customer->name }}</li>
-                    </ol>
-                </nav>
-                <h1 class="h3 mb-0 fw-bold">Customer Details</h1>
-            </div>
+<div class="container-fluid px-3 py-2">
+    <!-- Breadcrumb & Top Bar -->
+    <div class="d-flex justify-content-between align-items-center mb-2">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb mb-0" style="font-size: 0.8rem;">
+                <li class="breadcrumb-item"><a href="{{ route('dashboard', ['salon_slug' => $customer->salon?->slug ?? request('salon_slug')]) }}" class="text-decoration-none text-muted">Dashboard</a></li>
+                <li class="breadcrumb-item"><a href="{{ route('admin.customers.index', ['salon_slug' => $customer->salon?->slug ?? request('salon_slug')]) }}" class="text-decoration-none text-muted">Customers</a></li>
+                <li class="breadcrumb-item active text-dark fw-semibold" aria-current="page">{{ $customer->name }}</li>
+            </ol>
+        </nav>
+        <div class="d-flex align-items-center gap-2">
+            <a href="{{ route('admin.customers.index', ['salon_slug' => $customer->salon?->slug ?? request('salon_slug')]) }}" class="btn btn-sm btn-outline-secondary py-1 px-2" style="font-size: 0.78rem;">
+                <i class="fas fa-arrow-left me-1"></i>Back to Customers
+            </a>
         </div>
+    </div>
 
-        <!-- Customer Profile Card -->
-        <div class="row mb-4">
-            <div class="col-12">
-                <div class="card border-0 shadow-sm customer-profile-card">
-                    <div class="card-body p-4">
-                        <div class="d-flex align-items-start">
-                            <div class="me-4">
-                                <div class="avatar avatar-xxl">
-                                    <div class="avatar-title rounded-circle bg-gradient-primary text-white d-flex align-items-center justify-content-center shadow-sm"
-                                        style="width: 120px; height: 120px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
-                                        <i class="fas fa-user fa-3x"></i>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="flex-grow-1">
-                                <div class="d-flex justify-content-between align-items-start mb-3">
-                                    <div>
-                                        <h2 class="mb-2 fw-bold text-dark">{{ $customer->name }}</h2>
-                                        <div class="d-flex align-items-center gap-3 mb-3 flex-wrap">
-                                            <span
-                                                class="badge {{ ($customer->status ?? 'active') === 'active' ? 'bg-success-subtle text-success-emphasis' : 'bg-secondary-subtle text-secondary-emphasis' }} px-3 py-2 rounded-pill">
-                                                <i class="fas fa-circle-dot me-1" style="font-size: 0.5rem;"></i>
-                                                {{ ucfirst($customer->status ?? 'active') }}
-                                            </span>
-                                            <span class="text-muted d-flex align-items-center">
-                                                <i class="fas fa-calendar-alt me-2 text-primary"></i>
-                                                Member since {{ format_date($customer->created_at) }}
-                                            </span>
-                                        </div>
-                                    </div>
-                                    <div class="dropdown">
-                                        <button class="btn btn-sm btn-light border dropdown-toggle" type="button"
-                                            data-bs-toggle="dropdown" aria-expanded="false">
-                                            <i class="fas fa-ellipsis-v"></i>
-                                        </button>
-                                        <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0">
-                                            <li><a class="dropdown-item" href="#"><i
-                                                        class="fas fa-envelope me-2 text-primary"></i>Send
-                                                    Email</a></li>
-                                            @php
-                                                $salon = $customer->salon;
-                                                $smsEnabled = $salon && $salon->canUseFeature('SMS Notifications') && app(\App\Services\SettingsService::class)->get('enable_sms', false, $salon->id);
-                                            @endphp
-                                            @if($smsEnabled)
-                                                <li><a class="dropdown-item" href="#"><i
-                                                            class="fas fa-sms me-2 text-info"></i>Send
-                                                        SMS</a></li>
-                                            @endif
-                                            <li>
-                                                <hr class="dropdown-divider">
-                                            </li>
-                                            <li>
-                                                <a class="dropdown-item" href="#"
-                                                    onclick="toggleCustomerStatus({{ $customer->id }})">
-                                                    <i
-                                                        class="fas {{ ($customer->status ?? 'active') === 'active' ? 'fa-ban text-warning' : 'fa-check-circle text-success' }} me-2"></i>
-                                                    {{ ($customer->status ?? 'active') === 'active' ? 'Mark as Inactive' : 'Mark as Active' }}
-                                                </a>
-                                            </li>
-                                            <li>
-                                                <hr class="dropdown-divider">
-                                            </li>
-                                            @if($stats['total_bookings'] == 0)
-                                                <li><a class="dropdown-item text-danger" href="#"
-                                                        onclick="deleteCustomer({{ $customer->id }})">
-                                                        <i class="fas fa-trash-alt me-2"></i>Delete Customer
-                                                    </a></li>
-                                            @else
-                                                <li><span class="dropdown-item text-muted" data-bs-toggle="tooltip"
-                                                        title="Cannot delete customer with existing bookings">
-                                                        <i class="fas fa-trash-alt me-2"></i>Delete Disabled
-                                                    </span></li>
-                                            @endif
-                                        </ul>
-                                    </div>
-                                </div>
-
-                                <div class="row g-4 mt-2">
-                                    <div class="col-md-4 col-lg-3">
-                                        <div class="info-item p-3 rounded-3 bg-light border-0 h-100">
-                                            <div class="d-flex align-items-start">
-                                                <div
-                                                    class="icon-shape icon-sm bg-primary-subtle text-primary rounded-3 me-3 flex-shrink-0">
-                                                    <i class="fas fa-envelope"></i>
-                                                </div>
-                                                <div class="flex-grow-1">
-                                                    <p class="mb-1 small text-muted fw-medium text-uppercase"
-                                                        style="font-size: 0.7rem; letter-spacing: 0.5px;">Email</p>
-                                                    <p class="mb-0 fw-medium">
-                                                        @if($customer->email)
-                                                            @if(\App\Helpers\CustomerDataHelper::shouldMaskData())
-                                                                {{ $customer->display_email }}
-                                                            @else
-                                                                <a href="mailto:{{ $customer->email }}"
-                                                                    class="text-decoration-none text-dark">
-                                                                    {{ $customer->display_email }}
-                                                                </a>
-                                                            @endif
-                                                        @else
-                                                            <span class="text-muted">N/A</span>
-                                                        @endif
-                                                    </p>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <div class="col-md-4 col-lg-3">
-                                        <div class="info-item p-3 rounded-3 bg-light border-0 h-100">
-                                            <div class="d-flex align-items-start">
-                                                <div
-                                                    class="icon-shape icon-sm bg-success-subtle text-success rounded-3 me-3 flex-shrink-0">
-                                                    <i class="fas fa-phone"></i>
-                                                </div>
-                                                <div class="flex-grow-1">
-                                                    <p class="mb-1 small text-muted fw-medium text-uppercase"
-                                                        style="font-size: 0.7rem; letter-spacing: 0.5px;">Phone</p>
-                                                    <p class="mb-0 fw-medium">
-                                                        @if($customer->phone)
-                                                            @if(\App\Helpers\CustomerDataHelper::shouldMaskData())
-                                                                {{ $customer->display_phone }}
-                                                            @else
-                                                                <a href="tel:{{ ($customer->country_code ?? '+91') . $customer->phone }}"
-                                                                    class="text-decoration-none text-dark">
-                                                                    {{ $customer->display_phone }}
-                                                                </a>
-                                                            @endif
-                                                        @else
-                                                            <span class="text-muted">N/A</span>
-                                                        @endif
-                                                    </p>
-                                                    @if($customer->secondary_number)
-                                                        <p class="mb-0 small mt-2 text-muted">
-                                                            <span class="fw-medium">Alt:</span>
-                                                            @if(\App\Helpers\CustomerDataHelper::shouldMaskData())
-                                                                {{ ($customer->secondary_country_code ?? '+91') . ' ' . \App\Helpers\CustomerDataHelper::maskPhone($customer->secondary_number) }}
-                                                            @else
-                                                                <a href="tel:{{ ($customer->secondary_country_code ?? '+91') . $customer->secondary_number }}"
-                                                                    class="text-decoration-none text-muted">
-                                                                    {{ ($customer->secondary_country_code ?? '+91') . ' ' . $customer->secondary_number }}
-                                                                </a>
-                                                            @endif
-                                                        </p>
-                                                    @endif
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <div class="col-md-4 col-lg-3">
-                                        <div class="info-item p-3 rounded-3 bg-light border-0 h-100">
-                                            <div class="d-flex align-items-start">
-                                                <div
-                                                    class="icon-shape icon-sm bg-info-subtle text-info rounded-3 me-3 flex-shrink-0">
-                                                    <i class="fas fa-map-marker-alt"></i>
-                                                </div>
-                                                <div class="flex-grow-1">
-                                                    <p class="mb-1 small text-muted fw-medium text-uppercase"
-                                                        style="font-size: 0.7rem; letter-spacing: 0.5px;">Address</p>
-                                                    <p class="mb-0 fw-medium">{{ $customer->address ?? 'N/A' }}</p>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <div class="col-md-4 col-lg-3">
-                                        <div class="info-item p-3 rounded-3 bg-light border-0 h-100">
-                                            <div class="d-flex align-items-start">
-                                                <div
-                                                    class="icon-shape icon-sm bg-warning-subtle text-warning rounded-3 me-3 flex-shrink-0">
-                                                    <i class="fas fa-birthday-cake"></i>
-                                                </div>
-                                                <div class="flex-grow-1">
-                                                    <p class="mb-1 small text-muted fw-medium text-uppercase"
-                                                        style="font-size: 0.7rem; letter-spacing: 0.5px;">Date of Birth</p>
-                                                    <p class="mb-0 fw-medium">
-                                                        {{ $customer->dob ? $customer->dob->format('d M Y') : 'N/A' }}
-                                                    </p>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <div class="col-md-4 col-lg-3">
-                                        <div class="info-item p-3 rounded-3 bg-light border-0 h-100">
-                                            <div class="d-flex align-items-start">
-                                                <div
-                                                    class="icon-shape icon-sm bg-danger-subtle text-danger rounded-3 me-3 flex-shrink-0">
-                                                    <i class="fas fa-heart"></i>
-                                                </div>
-                                                <div class="flex-grow-1">
-                                                    <p class="mb-1 small text-muted fw-medium text-uppercase"
-                                                        style="font-size: 0.7rem; letter-spacing: 0.5px;">Anniversary</p>
-                                                    <p class="mb-0 fw-medium">
-                                                        {{ $customer->anniversary ? $customer->anniversary->format('d M Y') : 'N/A' }}
-                                                    </p>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <!-- Medical/Allergy Notes Warning -->
-                                <div class="mt-4">
-                                    @if($customer->medical_notes)
-                                        <div class="alert alert-warning border-warning border-2 rounded-3 shadow-sm mt-3 mb-0"
-                                            role="alert">
-                                            <div class="d-flex align-items-start">
-                                                <div class="me-3 flex-shrink-0">
-                                                    <div class="icon-shape bg-warning-subtle text-warning rounded-circle">
-                                                        <i class="fas fa-exclamation-triangle"></i>
-                                                    </div>
-                                                </div>
-                                                <div class="flex-grow-1">
-                                                    <h6 class="alert-heading mb-2 fw-bold d-flex align-items-center">
-                                                        <i class="fas fa-notes-medical me-2"></i>
-                                                        Medical / Allergy Notes
-                                                    </h6>
-                                                    <p class="mb-0">{{ $customer->medical_notes }}</p>
-                                                </div>
-                                                <button class="btn btn-sm btn-warning rounded-pill flex-shrink-0"
-                                                    data-bs-toggle="modal" data-bs-target="#editMedicalNotesModal">
-                                                    <i class="fas fa-edit me-1"></i> Edit
-                                                </button>
-                                            </div>
-                                        </div>
-                                    @else
-                                        <div class="alert alert-light border border-2 rounded-3 mt-3 mb-0" role="alert">
-                                            <div class="d-flex align-items-center justify-content-between">
-                                                <div class="text-muted d-flex align-items-center">
-                                                    <i class="fas fa-notes-medical me-2 text-muted"></i>
-                                                    No medical or allergy notes recorded
-                                                </div>
-                                                <button class="btn btn-sm btn-outline-primary rounded-pill"
-                                                    data-bs-toggle="modal" data-bs-target="#editMedicalNotesModal">
-                                                    <i class="fas fa-plus me-1"></i> Add Medical Notes
-                                                </button>
-                                            </div>
-                                        </div>
-                                    @endif
-                                </div>
-                            </div>
-                        </div>
-                    </div>
+    <!-- Customer Profile Header Card (Ultra-compact) -->
+    <div class="customer-compact-card p-3 mb-3">
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-3">
+            <!-- Left: Avatar + Details -->
+            <div class="d-flex align-items-center gap-3 min-w-0">
+                <div class="customer-avatar-badge flex-shrink-0">
+                    @php
+                        $nameParts = explode(' ', trim($customer->name ?? 'Customer'));
+                        $initials = count($nameParts) >= 2 
+                            ? strtoupper(substr($nameParts[0], 0, 1) . substr(end($nameParts), 0, 1))
+                            : strtoupper(substr($customer->name ?? 'C', 0, 2));
+                    @endphp
+                    {{ $initials }}
                 </div>
-            </div>
-        </div>
-
-        <!-- Stats Cards -->
-        <div class="row g-3 mb-4">
-            <div class="col-12 col-md-6 col-xl-3">
-                <div class="card h-100 border-0 shadow-sm stat-card stat-card-primary">
-                    <div class="card-body p-4">
-                        <div class="d-flex justify-content-between align-items-start mb-3">
-                            <div class="flex-grow-1">
-                                <p class="text-muted mb-2 small fw-medium text-uppercase"
-                                    style="font-size: 0.75rem; letter-spacing: 0.5px;">Total Bookings</p>
-                                <h2 class="mb-0 fw-bold text-dark">{{ $stats['total_bookings'] }}</h2>
-                            </div>
-                            <div class="icon-shape icon-lg bg-primary-subtle text-primary rounded-3 flex-shrink-0">
-                                <i class="fas fa-calendar-check"></i>
-                            </div>
-                        </div>
-                        <div class="d-flex align-items-center">
-                            @if(isset($stats['bookings_change']) && $stats['bookings_change'] > 0)
-                                <span class="badge bg-success-subtle text-success-emphasis rounded-pill px-2 py-1">
-                                    <i class="fas fa-arrow-up me-1"></i> {{ number_format($stats['bookings_change'], 1) }}%
-                                </span>
-                            @elseif(isset($stats['bookings_change']) && $stats['bookings_change'] < 0)
-                                <span class="badge bg-danger-subtle text-danger-emphasis rounded-pill px-2 py-1">
-                                    <i class="fas fa-arrow-down me-1"></i>
-                                    {{ number_format(abs($stats['bookings_change']), 1) }}%
-                                </span>
-                            @else
-                                <span class="badge bg-secondary-subtle text-secondary-emphasis rounded-pill px-2 py-1">
-                                    <i class="fas fa-minus me-1"></i> 0%
-                                </span>
-                            @endif
-                            <span class="text-muted small ms-2">vs last month</span>
-                        </div>
-                    </div>
-                </div>
-            </div>
-            <div class="col-12 col-md-6 col-xl-3">
-                <div class="card h-100 border-0 shadow-sm stat-card stat-card-success">
-                    <div class="card-body p-4">
-                        <div class="d-flex justify-content-between align-items-start mb-3">
-                            <div class="flex-grow-1">
-                                <p class="text-muted mb-2 small fw-medium text-uppercase"
-                                    style="font-size: 0.75rem; letter-spacing: 0.5px;">Total Spent</p>
-                                <h2 class="mb-0 fw-bold text-dark">
-                                    {{ currency_symbol() }}{{ number_format($stats['total_spent'], 2) }}
-                                </h2>
-                            </div>
-                            <div class="icon-shape icon-lg bg-success-subtle text-success rounded-3 flex-shrink-0">
-                                <i class="fas fa-dollar-sign"></i>
-                            </div>
-                        </div>
-                        <div class="d-flex align-items-center">
-                            @if($stats['spent_change'] > 0)
-                                <span class="badge bg-success-subtle text-success-emphasis rounded-pill px-2 py-1">
-                                    <i class="fas fa-arrow-up me-1"></i> {{ number_format($stats['spent_change'], 1) }}%
-                                </span>
-                            @elseif($stats['spent_change'] < 0)
-                                <span class="badge bg-danger-subtle text-danger-emphasis rounded-pill px-2 py-1">
-                                    <i class="fas fa-arrow-down me-1"></i> {{ number_format(abs($stats['spent_change']), 1) }}%
-                                </span>
-                            @else
-                                <span class="badge bg-secondary-subtle text-secondary-emphasis rounded-pill px-2 py-1">
-                                    <i class="fas fa-minus me-1"></i> 0%
-                                </span>
-                            @endif
-                            <span class="text-muted small ms-2">vs last month</span>
-                        </div>
-                    </div>
-                </div>
-            </div>
-            <div class="col-12 col-md-6 col-xl-3">
-                <div class="card h-100 border-0 shadow-sm stat-card stat-card-danger">
-                    <div class="card-body p-4">
-                        <div class="d-flex justify-content-between align-items-start mb-3">
-                            <div class="flex-grow-1">
-                                <p class="text-muted mb-2 small fw-medium text-uppercase"
-                                    style="font-size: 0.75rem; letter-spacing: 0.5px;">Unpaid Balance</p>
-                                <h2
-                                    class="mb-0 fw-bold {{ $stats['unpaid_balance'] > 0 ? 'text-danger' : 'text-success' }}">
-                                    {{ currency_symbol() }}{{ number_format($stats['unpaid_balance'], 2) }}
-                                </h2>
-                            </div>
-                            <div class="icon-shape icon-lg bg-danger-subtle text-danger rounded-3 flex-shrink-0">
-                                <i class="fas fa-file-invoice-dollar"></i>
-                            </div>
-                        </div>
-                        <div>
-                            <span class="text-muted small">
-                                @if($stats['unpaid_balance'] > 0)
-                                    <i class="fas fa-exclamation-circle me-1 text-danger"></i>Outstanding amount
-                                @else
-                                    <i class="fas fa-check-circle me-1 text-success"></i>All clear
-                                @endif
+                <div class="min-w-0">
+                    <div class="d-flex align-items-center gap-2 flex-wrap mb-1">
+                        <h4 class="mb-0 fw-bold text-dark text-truncate" style="font-size: 1.15rem;">{{ $customer->name }}</h4>
+                        <!-- Customer Code Badge -->
+                        <span class="badge bg-light text-dark border font-monospace px-2 py-1" style="font-size: 0.72rem;" title="Customer ID">
+                            <i class="fas fa-id-card text-primary me-1"></i>{{ $customer->customer_id ?? ('CUST-' . str_pad($customer->id, 6, '0', STR_PAD_LEFT)) }}
+                        </span>
+                        <!-- Status Badge -->
+                        <span class="badge {{ ($customer->status ?? 'active') === 'active' ? 'bg-success-subtle text-success border border-success-subtle' : 'bg-secondary-subtle text-secondary border' }} rounded-pill px-2.5 py-1" style="font-size: 0.72rem; display: inline-flex; align-items: center;">
+                            <i class="fas fa-circle-dot me-1" style="font-size: 0.45rem;"></i>{{ ucfirst($customer->status ?? 'active') }}
+                        </span>
+                        @if($customer->is_guest)
+                            <span class="badge bg-info-subtle text-info border border-info-subtle rounded-pill px-2.5 py-1" style="font-size: 0.72rem; display: inline-flex; align-items: center;">Guest</span>
+                        @endif
+                        @php
+                            $activeMembership = $customer->memberships->where('status', 'active')->first();
+                        @endphp
+                        @if($activeMembership)
+                            <span class="badge bg-warning bg-opacity-10 text-dark border border-warning rounded-pill px-2.5 py-1" style="font-size: 0.72rem; display: inline-flex; align-items: center;" title="Active Membership">
+                                <i class="fas fa-crown text-warning me-1"></i>{{ $activeMembership->membership->name ?? 'VIP Member' }}
                             </span>
-                        </div>
+                        @endif
                     </div>
-                </div>
-            </div>
-            <div class="col-12 col-md-6 col-xl-3">
-                <div class="card h-100 border-0 shadow-sm stat-card stat-card-warning">
-                    <div class="card-body p-4">
-                        <div class="d-flex justify-content-between align-items-start mb-3">
-                            <div class="flex-grow-1">
-                                <p class="text-muted mb-2 small fw-medium text-uppercase"
-                                    style="font-size: 0.75rem; letter-spacing: 0.5px;">Favorite Service</p>
-                                <h2 class="mb-0 fw-bold text-dark" style="font-size: 1.5rem;">
-                                    {{ $stats['favorite_service'] ?? 'N/A' }}
-                                </h2>
-                            </div>
-                            <div class="icon-shape icon-lg bg-warning-subtle text-warning rounded-3 flex-shrink-0">
-                                <i class="fas fa-star"></i>
-                            </div>
-                        </div>
-                        <div>
-                            <span class="text-muted small">Most booked service</span>
-                        </div>
-                    </div>
-                </div>
-            </div>
-            <div class="col-12 col-md-6 col-xl-3">
-                <div class="card h-100 border-0 shadow-sm stat-card stat-card-info">
-                    <div class="card-body p-4">
-                        <div class="d-flex justify-content-between align-items-start mb-3">
-                            <div class="flex-grow-1">
-                                <p class="text-muted mb-2 small fw-medium text-uppercase"
-                                    style="font-size: 0.75rem; letter-spacing: 0.5px;">Last Visit</p>
-                                <h2 class="mb-0 fw-bold text-dark" style="font-size: 1.25rem;">
-                                    @if($stats['last_visit'])
-                                        {{ \Carbon\Carbon::parse($stats['last_visit'])->diffForHumans() }}
-                                    @else
-                                        N/A
-                                    @endif
-                                </h2>
-                            </div>
-                            <div class="icon-shape icon-lg bg-info-subtle text-info rounded-3 flex-shrink-0">
-                                <i class="fas fa-history"></i>
-                            </div>
-                        </div>
-                        <div>
-                            <span class="text-muted small">
-                                @if($stats['last_visit'])
-                                    <i
-                                        class="fas fa-calendar me-1"></i>{{ format_date(\Carbon\Carbon::parse($stats['last_visit'])) }}
+
+                    <!-- Compact Contact Details Bar -->
+                    <div class="d-flex align-items-center gap-3 flex-wrap text-muted" style="font-size: 0.78rem;">
+                        <span>
+                            <i class="fas fa-phone-alt me-1 text-primary"></i>
+                            @if($customer->phone)
+                                @if(!empty($customer->display_phone) && $customer->display_phone !== $customer->phone)
+                                    <span class="text-muted">{{ $customer->display_phone }}</span>
                                 @else
-                                    No visits yet
+                                    <a href="tel:{{ $customer->phone }}" class="text-decoration-none text-muted">{{ $customer->phone }}</a>
                                 @endif
+                            @else
+                                <em>No phone</em>
+                            @endif
+                        </span>
+                        <span>
+                            <i class="fas fa-envelope me-1 text-primary"></i>
+                            @if($customer->email)
+                                @if(!empty($customer->display_email) && $customer->display_email !== $customer->email)
+                                    <span class="text-muted">{{ $customer->display_email }}</span>
+                                @else
+                                    <a href="mailto:{{ $customer->email }}" class="text-decoration-none text-muted">{{ $customer->email }}</a>
+                                @endif
+                            @else
+                                <em>No email</em>
+                            @endif
+                        </span>
+                        <span>
+                            <i class="fas fa-venus-mars me-1 text-secondary"></i>{{ ucfirst($customer->gender ?? 'Not specified') }}
+                        </span>
+                        @if($customer->dob)
+                            <span>
+                                <i class="fas fa-birthday-cake me-1 text-info"></i>{{ format_date($customer->dob) }}
                             </span>
-                        </div>
+                        @endif
+                        @if($customer->anniversary)
+                            <span>
+                                <i class="fas fa-heart me-1 text-danger"></i>{{ format_date($customer->anniversary) }}
+                            </span>
+                        @endif
+                        <span>
+                            <i class="fas fa-calendar-check me-1 text-secondary"></i>Joined {{ format_date($customer->created_at) }}
+                        </span>
                     </div>
                 </div>
+            </div>
+
+            <!-- Right: Action Buttons -->
+            <div class="d-flex align-items-center gap-2 flex-wrap flex-shrink-0">
+                @can('customers.edit')
+                    <button type="button" class="btn btn-sm btn-primary py-1 px-2.5 fw-semibold" onclick="loadEditCustomerModal({{ $customer->id }})" style="font-size: 0.76rem;">
+                        <i class="fas fa-edit me-1"></i>Edit Customer
+                    </button>
+                @endcan
+                @canany(['customers.manage_loyalty', 'marketing.manage_loyalty'])
+                    <button type="button" class="btn btn-sm btn-outline-warning text-dark fw-semibold py-1 px-2" data-bs-toggle="modal" data-bs-target="#adjustLoyaltyModal" onclick="document.querySelector('#adjustLoyaltyForm select[name=type]').value = 'manual_adjustment';" style="font-size: 0.76rem;">
+                        <i class="fas fa-coins text-warning me-1"></i>Adjust Points
+                    </button>
+                @endcanany
+                @can('customers.edit')
+                    <button type="button" class="btn btn-sm btn-outline-primary py-1 px-2" data-bs-toggle="modal" data-bs-target="#addNoteModal" style="font-size: 0.76rem;">
+                        <i class="fas fa-sticky-note me-1"></i>Add Note
+                    </button>
+                    <button type="button" class="btn btn-sm btn-outline-danger py-1 px-2" data-bs-toggle="modal" data-bs-target="#editMedicalNotesModal" style="font-size: 0.76rem;">
+                        <i class="fas fa-heartbeat me-1"></i>Medical Note
+                    </button>
+                @endcan
+
+                @canany(['customers.edit', 'customers.delete'])
+                    <div class="dropdown">
+                        <button class="btn btn-sm btn-light border py-1 px-2" type="button" data-bs-toggle="dropdown" aria-expanded="false" style="font-size: 0.76rem;">
+                            <i class="fas fa-ellipsis-v"></i>
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0" style="font-size: 0.8rem;">
+                            @can('customers.edit')
+                                <li>
+                                    <a class="dropdown-item" href="javascript:void(0)" onclick="toggleCustomerStatus({{ $customer->id }})">
+                                        <i class="fas {{ ($customer->status ?? 'active') === 'active' ? 'fa-ban text-warning' : 'fa-check-circle text-success' }} me-2"></i>
+                                        {{ ($customer->status ?? 'active') === 'active' ? 'Mark as Inactive' : 'Mark as Active' }}
+                                    </a>
+                                </li>
+                            @endcan
+                            @can('customers.delete')
+                                @if(($stats['total_bookings'] ?? 0) == 0)
+                                    @can('customers.edit')
+                                        <li><hr class="dropdown-divider"></li>
+                                    @endcan
+                                    <li>
+                                        <a class="dropdown-item text-danger" href="javascript:void(0)" onclick="deleteCustomer({{ $customer->id }})">
+                                            <i class="fas fa-trash me-2"></i>Delete Customer
+                                        </a>
+                                    </li>
+                                @endif
+                            @endcan
+                        </ul>
+                    </div>
+                @endcanany
+            </div>
+        </div>
+    </div>
+
+    <!-- Compact Key KPI Cards Row -->
+    <div class="row g-2 mb-3">
+        <!-- Total Spent -->
+        <div class="col-6 col-md-4 col-lg-2">
+            <div class="customer-kpi-card h-100">
+                <div class="d-flex align-items-center justify-content-between mb-1">
+                    <span class="text-muted small" style="font-size: 0.72rem; font-weight: 600;">TOTAL SPENT</span>
+                    <div class="kpi-icon-pill bg-primary bg-opacity-10 text-primary">
+                        <i class="fas fa-wallet"></i>
+                    </div>
+                </div>
+                <div class="fw-bold text-dark" style="font-size: 1.05rem;">
+                    {{ format_currency($stats['total_spent'] ?? 0) }}
+                </div>
+                <small class="text-muted" style="font-size: 0.68rem;">Lifetime purchases</small>
             </div>
         </div>
 
-        <!-- Active Membership Card -->
-        @if($customer->hasActiveMembership())
-            @php
-                $activeMembership = $customer->getActiveMembership();
-                $isExpiringSoon = $activeMembership->end_date < now()->addDays(30);
-            @endphp
-            <div class="row mb-4">
-                <div class="col-12">
-                    <div class="card h-100 border-0 shadow-sm membership-card"
-                        style="background: linear-gradient(135deg, #667eea15 0%, #764ba215 100%);">
-                        <div class="card-body p-4">
-                            <div class="d-flex justify-content-between align-items-start mb-4">
-                                <div class="flex-grow-1">
-                                    <p class="text-muted mb-2 small fw-medium text-uppercase"
-                                        style="font-size: 0.75rem; letter-spacing: 0.5px;">Active Membership</p>
-                                    <h3 class="mb-2 fw-bold text-dark">{{ $activeMembership->membership->name }}</h3>
-                                    <div class="d-flex gap-2 flex-wrap">
-                                        <span class="badge bg-info-subtle text-info-emphasis px-3 py-2 rounded-pill">
-                                            <i
-                                                class="fas fa-tag me-1"></i>{{ ucfirst($activeMembership->membership->membership_type) }}
-                                        </span>
-                                        @if($isExpiringSoon)
-                                            <span class="badge bg-warning text-white px-3 py-2 rounded-pill">
-                                                <i class="fas fa-clock me-1"></i>Expiring Soon
-                                            </span>
-                                        @endif
-                                    </div>
-                                </div>
-                                <div class="icon-shape icon-lg bg-info-subtle text-info rounded-3 flex-shrink-0">
-                                    <i class="fas fa-id-card"></i>
-                                </div>
+        <!-- Unpaid Balance -->
+        <div class="col-6 col-md-4 col-lg-2">
+            <div class="customer-kpi-card h-100">
+                <div class="d-flex align-items-center justify-content-between mb-1">
+                    <span class="text-muted small" style="font-size: 0.72rem; font-weight: 600;">UNPAID DUE</span>
+                    <div class="kpi-icon-pill {{ ($stats['unpaid_balance'] ?? 0) > 0 ? 'bg-danger bg-opacity-10 text-danger' : 'bg-success bg-opacity-10 text-success' }}">
+                        <i class="fas fa-receipt"></i>
+                    </div>
+                </div>
+                <div class="fw-bold {{ ($stats['unpaid_balance'] ?? 0) > 0 ? 'text-danger' : 'text-success' }}" style="font-size: 1.05rem;">
+                    {{ format_currency($stats['unpaid_balance'] ?? 0) }}
+                </div>
+                <small class="text-muted" style="font-size: 0.68rem;">Pending balance</small>
+            </div>
+        </div>
+
+        <!-- Loyalty Points -->
+        <div class="col-6 col-md-4 col-lg-2">
+            <div class="customer-kpi-card h-100">
+                <div class="d-flex align-items-center justify-content-between mb-1">
+                    <span class="text-muted small" style="font-size: 0.72rem; font-weight: 600;">LOYALTY POINTS</span>
+                    <div class="kpi-icon-pill bg-warning bg-opacity-10 text-warning">
+                        <i class="fas fa-coins"></i>
+                    </div>
+                </div>
+                <div class="fw-bold text-dark" style="font-size: 1.05rem;">
+                    {{ number_format($stats['loyalty_points'] ?? 0) }} <span style="font-size: 0.75rem; font-weight: normal;">pts</span>
+                </div>
+                <small class="text-muted" style="font-size: 0.68rem;">Worth {{ format_currency(($stats['loyalty_points'] ?? 0) * 0.05) }}</small>
+            </div>
+        </div>
+
+        <!-- Total Visits -->
+        <div class="col-6 col-md-4 col-lg-2">
+            <div class="customer-kpi-card h-100">
+                <div class="d-flex align-items-center justify-content-between mb-1">
+                    <span class="text-muted small" style="font-size: 0.72rem; font-weight: 600;">VISITS / BOOKINGS</span>
+                    <div class="kpi-icon-pill bg-info bg-opacity-10 text-info">
+                        <i class="fas fa-calendar-check"></i>
+                    </div>
+                </div>
+                <div class="fw-bold text-dark" style="font-size: 1.05rem;">
+                    {{ $stats['total_bookings'] ?? 0 }}
+                </div>
+                <small class="text-muted" style="font-size: 0.68rem;">{{ $customer->bookings->where('status', 'completed')->count() }} completed</small>
+            </div>
+        </div>
+
+        <!-- Favorite Service -->
+        <div class="col-6 col-md-4 col-lg-2">
+            <div class="customer-kpi-card h-100">
+                <div class="d-flex align-items-center justify-content-between mb-1">
+                    <span class="text-muted small" style="font-size: 0.72rem; font-weight: 600;">TOP SERVICE</span>
+                    <div class="kpi-icon-pill bg-danger bg-opacity-10 text-danger">
+                        <i class="fas fa-heart"></i>
+                    </div>
+                </div>
+                <div class="fw-bold text-dark text-truncate" style="font-size: 0.95rem;" title="{{ $stats['favorite_service'] ?? 'N/A' }}">
+                    {{ Str::limit($stats['favorite_service'] ?? 'N/A', 16) }}
+                </div>
+                <small class="text-muted" style="font-size: 0.68rem;">Most booked</small>
+            </div>
+        </div>
+
+        <!-- Last Visit -->
+        <div class="col-6 col-md-4 col-lg-2">
+            <div class="customer-kpi-card h-100">
+                <div class="d-flex align-items-center justify-content-between mb-1">
+                    <span class="text-muted small" style="font-size: 0.72rem; font-weight: 600;">LAST VISIT</span>
+                    <div class="kpi-icon-pill bg-secondary bg-opacity-10 text-secondary">
+                        <i class="fas fa-clock"></i>
+                    </div>
+                </div>
+                <div class="fw-bold text-dark text-truncate" style="font-size: 0.95rem;">
+                    {{ !empty($stats['last_visit']) ? format_date($stats['last_visit']) : 'Never' }}
+                </div>
+                <small class="text-muted" style="font-size: 0.68rem;">Recent check-in</small>
+            </div>
+        </div>
+    </div>
+
+    <!-- AI Client Intelligence & Return Radar (Domain-Aware AI from Architecture Plan) -->
+    @if(isset($aiIntelligence))
+        <div class="card border-0 shadow-sm mb-3" style="background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 50%, #312e81 100%); border: 1px solid rgba(99, 102, 241, 0.3) !important; border-radius: 12px; color: #ffffff; overflow: hidden;">
+            <div class="card-body p-3">
+                <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-3">
+                    <!-- Left: AI Radar Details -->
+                    <div class="d-flex align-items-center gap-3 min-w-0">
+                        <div class="rounded-circle d-flex align-items-center justify-content-center flex-shrink-0" style="width: 42px; height: 42px; background: rgba(99, 102, 241, 0.25); border: 1px solid rgba(165, 180, 252, 0.35); box-shadow: 0 4px 12px rgba(0,0,0,0.3);">
+                            <i class="fas fa-robot text-warning fs-5"></i>
+                        </div>
+                        <div class="min-w-0">
+                            <!-- Pills Row -->
+                            <div class="d-flex align-items-center gap-2 flex-wrap mb-1">
+                                <span style="display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 20px; font-size: 0.68rem; font-weight: 800; font-family: monospace; background: rgba(245, 158, 11, 0.2); border: 1px solid rgba(245, 158, 11, 0.45); color: #fde047; letter-spacing: 0.5px;">
+                                    <i class="fas fa-bolt"></i> AI CLIENT RADAR
+                                </span>
+                                <span style="display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 20px; font-size: 0.72rem; font-weight: 700; background: rgba(255, 255, 255, 0.12); border: 1px solid rgba(255, 255, 255, 0.25); color: #ffffff !important; letter-spacing: 0.2px;">
+                                    <i class="fas fa-{{ $aiIntelligence['tier_icon'] ?? 'crown' }} text-warning"></i>
+                                    <span>{{ $aiIntelligence['tier'] ?? 'VIP Champion' }}</span>
+                                </span>
+                                <span style="display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 20px; font-size: 0.72rem; font-weight: 600; {{ ($aiIntelligence['is_overdue'] ?? false) ? 'background: rgba(239, 68, 68, 0.22); border: 1px solid rgba(239, 68, 68, 0.45); color: #fca5a5 !important;' : 'background: rgba(34, 197, 94, 0.22); border: 1px solid rgba(34, 197, 94, 0.45); color: #86efac !important;' }}">
+                                    <i class="fas fa-heartbeat"></i>
+                                    <span>{{ $aiIntelligence['retention_risk'] ?? 'Healthy Retention' }}</span>
+                                </span>
                             </div>
-                            <div class="row g-4">
-                                <div class="col-md-6">
-                                    <div class="p-3 bg-white rounded-3 border-0">
-                                        <p class="mb-2 small text-muted fw-medium">Validity Period</p>
-                                        <p class="mb-0 fw-medium">
-                                            <i class="fas fa-calendar-check me-2 text-primary"></i>
-                                            Active from {{ format_date($activeMembership->start_date) }}
-                                        </p>
-                                        <p class="mb-0 fw-medium mt-1">
-                                            <i class="fas fa-calendar-times me-2 text-danger"></i>
-                                            to {{ format_date($activeMembership->end_date) }}
-                                        </p>
-                                    </div>
-                                </div>
-                                <div class="col-md-6">
-                                    <div class="p-3 bg-white rounded-3 border-0">
-                                        <p class="mb-2 small text-muted fw-medium">Expiry Status</p>
-                                        <p class="mb-0">
-                                            @if($activeMembership->end_date->isPast())
-                                                <span class="badge bg-danger-subtle text-danger-emphasis px-3 py-2 rounded-pill">
-                                                    <i class="fas fa-exclamation-circle me-1"></i>Expired
-                                                    {{ $activeMembership->end_date->diffForHumans() }}
-                                                </span>
-                                            @else
-                                                <span class="badge bg-success-subtle text-success-emphasis px-3 py-2 rounded-pill">
-                                                    <i
-                                                        class="fas fa-check-circle me-1"></i>{{ $activeMembership->end_date->diffForHumans() }}
-                                                    remaining
-                                                </span>
-                                            @endif
-                                        </p>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="mt-4 p-3 bg-white rounded-3 border-0">
-                                <p class="mb-1 small text-muted fw-medium">Membership Details</p>
-                                <p class="mb-0 fw-medium">
-                                    <strong>{{ $activeMembership->membership->name }}</strong> -
-                                    {{ $activeMembership->membership->validity_value }}
-                                    {{ $activeMembership->membership->validity_unit }}
-                                    validity period
-                                </p>
+                            <!-- Chips Row -->
+                            <div class="d-flex align-items-center gap-2 flex-wrap" style="font-size: 0.76rem;">
+                                <span style="display: inline-flex; align-items: center; padding: 2px 8px; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 5px; color: #cbd5e1;">
+                                    <i class="fas fa-history text-info me-1"></i>Cadence: <strong class="text-white ms-1">Every ~{{ $aiIntelligence['cadence_days'] }}d</strong>
+                                </span>
+                                <span style="display: inline-flex; align-items: center; padding: 2px 8px; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 5px; color: #cbd5e1;">
+                                    <i class="fas fa-calendar-check text-warning me-1"></i>Predicted: <strong class="text-white ms-1">{{ $aiIntelligence['next_predicted_date'] }}</strong>
+                                </span>
+                                <span style="display: inline-flex; align-items: center; padding: 2px 8px; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 5px; color: #cbd5e1;">
+                                    <i class="fas fa-magic me-1" style="color: #c084fc;"></i>AI Upsell: <strong class="text-white ms-1">{{ $aiIntelligence['suggested_upsell'] }}</strong>
+                                </span>
                             </div>
                         </div>
                     </div>
-                </div>
-            </div>
-        @else
-            <div class="row mb-4">
-                <div class="col-12">
-                    <div class="card h-100 border-0 shadow-sm">
-                        <div class="card-body text-center py-5">
-                            <div
-                                class="icon-shape icon-lg bg-secondary-subtle text-secondary rounded-3 mx-auto mb-3 d-inline-block">
-                                <i class="fas fa-id-card fa-2x"></i>
-                            </div>
-                            <h5 class="mb-2 fw-bold">No Active Membership</h5>
-                            <p class="text-muted mb-4">This customer doesn't have an active membership.</p>
-                            <a href="{{ route('admin.memberships.index') }}" class="btn btn-primary rounded-pill px-4">
-                                <i class="fas fa-plus me-1"></i> View Memberships
+
+                    <!-- Right: Actions Alignment -->
+                    <div class="d-flex align-items-center gap-2 flex-shrink-0 ms-md-auto">
+                        @if(!empty($aiIntelligence['whatsapp_rebooking_link']))
+                            <a href="{{ $aiIntelligence['whatsapp_rebooking_link'] }}" target="_blank"
+                               class="btn btn-sm d-inline-flex align-items-center gap-2 fw-bold text-white shadow-sm"
+                               style="background: #16a34a; border: 1px solid #22c55e; padding: 6px 14px; font-size: 0.78rem; border-radius: 20px; white-space: nowrap; transition: all 0.2s;"
+                               title="Draft rebooking message via WhatsApp">
+                                <i class="fab fa-whatsapp fs-6"></i>
+                                <span>1-Tap WhatsApp Rebook</span>
                             </a>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        @endif
-
-        <!-- Package Services Section -->
-        <div class="row mb-4">
-            <div class="col-12">
-                <div class="card border-0 shadow-sm">
-                    <div class="card-header bg-white border-bottom py-3">
-                        <div class="d-flex justify-content-between align-items-center">
-                            <h5 class="mb-0 fw-bold d-flex align-items-center">
-                                <i class="fas fa-box text-primary me-2"></i>Package Services
-                            </h5>
-                            <div class="d-flex gap-2">
-                                @if(isset($packageData['stats']) && count($packageData['stats']) > 0)
-                                    <span class="badge bg-primary-subtle text-primary-emphasis rounded-pill px-3 py-2">
-                                        {{ count($packageData['stats']) }}
-                                        {{ Str::plural('Active Package', count($packageData['stats'])) }}
-                                    </span>
-                                @endif
-                            </div>
-                        </div>
-                    </div>
-                    <div class="card-body p-4">
-                        <!-- Active Packages with Remaining Services -->
-                        @if(isset($packageData['stats']) && is_array($packageData['stats']) && count($packageData['stats']) > 0)
-                            <div class="mb-4">
-                                <h6 class="fw-bold mb-3 d-flex align-items-center">
-                                    <i class="fas fa-check-circle text-success me-2"></i>Active Packages
-                                </h6>
-                                <div class="row g-3">
-                                    @foreach($packageData['stats'] as $packageStat)
-                                        @php
-                                            $package = $packageStat['package'] ?? null;
-                                            $balances = $packageStat['balances'] ?? collect();
-                                            $totalRemaining = $packageStat['total_remaining'] ?? 0;
-
-                                            if (!$package)
-                                                continue;
-
-                                            // Calculate total services in package for progress bar
-                                            $totalServices = $balances->sum(function ($b) {
-                                                return $b->quantity_remaining ?? 0;
-                                            });
-                                            $progressPercent = $totalServices > 0 ? min(100, ($totalRemaining / $totalServices) * 100) : 0;
-                                        @endphp
-                                        <div class="col-12 col-md-6 col-lg-4">
-                                            <div class="card border-0 shadow-sm h-100 package-card"
-                                                style="background: linear-gradient(135deg, #667eea10 0%, #764ba210 100%);">
-                                                <div class="card-body p-3">
-                                                    <div class="d-flex justify-content-between align-items-start mb-3">
-                                                        <div class="flex-grow-1">
-                                                            <h6 class="fw-bold mb-1 text-dark">{{ $package->name ?? 'N/A' }}</h6>
-                                                            <span
-                                                                class="badge bg-info-subtle text-info-emphasis rounded-pill px-2 py-1 small">
-                                                                {{ ucfirst($package->type ?? 'fixed') }}
-                                                            </span>
-                                                        </div>
-                                                        <div
-                                                            class="icon-shape icon-sm bg-primary-subtle text-primary rounded-3 flex-shrink-0">
-                                                            <i class="fas fa-box"></i>
-                                                        </div>
-                                                    </div>
-
-                                                    <div class="mb-3">
-                                                        <div class="d-flex justify-content-between align-items-center mb-2">
-                                                            <span class="text-muted small">Total Remaining</span>
-                                                            <span class="fw-bold text-success">{{ $totalRemaining }} Services</span>
-                                                        </div>
-                                                        <div class="progress" style="height: 8px;">
-                                                            <div class="progress-bar bg-success" role="progressbar"
-                                                                style="width: {{ $progressPercent }}%">
-                                                            </div>
-                                                        </div>
-                                                    </div>
-
-                                                    <div class="border-top pt-3">
-                                                        <p class="small text-muted mb-2 fw-semibold">Remaining Services:</p>
-                                                        <div class="d-flex flex-wrap gap-2">
-                                                            @forelse($balances as $balance)
-                                                                @if(($balance->quantity_remaining ?? 0) > 0)
-                                                                    <span
-                                                                        class="badge bg-light text-dark border px-2 py-1 rounded-pill small">
-                                                                        {{ $balance->service->name ?? 'N/A' }}
-                                                                        <span
-                                                                            class="fw-bold text-primary">({{ $balance->quantity_remaining }})</span>
-                                                                    </span>
-                                                                @endif
-                                                            @empty
-                                                                <span class="text-muted small">No services remaining</span>
-                                                            @endforelse
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    @endforeach
-                                </div>
-                            </div>
-                        @else
-                            <div class="text-center py-4 mb-4">
-                                <div class="text-muted">
-                                    <i class="fas fa-box-open fa-3x mb-3 opacity-25"></i>
-                                    <p class="mb-0 fw-medium">No Active Packages</p>
-                                    <p class="small text-muted mt-2">This customer doesn't have any active package services.</p>
-                                </div>
-                            </div>
                         @endif
-
-                        <!-- Package Purchase History -->
-                        @if(isset($packageData['purchases']) && is_object($packageData['purchases']) && $packageData['purchases']->count() > 0)
-                            <div class="mb-4">
-                                <h6 class="fw-bold mb-3 d-flex align-items-center">
-                                    <i class="fas fa-shopping-cart text-info me-2"></i>Purchase History
-                                </h6>
-                                <div class="table-responsive">
-                                    <table class="table table-hover mb-0 align-middle">
-                                        <thead class="bg-light">
-                                            <tr>
-                                                <th class="border-0 py-3 px-4 fw-semibold">Date</th>
-                                                <th class="border-0 py-3 px-4 fw-semibold">Package</th>
-                                                <th class="border-0 py-3 px-4 fw-semibold">Invoice</th>
-                                                <th class="text-end border-0 py-3 px-4 fw-semibold">Amount</th>
-                                                <th class="border-0 py-3 px-4 fw-semibold">Status</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody>
-                                            @foreach($packageData['purchases']->flatten()->sortByDesc('created_at')->take(10) as $purchase)
-                                                @if($purchase && $purchase->package)
-                                                    <tr class="border-bottom">
-                                                        <td class="px-4 py-3">
-                                                            <div class="fw-medium text-dark">{{ format_date($purchase->created_at) }}
-                                                            </div>
-                                                            <small class="text-muted">{{ format_time($purchase->created_at) }}</small>
-                                                        </td>
-                                                        <td class="px-4 py-3">
-                                                            <span class="fw-medium">{{ $purchase->package->name ?? 'N/A' }}</span>
-                                                        </td>
-                                                        <td class="px-4 py-3">
-                                                            <span class="badge bg-light text-dark border">
-                                                                {{ $purchase->sale->invoice_number ?? 'N/A' }}
-                                                            </span>
-                                                        </td>
-                                                        <td class="text-end px-4 py-3">
-                                                            <span class="fw-bold text-dark">
-                                                                {{ currency_symbol() }}{{ number_format($purchase->total ?? 0, 2) }}
-                                                            </span>
-                                                        </td>
-                                                        <td class="px-4 py-3">
-                                                            @php
-                                                                $paymentStatus = $purchase->sale->payment_status ?? 'pending';
-                                                                $statusClass = [
-                                                                    'completed' => 'success',
-                                                                    'paid' => 'success',
-                                                                    'pending' => 'warning',
-                                                                    'cancelled' => 'danger'
-                                                                ][$paymentStatus] ?? 'secondary';
-                                                            @endphp
-                                                            <span
-                                                                class="badge bg-{{ $statusClass }}-subtle text-{{ $statusClass }}-emphasis rounded-pill px-3 py-1">
-                                                                {{ ucfirst($paymentStatus) }}
-                                                            </span>
-                                                        </td>
-                                                    </tr>
-                                                @endif
-                                            @endforeach
-                                        </tbody>
-                                    </table>
-                                </div>
-                            </div>
-                        @endif
-
-                        <!-- Package Usage History (Bookings) -->
-                        @if(isset($packageData['bookings']) && is_object($packageData['bookings']) && $packageData['bookings']->count() > 0)
-                            <div>
-                                <h6 class="fw-bold mb-3 d-flex align-items-center">
-                                    <i class="fas fa-history text-warning me-2"></i>Usage History
-                                </h6>
-                                <div class="table-responsive">
-                                    <table class="table table-hover mb-0 align-middle">
-                                        <thead class="bg-light">
-                                            <tr>
-                                                <th class="border-0 py-3 px-4 fw-semibold">Date</th>
-                                                <th class="border-0 py-3 px-4 fw-semibold">Package</th>
-                                                <th class="border-0 py-3 px-4 fw-semibold">Service Used</th>
-                                                <th class="border-0 py-3 px-4 fw-semibold">Staff</th>
-                                                <th class="border-0 py-3 px-4 fw-semibold">Status</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody>
-                                            @foreach($packageData['bookings']->take(10) as $booking)
-                                                @if($booking && $booking->package)
-                                                    <tr class="border-bottom">
-                                                        <td class="px-4 py-3">
-                                                            <div class="fw-medium text-dark">{{ format_date($booking->start_time) }}
-                                                            </div>
-                                                            <small class="text-muted">{{ format_time($booking->start_time) }}</small>
-                                                        </td>
-                                                        <td class="px-4 py-3">
-                                                            <span class="fw-medium">{{ $booking->package->name ?? 'N/A' }}</span>
-                                                        </td>
-                                                        <td class="px-4 py-3">
-                                                            <span
-                                                                class="badge bg-primary-subtle text-primary-emphasis rounded-pill px-2">
-                                                                {{ $booking->service->name ?? 'N/A' }}
-                                                            </span>
-                                                        </td>
-                                                        <td class="px-4 py-3">
-                                                            <span class="fw-medium">{{ $booking->staff->name ?? 'Unassigned' }}</span>
-                                                        </td>
-                                                        <td class="px-4 py-3">
-                                                            @php
-                                                                $statusClass = [
-                                                                    'completed' => 'success',
-                                                                    'confirmed' => 'primary',
-                                                                    'pending' => 'warning',
-                                                                    'cancelled' => 'danger',
-                                                                    'no_show' => 'dark'
-                                                                ][$booking->status] ?? 'secondary';
-                                                            @endphp
-                                                            <span
-                                                                class="badge bg-{{ $statusClass }}-subtle text-{{ $statusClass }}-emphasis rounded-pill px-3 py-1">
-                                                                {{ ucfirst(str_replace('_', ' ', $booking->status)) }}
-                                                            </span>
-                                                        </td>
-                                                    </tr>
-                                                @endif
-                                            @endforeach
-                                        </tbody>
-                                    </table>
-                                </div>
-                            </div>
-                        @endif
-
-                        @if(
-                                (!isset($packageData['stats']) || count($packageData['stats']) == 0) &&
-                                (!isset($packageData['purchases']) || $packageData['purchases']->count() == 0) &&
-                                (!isset($packageData['bookings']) || $packageData['bookings']->count() == 0)
-                            )
-                            <div class="text-center py-5">
-                                <div class="text-muted">
-                                    <i class="fas fa-box-open fa-3x mb-3 opacity-25"></i>
-                                    <p class="mb-0 fw-medium">No Package Data Available</p>
-                                    <p class="small text-muted mt-2">This customer hasn't purchased or used any packages yet.
-                                    </p>
-                                </div>
-                            </div>
-                        @endif
+                        @canany(['customers.manage_loyalty', 'marketing.manage_loyalty'])
+                            <button type="button" class="btn btn-sm d-inline-flex align-items-center gap-1 fw-semibold text-white"
+                                    data-bs-toggle="modal" data-bs-target="#adjustLoyaltyModal"
+                                    onclick="document.querySelector('#adjustLoyaltyForm select[name=type]').value = 'bonus';"
+                                    style="background: rgba(255, 255, 255, 0.12); border: 1px solid rgba(255, 255, 255, 0.28); padding: 6px 13px; font-size: 0.78rem; border-radius: 20px; white-space: nowrap; transition: all 0.2s;"
+                                    title="Credit bonus loyalty points">
+                                <i class="fas fa-gift text-warning me-1"></i>
+                                <span>Award Bonus</span>
+                            </button>
+                        @endcanany
                     </div>
                 </div>
             </div>
         </div>
+    @endif
 
-        <!-- Service Reviews -->
-        @if($customer->ratings->count() > 0)
-            <div class="row mb-4">
-                <div class="col-12">
-                    <div class="card border-0 shadow-sm">
-                        <div class="card-header bg-white border-bottom py-3">
-                            <div class="d-flex justify-content-between align-items-center">
-                                <h5 class="mb-0 fw-bold d-flex align-items-center">
-                                    <i class="fas fa-star text-warning me-2"></i>Service Reviews
-                                </h5>
-                                <span class="badge bg-primary-subtle text-primary-emphasis rounded-pill px-3 py-2">
-                                    {{ $customer->ratings->count() }} {{ Str::plural('Review', $customer->ratings->count()) }}
-                                </span>
-                            </div>
-                        </div>
-                        <div class="card-body p-0">
-                            <div class="table-responsive">
-                                <table class="table table-hover mb-0 align-middle">
-                                    <thead class="bg-light">
-                                        <tr>
-                                            <th class="border-0 py-3 px-4 fw-semibold">Date</th>
-                                            <th class="border-0 py-3 px-4 fw-semibold">Service</th>
-                                            <th class="border-0 py-3 px-4 fw-semibold">Staff</th>
-                                            <th class="border-0 py-3 px-4 fw-semibold">Rating</th>
-                                            <th class="border-0 py-3 px-4 fw-semibold">Comment</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        @foreach($customer->ratings as $rating)
-                                            <tr class="border-bottom">
-                                                <td class="px-4 py-3">
-                                                    <div class="fw-medium text-dark">{{ format_date($rating->created_at) }}</div>
-                                                    <small class="text-muted">{{ format_time($rating->created_at) }}</small>
-                                                </td>
-                                                <td class="px-4 py-3">
-                                                    <span class="fw-medium">{{ $rating->service->name ?? 'N/A' }}</span>
-                                                </td>
-                                                <td class="px-4 py-3">
-                                                    <span class="fw-medium">{{ $rating->staff->name ?? 'N/A' }}</span>
-                                                </td>
-                                                <td class="px-4 py-3">
-                                                    <div class="d-flex align-items-center">
-                                                        <div class="text-warning me-2">
-                                                            @for($i = 1; $i <= 5; $i++)
-                                                                @if($i <= $rating->rating)
-                                                                    <i class="fas fa-star"></i>
-                                                                @else
-                                                                    <i class="far fa-star"></i>
-                                                                @endif
-                                                            @endfor
-                                                        </div>
-                                                        <span
-                                                            class="badge bg-warning-subtle text-warning-emphasis rounded-pill px-2">
-                                                            {{ $rating->rating }}/5
-                                                        </span>
-                                                    </div>
-                                                </td>
-                                                <td class="px-4 py-3">
-                                                    @if($rating->comment)
-                                                        <p class="mb-0 text-muted small fst-italic">"{{ $rating->comment }}"</p>
-                                                    @else
-                                                        <span class="text-muted small">-</span>
-                                                    @endif
-                                                </td>
-                                            </tr>
-                                        @endforeach
-                                    </tbody>
-                                </table>
-                            </div>
-                        </div>
+    <!-- Navigation Tabs Bar (Sleek UI/UX) -->
+    <ul class="nav nav-tabs nav-tabs-modern mb-3" id="customerDetailsTabs" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link active" id="tab-loyalty-btn" data-bs-toggle="tab" data-bs-target="#tab-loyalty" type="button" role="tab" aria-controls="tab-loyalty" aria-selected="true">
+                <i class="fas fa-coins text-warning me-1"></i>Loyalty & Rewards
+                <span class="badge bg-warning bg-opacity-25 text-dark ms-1">{{ number_format($stats['loyalty_points']) }} pts</span>
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="tab-bookings-btn" data-bs-toggle="tab" data-bs-target="#tab-bookings" type="button" role="tab" aria-controls="tab-bookings" aria-selected="false">
+                <i class="fas fa-calendar-check text-primary me-1"></i>Bookings & Activity
+                <span class="badge bg-primary bg-opacity-10 text-primary ms-1">{{ $customer->bookings->count() }}</span>
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="tab-packages-btn" data-bs-toggle="tab" data-bs-target="#tab-packages" type="button" role="tab" aria-controls="tab-packages" aria-selected="false">
+                <i class="fas fa-box-open text-info me-1"></i>Packages & Membership
+                @if(isset($packageData['stats']) && count($packageData['stats']) > 0)
+                    <span class="badge bg-info bg-opacity-10 text-info ms-1">{{ count($packageData['stats']) }}</span>
+                @endif
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="tab-reviews-btn" data-bs-toggle="tab" data-bs-target="#tab-reviews" type="button" role="tab" aria-controls="tab-reviews" aria-selected="false">
+                <i class="fas fa-star text-warning me-1"></i>Reviews & Ratings
+                <span class="badge bg-secondary bg-opacity-10 text-secondary ms-1">{{ $totalReviewsCount ?? 0 }}</span>
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="tab-notes-btn" data-bs-toggle="tab" data-bs-target="#tab-notes" type="button" role="tab" aria-controls="tab-notes" aria-selected="false">
+                <i class="fas fa-notes-medical text-danger me-1"></i>Notes & Medical
+                @if(!empty($customer->medical_notes))
+                    <span class="badge bg-danger text-white ms-1">Alert</span>
+                @endif
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="tab-activity-btn" data-bs-toggle="tab" data-bs-target="#tab-activity" type="button" role="tab" aria-controls="tab-activity" aria-selected="false">
+                <i class="fas fa-stream text-secondary me-1"></i>Timeline
+            </button>
+        </li>
+    </ul>
+
+    <!-- Tab Contents -->
+    <div class="tab-content" id="customerDetailsTabsContent">
+        <!-- ==================== TAB 1: LOYALTY & REWARDS ==================== -->
+        <div class="tab-pane fade show active" id="tab-loyalty" role="tabpanel" aria-labelledby="tab-loyalty-btn">
+            <div class="card border-0 shadow-sm customer-compact-card mb-3">
+                <div class="card-header bg-white border-bottom py-2 px-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
+                    <div>
+                        <h6 class="mb-0 fw-bold text-dark d-flex align-items-center" style="font-size: 0.9rem;">
+                            <i class="fas fa-coins text-warning me-2"></i>Loyalty Points & Rewards Ledger
+                        </h6>
+                        <small class="text-muted" style="font-size: 0.72rem;">Complete audit log of points earned, bonuses awarded, redemptions, and manual adjustments</small>
+                    </div>
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="badge bg-warning bg-opacity-10 text-dark border border-warning px-2 py-1 font-monospace" style="font-size: 0.78rem;">
+                            Current Balance: <strong>{{ number_format($customer->loyalty_points ?? 0) }} pts</strong> ({{ format_currency(($customer->loyalty_points ?? 0) * 0.05) }})
+                        </span>
+                        @canany(['customers.manage_loyalty', 'marketing.manage_loyalty'])
+                            <button type="button" class="btn btn-sm btn-warning text-dark fw-bold py-1 px-2" data-bs-toggle="modal" data-bs-target="#adjustLoyaltyModal" style="font-size: 0.75rem;">
+                                <i class="fas fa-plus-minus me-1"></i>Adjust Points
+                            </button>
+                        @endcanany
                     </div>
                 </div>
-            </div>
-        @endif
-
-        <!-- Bookings and Activity -->
-        <div class="row g-4">
-            <!-- All Bookings -->
-            <div class="col-12 col-xl-8">
-                <div class="card h-100 border-0 shadow-sm">
-                    <div class="card-header bg-white border-bottom py-3">
-                        <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
-                            <h5 class="mb-0 fw-bold d-flex align-items-center">
-                                <i class="fas fa-calendar-check text-primary me-2"></i>All Bookings
-                            </h5>
-                            <div class="d-flex gap-2 flex-wrap">
-                                <div class="input-group input-group-sm" style="width: 200px;">
-                                    <span class="input-group-text bg-light border-end-0"><i
-                                            class="fas fa-search text-muted"></i></span>
-                                    <input type="text" id="bookingSearch" class="form-control border-start-0"
-                                        placeholder="Search bookings...">
-                                </div>
-                                <select class="form-select form-select-sm" id="statusFilter" style="width: auto;">
-                                    <option value="">All Statuses</option>
-                                    <option value="pending">Pending</option>
-                                    <option value="confirmed">Confirmed</option>
-                                    <option value="completed">Completed</option>
-                                    <option value="cancelled">Cancelled</option>
-                                    <option value="no_show">No Show</option>
-                                </select>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="card-body p-0">
-                        <div class="table-responsive" style="max-height: 500px; overflow-y: auto;">
-                            <table class="table table-hover mb-0 align-middle">
-                                <thead class="sticky-top bg-light" style="top: 0; z-index: 1;">
+                <div class="card-body p-0">
+                    @if(isset($loyaltyTransactions) && $loyaltyTransactions->count() > 0)
+                        <div class="table-responsive">
+                            <table class="table table-hover table-compact mb-0 align-middle">
+                                <thead>
                                     <tr>
-                                        <th class="border-0 py-3 px-4 fw-semibold">Date & Time</th>
-                                        <th class="border-0 py-3 px-4 fw-semibold">Service</th>
-                                        <th class="border-0 py-3 px-4 fw-semibold">Staff</th>
-                                        <th class="border-0 py-3 px-4 fw-semibold">Duration</th>
-                                        <th class="text-end border-0 py-3 px-4 fw-semibold">Amount</th>
-                                        <th class="border-0 py-3 px-4 fw-semibold">Status</th>
-                                        <th class="text-end border-0 py-3 px-4 fw-semibold">Actions</th>
+                                        <th>Date & Time</th>
+                                        <th>Type</th>
+                                        <th>Points</th>
+                                        <th>Description / Reason</th>
+                                        <th>Reference</th>
+                                        <th>Awarded By</th>
                                     </tr>
                                 </thead>
-                                <tbody id="bookingsTable">
-                                    @forelse($customer->bookings as $booking)
-                                                                    <tr data-status="{{ $booking->status }}"
-                                                                        data-search="{{ strtolower($booking->service->name ?? '') }} {{ strtolower($booking->staff->name ?? '') }} {{ strtolower($booking->status) }}"
-                                                                        class="border-bottom">
-                                                                        <td class="px-4 py-3">
-                                                                            <div class="fw-medium text-dark">{{ format_date($booking->start_time) }}</div>
-                                                                            <small class="text-muted">
-                                                                                <i class="fas fa-clock me-1"></i>{{ format_time($booking->start_time) }}
-                                                                                @if($booking->end_time)
-                                                                                    - {{ format_time($booking->end_time) }}
-                                                                                @endif
-                                                                            </small>
-                                                                        </td>
-                                                                        <td class="px-4 py-3">
-                                                                            <div class="fw-medium text-dark">{{ $booking->service->name ?? 'N/A' }}</div>
-                                                                            @if($booking->package)
-                                                                                <div class="mt-1">
-                                                                                    <span
-                                                                                        class="badge bg-purple-subtle text-purple-emphasis rounded-pill px-2 py-1"
-                                                                                        style="background-color: #f3e8ff !important; color: #7c3aed !important;">
-                                                                                        <i class="fas fa-box me-1"></i>{{ $booking->package->name }}
-                                                                                    </span>
-                                                                                </div>
-                                                                            @endif
-                                                                            @if($booking->service?->category)
-                                                                                <small class="text-muted">
-                                                                                    <i class="fas fa-tag me-1"></i>{{ $booking->service->category->name }}
-                                                                                </small>
-                                                                            @endif
-                                                                        </td>
-                                                                        <td class="px-4 py-3">
-                                                                            <span class="fw-medium">{{ $booking->staff->name ?? 'Unassigned' }}</span>
-                                                                        </td>
-                                                                        <td class="px-4 py-3">
-                                                                            <span class="badge bg-info-subtle text-info-emphasis rounded-pill px-2">
-                                                                                {{ $booking->service?->duration ? $booking->service->duration . ' mins' : '-' }}
-                                                                            </span>
-                                                                        </td>
-                                                                        <td class="text-end px-4 py-3">
-                                                                            <span class="fw-bold text-dark">
-                                                                                {{ config('settings.currency_symbol', '$') }}{{ number_format($booking->amount, 2) }}
-                                                                            </span>
-                                                                        </td>
-                                                                        <td class="px-4 py-3">
-                                                                            @php
-                                                                                $statusClass = [
-                                                                                    'completed' => 'success',
-                                                                                    'confirmed' => 'primary',
-                                                                                    'pending' => 'warning',
-                                                                                    'cancelled' => 'danger',
-                                                                                    'no_show' => 'dark'
-                                                                                ][$booking->status] ?? 'secondary';
-                                                                            @endphp
-                                                                            <span
-                                                                                class="badge bg-{{ $statusClass }}-subtle text-{{ $statusClass }}-emphasis rounded-pill px-3 py-1">
-                                                                                {{ ucfirst(str_replace('_', ' ', $booking->status)) }}
-                                                                            </span>
-                                                                        </td>
-                                                                        <td class="text-end px-4 py-3">
-                                                                            <div class="btn-group">
-                                                                                <a href="#"
-                                                                                    class="btn btn-sm btn-outline-primary view-booking-btn rounded-start-pill"
-                                                                                    data-bs-toggle="tooltip" title="View Details" data-booking="{{ json_encode([
-                                            'id' => $booking->id,
-                                            'customer_id' => $booking->customer_id,
-                                            'customer' => $customer->name,
-                                            'service_id' => $booking->service_id,
-                                            'service' => $booking->service->name ?? 'N/A',
-                                            'staff_id' => $booking->staff_id,
-                                            'staff' => $booking->staff->name ?? 'Not assigned',
-                                            'start_time' => $booking->start_time,
-                                            'end_time' => $booking->end_time,
-                                            'duration' => $booking->duration ?? 0,
-                                            'status' => $booking->status,
-                                            'notes' => $booking->notes ?? '',
-                                        ]) }}">
-                                                                                    <i class="fas fa-eye"></i>
-                                                                                </a>
-                                                                                <a href="{{ route('admin.bookings.edit', $booking) }}"
-                                                                                    class="btn btn-sm btn-outline-secondary rounded-end-pill"
-                                                                                    data-bs-toggle="tooltip" title="Edit">
-                                                                                    <i class="fas fa-edit"></i>
-                                                                                </a>
-                                                                            </div>
-                                                                        </td>
-                                                                    </tr>
-                                    @empty
+                                <tbody>
+                                    @foreach($loyaltyTransactions as $tx)
                                         <tr>
-                                            <td colspan="7" class="text-center py-5">
-                                                <div class="mb-3">
-                                                    <i class="fas fa-calendar-xmark fa-3x text-muted opacity-50"></i>
+                                            <td>
+                                                <div class="fw-semibold text-dark">{{ format_date($tx->created_at) }}</div>
+                                                <small class="text-muted" style="font-size: 0.7rem;">{{ format_time($tx->created_at) }}</small>
+                                            </td>
+                                            <td>
+                                                @php
+                                                    $badgeStyles = [
+                                                        'earned' => [
+                                                            'bg' => '#ecfdf5',
+                                                            'color' => '#065f46',
+                                                            'border' => '#a7f3d0',
+                                                            'icon' => 'fa-arrow-up',
+                                                        ],
+                                                        'redeemed' => [
+                                                            'bg' => '#fef2f2',
+                                                            'color' => '#991b1b',
+                                                            'border' => '#fecaca',
+                                                            'icon' => 'fa-arrow-down',
+                                                        ],
+                                                        'manual_adjustment' => [
+                                                            'bg' => '#fffbeb',
+                                                            'color' => '#92400e',
+                                                            'border' => '#fcd34d',
+                                                            'icon' => 'fa-sliders-h',
+                                                        ],
+                                                        'bonus' => [
+                                                            'bg' => '#eef2ff',
+                                                            'color' => '#3730a3',
+                                                            'border' => '#c7d2fe',
+                                                            'icon' => 'fa-gift',
+                                                        ],
+                                                        'adjusted' => [
+                                                            'bg' => '#f0f9ff',
+                                                            'color' => '#075985',
+                                                            'border' => '#bae6fd',
+                                                            'icon' => 'fa-sync-alt',
+                                                        ],
+                                                        'refund_reversal' => [
+                                                            'bg' => '#f8fafc',
+                                                            'color' => '#334155',
+                                                            'border' => '#cbd5e1',
+                                                            'icon' => 'fa-undo',
+                                                        ],
+                                                    ];
+                                                    $bStyle = $badgeStyles[$tx->type] ?? [
+                                                        'bg' => '#f8fafc',
+                                                        'color' => '#475569',
+                                                        'border' => '#e2e8f0',
+                                                        'icon' => 'fa-circle',
+                                                    ];
+                                                @endphp
+                                                <span class="badge rounded-pill fw-semibold" style="display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; font-size: 0.76rem; font-weight: 600; line-height: 1.25; background-color: {{ $bStyle['bg'] }}; color: {{ $bStyle['color'] }}; border: 1px solid {{ $bStyle['border'] }}; box-shadow: 0 1px 2px rgba(0,0,0,0.03);">
+                                                    <i class="fas {{ $bStyle['icon'] }}" style="font-size: 0.68rem; opacity: 0.9;"></i>
+                                                    {{ ucwords(str_replace('_', ' ', $tx->type)) }}
+                                                </span>
+                                            </td>
+                                            <td>
+                                                <span class="fw-bold {{ $tx->points > 0 ? 'text-success' : 'text-danger' }}" style="font-size: 0.88rem;">
+                                                    {{ $tx->points > 0 ? '+' : '' }}{{ number_format($tx->points) }} pts
+                                                </span>
+                                            </td>
+                                            <td style="max-width: 340px;">
+                                                <div class="fw-medium text-dark text-truncate" title="{{ $tx->notes ?? $tx->description }}">
+                                                    {{ $tx->notes ?? $tx->description }}
                                                 </div>
-                                                <h5 class="fw-bold">No bookings found</h5>
-                                                <p class="text-muted">This customer doesn't have any booking history yet.</p>
+                                                @if($tx->discount_amount > 0)
+                                                    <small class="text-muted" style="font-size: 0.7rem;">Discount: {{ format_currency($tx->discount_amount) }}</small>
+                                                @endif
+                                            </td>
+                                            <td>
+                                                @if($tx->pos_sale_id)
+                                                    @php
+                                                        $invNumber = $tx->posSale?->invoice_number ?: ('INV-' . str_pad($tx->pos_sale_id, 6, '0', STR_PAD_LEFT));
+                                                    @endphp
+                                                    <a href="{{ route('admin.pos.sales.show', ['salon_slug' => $customer->salon?->slug ?? request('salon_slug'), 'sale' => $tx->pos_sale_id]) }}" class="ref-badge ref-badge-invoice" title="View Sale Invoice {{ $invNumber }}">
+                                                        <i class="fas fa-file-invoice me-1"></i>{{ $invNumber }}
+                                                    </a>
+                                                @elseif($tx->booking_id)
+                                                    <span class="ref-badge ref-badge-booking" title="Booking #{{ $tx->booking_id }}">
+                                                        <i class="fas fa-calendar-check me-1"></i>{{ $tx->booking?->booking_number ?? ('BK-' . str_pad($tx->booking_id, 5, '0', STR_PAD_LEFT)) }}
+                                                    </span>
+                                                @else
+                                                    <span class="ref-badge ref-badge-ai" title="AI Scheduled Loyalty Automation">
+                                                        <i class="fas fa-robot me-1"></i>AI VIP Bonus
+                                                    </span>
+                                                @endif
+                                            </td>
+                                            <td>
+                                                <span class="text-muted" style="font-size: 0.75rem;">
+                                                    {{ $tx->creator->name ?? 'AI System' }}
+                                                </span>
                                             </td>
                                         </tr>
-                                    @endforelse
+                                    @endforeach
                                 </tbody>
                             </table>
                         </div>
-                    </div>
-                    <div class="card-footer bg-white border-top py-3">
-                        <small class="text-muted d-flex align-items-center">
-                            <i class="fas fa-info-circle me-2"></i>
-                            Showing {{ $customer->bookings->count() }} of {{ $stats['total_bookings'] }}
-                            {{ Str::plural('booking', $stats['total_bookings']) }}
-                        </small>
-                    </div>
+                    @else
+                        <div class="text-center py-4">
+                            <i class="fas fa-coins fa-2x mb-2 text-warning opacity-50"></i>
+                            <p class="mb-1 fw-semibold text-dark" style="font-size: 0.85rem;">No Loyalty Transactions Yet</p>
+                            <p class="text-muted small mb-0" style="font-size: 0.75rem;">Points earned from POS checkouts, AI VIP bonuses, and manual credits will show here.</p>
+                        </div>
+                    @endif
                 </div>
             </div>
+        </div>
 
-            <!-- Customer Notes & Activity -->
-            <div class="col-12 col-xl-4">
-                <!-- Customer Notes -->
-                <div class="card mb-4 border-0 shadow-sm">
-                    <div class="card-header bg-white border-bottom py-3">
-                        <div class="d-flex justify-content-between align-items-center">
-                            <h5 class="mb-0 fw-bold d-flex align-items-center">
-                                <i class="fas fa-sticky-note text-primary me-2"></i>Customer Notes
-                            </h5>
-                            <button class="btn btn-sm btn-primary rounded-pill" data-bs-toggle="modal"
-                                data-bs-target="#addNoteModal">
-                                <i class="fas fa-plus me-1"></i> Add Note
-                            </button>
+        <!-- ==================== TAB 2: BOOKINGS & APPOINTMENTS ==================== -->
+        <div class="tab-pane fade" id="tab-bookings" role="tabpanel" aria-labelledby="tab-bookings-btn">
+            <div class="card border-0 shadow-sm customer-compact-card mb-3">
+                <div class="card-header bg-white border-bottom py-2 px-3">
+                    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                        <div class="d-flex align-items-center gap-2">
+                            <h6 class="mb-0 fw-bold text-dark" style="font-size: 0.9rem;">
+                                <i class="fas fa-calendar-check text-primary me-2"></i>Bookings History
+                            </h6>
+                            <span class="badge bg-primary bg-opacity-10 text-primary rounded-pill px-2" id="bookingCount" style="font-size: 0.72rem;">
+                                {{ $customer->bookings->count() }}
+                            </span>
+                        </div>
+                        <div class="d-flex align-items-center gap-2">
+                            <input type="text" id="bookingSearch" class="form-control form-control-sm" placeholder="Search service, staff..." style="font-size: 0.75rem; width: 170px;">
+                            <select id="statusFilter" class="form-select form-select-sm" style="font-size: 0.75rem; width: 130px;">
+                                <option value="">All Statuses</option>
+                                <option value="completed">Completed</option>
+                                <option value="confirmed">Confirmed</option>
+                                <option value="pending">Pending</option>
+                                <option value="cancelled">Cancelled</option>
+                            </select>
                         </div>
                     </div>
-                    <div class="card-body p-4">
-                        <div class="customer-notes">
-                            @if($customer->notes)
-                                <div class="p-3 bg-light rounded-3 border-0">
-                                    <p class="mb-2 fw-medium">{{ $customer->notes }}</p>
-                                    <div class="small text-muted d-flex align-items-center">
-                                        <i class="fas fa-clock me-1"></i>
-                                        Last updated {{ $customer->updated_at->diffForHumans() }}
+                </div>
+                <div class="card-body p-0">
+                    @if($customer->bookings->count() > 0)
+                        <div class="table-responsive">
+                            <table class="table table-hover table-compact mb-0 align-middle" id="bookingsTable">
+                                <thead>
+                                    <tr>
+                                        <th>Date & Time</th>
+                                        <th>Service</th>
+                                        <th>Assigned Staff</th>
+                                        <th>Status</th>
+                                        <th>Amount</th>
+                                        <th class="text-end pe-3">Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach($customer->bookings as $booking)
+                                        @php
+                                            $searchData = strtolower(($booking->service->name ?? '') . ' ' . ($booking->staff->name ?? '') . ' ' . $booking->status);
+                                        @endphp
+                                        <tr data-status="{{ strtolower($booking->status) }}" data-search="{{ $searchData }}">
+                                            <td>
+                                                <div class="fw-semibold text-dark">{{ format_date($booking->start_time) }}</div>
+                                                <small class="text-muted" style="font-size: 0.7rem;">{{ format_time($booking->start_time) }} - {{ format_time($booking->end_time) }}</small>
+                                            </td>
+                                            <td>
+                                                <div class="fw-medium text-dark">{{ $booking->service->name ?? 'Service' }}</div>
+                                                <small class="text-muted" style="font-size: 0.7rem;">{{ $booking->service->duration ?? 0 }} mins</small>
+                                            </td>
+                                            <td>
+                                                <span class="text-muted" style="font-size: 0.8rem;">
+                                                    <i class="fas fa-user-circle me-1 text-secondary"></i>{{ $booking->staff->name ?? 'Unassigned' }}
+                                                </span>
+                                            </td>
+                                            <td>
+                                                @php
+                                                    $statusClass = [
+                                                        'completed' => 'bg-info-subtle text-info border border-info-subtle',
+                                                        'confirmed' => 'bg-success-subtle text-success border border-success-subtle',
+                                                        'pending' => 'bg-warning-subtle text-warning border border-warning-subtle',
+                                                        'cancelled' => 'bg-danger-subtle text-danger border border-danger-subtle',
+                                                    ][strtolower($booking->status)] ?? 'bg-secondary-subtle text-secondary border';
+                                                @endphp
+                                                <span class="badge {{ $statusClass }} rounded-pill px-2.5 py-1" style="font-size: 0.72rem; display: inline-flex; align-items: center;">
+                                                    {{ ucfirst($booking->status) }}
+                                                </span>
+                                            </td>
+                                            <td>
+                                                <span class="fw-bold text-dark">{{ format_currency($booking->amount ?? 0) }}</span>
+                                            </td>
+                                            <td class="text-end pe-3">
+                                                <a href="#" class="btn btn-xs btn-light border view-booking-btn py-0 px-2" style="font-size: 0.72rem;"
+                                                   data-booking="{{ json_encode([
+                                                       'id' => $booking->id,
+                                                       'service' => $booking->service->name ?? 'N/A',
+                                                       'start_time' => $booking->start_time,
+                                                       'end_time' => $booking->end_time,
+                                                       'duration' => $booking->service->duration ?? 0,
+                                                       'customer' => $customer->name,
+                                                       'staff' => $booking->staff->name ?? 'Unassigned',
+                                                       'status' => $booking->status,
+                                                       'notes' => $booking->notes ?? ''
+                                                   ]) }}">
+                                                    <i class="fas fa-eye me-1"></i>View
+                                                </a>
+                                            </td>
+                                        </tr>
+                                    @endforeach
+                                    <tr id="emptyBookingsState" style="display: none;">
+                                        <td colspan="6" class="text-center py-4 text-muted">
+                                            <i class="fas fa-search me-1"></i>No bookings match your filter criteria.
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    @else
+                        <div class="text-center py-4">
+                            <i class="fas fa-calendar-times fa-2x mb-2 text-muted opacity-50"></i>
+                            <p class="mb-0 fw-semibold text-dark" style="font-size: 0.85rem;">No Bookings Found</p>
+                            <p class="text-muted small" style="font-size: 0.75rem;">This customer has not booked any appointments yet.</p>
+                        </div>
+                    @endif
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== TAB 3: PACKAGES & MEMBERSHIP ==================== -->
+        <div class="tab-pane fade" id="tab-packages" role="tabpanel" aria-labelledby="tab-packages-btn">
+            <div class="row g-2 mb-3">
+                <!-- Membership Card -->
+                <div class="col-12 col-md-5">
+                    <div class="card border-0 shadow-sm customer-compact-card h-100">
+                        <div class="card-header bg-white border-bottom py-2 px-3">
+                            <h6 class="mb-0 fw-bold text-dark" style="font-size: 0.88rem;">
+                                <i class="fas fa-id-badge text-warning me-2"></i>Active Membership
+                            </h6>
+                        </div>
+                        <div class="card-body p-3">
+                            @if($activeMembership)
+                                <div class="d-flex align-items-center gap-3 mb-2">
+                                    <div class="rounded-circle bg-warning bg-opacity-10 text-warning d-flex align-items-center justify-content-center" style="width: 42px; height: 42px; font-size: 1.1rem;">
+                                        <i class="fas fa-crown"></i>
+                                    </div>
+                                    <div>
+                                        <h6 class="mb-0 fw-bold text-dark">{{ $activeMembership->membership->name ?? 'VIP Membership' }}</h6>
+                                        <small class="text-muted" style="font-size: 0.72rem;">Type: {{ ucfirst($activeMembership->membership->membership_type ?? 'Standard') }}</small>
+                                    </div>
+                                </div>
+                                <div class="bg-light p-2 rounded mb-2" style="font-size: 0.75rem;">
+                                    <div class="d-flex justify-content-between mb-1">
+                                        <span class="text-muted">Start Date:</span>
+                                        <span class="fw-semibold text-dark">{{ format_date($activeMembership->start_date) }}</span>
+                                    </div>
+                                    <div class="d-flex justify-content-between">
+                                        <span class="text-muted">Expires:</span>
+                                        <span class="fw-semibold text-dark">{{ $activeMembership->end_date ? format_date($activeMembership->end_date) : 'Lifetime' }}</span>
                                     </div>
                                 </div>
                             @else
-                                <div class="text-center py-5">
-                                    <div class="text-muted">
-                                        <i class="fas fa-sticky-note fa-3x mb-3 opacity-25"></i>
-                                        <p class="mb-0 fw-medium">No notes available</p>
-                                        <p class="small text-muted mt-2">Add a note to keep track of important information</p>
-                                    </div>
+                                <div class="text-center py-3 text-muted">
+                                    <i class="fas fa-crown fa-2x mb-2 text-secondary opacity-50"></i>
+                                    <p class="mb-1 fw-semibold text-dark" style="font-size: 0.82rem;">No Active Membership</p>
+                                    <p class="small text-muted mb-0" style="font-size: 0.72rem;">Assign a membership to give discount benefits and VIP rewards.</p>
                                 </div>
                             @endif
                         </div>
                     </div>
                 </div>
 
-                <!-- Recent Activity -->
-                <div class="card border-0 shadow-sm">
-                    <div class="card-header bg-white border-bottom py-3">
-                        <h5 class="mb-0 fw-bold d-flex align-items-center">
-                            <i class="fas fa-history text-info me-2"></i>Recent Activity
-                        </h5>
+                <!-- Active Package Balances -->
+                <div class="col-12 col-md-7">
+                    <div class="card border-0 shadow-sm customer-compact-card h-100">
+                        <div class="card-header bg-white border-bottom py-2 px-3">
+                            <h6 class="mb-0 fw-bold text-dark" style="font-size: 0.88rem;">
+                                <i class="fas fa-box-open text-info me-2"></i>Remaining Package Services
+                            </h6>
+                        </div>
+                        <div class="card-body p-2">
+                            @if(isset($packageData['active_balances']) && $packageData['active_balances']->count() > 0)
+                                <div class="table-responsive">
+                                    <table class="table table-compact mb-0 align-middle">
+                                        <thead>
+                                            <tr>
+                                                <th>Package</th>
+                                                <th>Service</th>
+                                                <th>Remaining</th>
+                                                <th>Expiry</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            @foreach($packageData['active_balances'] as $packageId => $balances)
+                                                @foreach($balances as $balance)
+                                                    <tr>
+                                                        <td class="fw-semibold text-dark">{{ $balance->package->name ?? 'Package' }}</td>
+                                                        <td>{{ $balance->service->name ?? 'Service' }}</td>
+                                                        <td>
+                                                            <span class="badge bg-success bg-opacity-10 text-success border border-success-subtle font-monospace px-2 py-0" style="font-size: 0.72rem;">
+                                                                {{ $balance->quantity_remaining }} left
+                                                            </span>
+                                                        </td>
+                                                        <td class="text-muted" style="font-size: 0.72rem;">
+                                                            {{ $balance->expires_at ? format_date($balance->expires_at) : 'No Expiry' }}
+                                                        </td>
+                                                    </tr>
+                                                @endforeach
+                                            @endforeach
+                                        </tbody>
+                                    </table>
+                                </div>
+                            @else
+                                <div class="text-center py-3 text-muted">
+                                    <i class="fas fa-box-open fa-2x mb-2 text-secondary opacity-50"></i>
+                                    <p class="mb-1 fw-semibold text-dark" style="font-size: 0.82rem;">No Active Packages</p>
+                                    <p class="small text-muted mb-0" style="font-size: 0.72rem;">Customer has no pre-paid package service balances.</p>
+                                </div>
+                            @endif
+                        </div>
                     </div>
-                    <div class="card-body p-4">
-                        <div class="timeline">
-                            @php
-                                $activities = collect([]);
+                </div>
+            </div>
+        </div>
 
-                                // Add bookings as activities
-                                $activities = $activities->merge($customer->bookings->map(function ($booking) {
-                                    return (object) [
-                                        'type' => 'booking',
-                                        'title' => 'New Booking',
-                                        'description' => 'Booked ' . ($booking->service->name ?? 'service'),
-                                        'date' => $booking->created_at,
-                                        'icon' => 'calendar-check',
-                                        'color' => 'primary'
-                                    ];
-                                }));
+        <!-- ==================== TAB 4: REVIEWS & RATINGS ==================== -->
+        <div class="tab-pane fade" id="tab-reviews" role="tabpanel" aria-labelledby="tab-reviews-btn">
+            <div class="card border-0 shadow-sm customer-compact-card mb-3">
+                <div class="card-header bg-white border-bottom py-2 px-3">
+                    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                        <!-- Rating Summary Score -->
+                        <div class="d-flex align-items-center gap-2">
+                            <h6 class="mb-0 fw-bold text-dark" style="font-size: 0.9rem;">
+                                <i class="fas fa-star text-warning me-2"></i>Customer Reviews & Ratings
+                            </h6>
+                            <div class="d-flex align-items-center bg-warning bg-opacity-10 border border-warning rounded-pill px-2.5 py-1" style="font-size: 0.75rem;">
+                                <span class="fw-bold text-dark me-1">{{ number_format($averageRating ?? 0, 1) }}</span>
+                                <div class="text-warning me-1">
+                                    @for($i = 1; $i <= 5; $i++)
+                                        @if($i <= round($averageRating ?? 0))
+                                            <i class="fas fa-star" style="font-size: 0.65rem;"></i>
+                                        @else
+                                            <i class="far fa-star" style="font-size: 0.65rem;"></i>
+                                        @endif
+                                    @endfor
+                                </div>
+                                <span class="text-muted" style="font-size: 0.68rem;">({{ $totalReviewsCount ?? 0 }} {{ Str::plural('review', $totalReviewsCount ?? 0) }})</span>
+                            </div>
+                        </div>
 
-                                // Add other activities here (e.g., notes, updates, etc.)
+                        <!-- Filter Dropdown (Newest, Oldest, Highest, Lowest) -->
+                        <form method="GET" action="{{ route('admin.customers.details', ['salon_slug' => $customer->salon?->slug ?? request('salon_slug'), 'customer' => $customer]) }}#tab-reviews" id="reviewFilterForm" class="d-flex align-items-center gap-2">
+                            <label for="reviewSortSelect" class="small text-muted mb-0 flex-shrink-0" style="font-size: 0.75rem;">Sort by:</label>
+                            <select name="review_sort" id="reviewSortSelect" class="form-select form-select-sm" style="font-size: 0.75rem; width: 150px;" onchange="this.form.submit()">
+                                <option value="newest" {{ ($reviewSort ?? 'newest') === 'newest' ? 'selected' : '' }}>Newest First</option>
+                                <option value="oldest" {{ ($reviewSort ?? '') === 'oldest' ? 'selected' : '' }}>Oldest First</option>
+                                <option value="highest" {{ ($reviewSort ?? '') === 'highest' ? 'selected' : '' }}>Highest Rating (5★ → 1★)</option>
+                                <option value="lowest" {{ ($reviewSort ?? '') === 'lowest' ? 'selected' : '' }}>Lowest Rating (1★ → 5★)</option>
+                            </select>
+                        </form>
+                    </div>
+                </div>
+                <div class="card-body p-3">
+                    @if(isset($ratings) && $ratings->count() > 0)
+                        <div class="row g-2 mb-3">
+                            @foreach($ratings as $rating)
+                                <div class="col-12 col-md-6">
+                                    <div class="review-card h-100">
+                                        <div class="d-flex justify-content-between align-items-start mb-1">
+                                            <div>
+                                                <div class="star-rating text-warning mb-1">
+                                                    @for($i = 1; $i <= 5; $i++)
+                                                        @if($i <= $rating->rating)
+                                                            <i class="fas fa-star"></i>
+                                                        @else
+                                                            <i class="far fa-star text-muted opacity-50"></i>
+                                                        @endif
+                                                    @endfor
+                                                    <span class="badge bg-warning bg-opacity-25 text-dark ms-1" style="font-size: 0.65rem;">{{ $rating->rating }}/5</span>
+                                                </div>
+                                                <div class="fw-semibold text-dark" style="font-size: 0.82rem;">
+                                                    {{ $rating->service->name ?? 'General Service' }}
+                                                </div>
+                                            </div>
+                                            <div class="text-muted text-end" style="font-size: 0.7rem;">
+                                                <div>{{ format_date($rating->created_at) }}</div>
+                                                <small>{{ format_time($rating->created_at) }}</small>
+                                            </div>
+                                        </div>
 
-                                // Sort activities by date
-                                $activities = $activities->sortByDesc('date')->take(5);
-                            @endphp
+                                        @if($rating->comment)
+                                            <div class="bg-light p-2 rounded mt-2 border-start border-3 border-warning" style="font-size: 0.78rem; font-style: italic;">
+                                                "{{ $rating->comment }}"
+                                            </div>
+                                        @else
+                                            <p class="text-muted small mt-2 mb-0" style="font-size: 0.72rem;"><em>No written comment provided.</em></p>
+                                        @endif
 
-                            @forelse($activities as $activity)
-                                <div class="timeline-item">
-                                    <div
-                                        class="timeline-icon icon-item icon-item-sm bg-{{ $activity->color }}-subtle text-{{ $activity->color }}-emphasis shadow-sm">
-                                        <i class="fas fa-{{ $activity->icon }}"></i>
-                                    </div>
-                                    <div class="timeline-content">
-                                        <h6 class="mb-1 fw-semibold">{{ $activity->title }}</h6>
-                                        <p class="mb-1 small text-muted">{{ $activity->description }}</p>
-                                        <div class="small text-muted d-flex align-items-center">
-                                            <i class="fas fa-clock me-1"></i>{{ $activity->date->diffForHumans() }}
+                                        <div class="d-flex justify-content-between align-items-center mt-2 pt-1 border-top" style="font-size: 0.72rem;">
+                                            <span class="text-muted">
+                                                <i class="fas fa-user-circle me-1 text-secondary"></i>Served by: <strong>{{ $rating->staff->name ?? 'Staff' }}</strong>
+                                            </span>
+                                            @if($rating->booking_id)
+                                                <span class="badge bg-light text-muted border">Booking #{{ $rating->booking_id }}</span>
+                                            @endif
                                         </div>
                                     </div>
                                 </div>
-                            @empty
-                                <div class="text-center py-5">
-                                    <div class="text-muted">
-                                        <i class="fas fa-history fa-3x mb-3 opacity-25"></i>
-                                        <p class="mb-0 fw-medium">No recent activity</p>
-                                        <p class="small text-muted mt-2">Activity will appear here</p>
-                                    </div>
+                            @endforeach
+                        </div>
+
+                        <!-- Pagination Links (Recent 10) -->
+                        <div class="d-flex justify-content-between align-items-center pt-2 border-top flex-wrap gap-2">
+                            <span class="text-muted small" style="font-size: 0.75rem;">
+                                Showing {{ $ratings->firstItem() ?? 0 }} to {{ $ratings->lastItem() ?? 0 }} of {{ $ratings->total() }} reviews
+                            </span>
+                            <div>
+                                {{ $ratings->fragment('tab-reviews')->links('pagination::bootstrap-5') }}
+                            </div>
+                        </div>
+                    @elseif(($totalReviewsCount ?? 0) > 0)
+                        <div class="text-center py-4">
+                            <i class="fas fa-filter fa-2x mb-2 text-muted opacity-50"></i>
+                            <p class="mb-1 fw-semibold text-dark" style="font-size: 0.85rem;">No reviews found on this page or for this filter</p>
+                            <a href="{{ route('admin.customers.details', ['salon_slug' => $customer->salon?->slug ?? request('salon_slug'), 'customer' => $customer]) }}#tab-reviews" class="btn btn-sm btn-outline-primary" style="font-size: 0.75rem;">Reset Filter</a>
+                        </div>
+                    @else
+                        <div class="text-center py-4">
+                            <i class="fas fa-star fa-2x mb-2 text-warning opacity-50"></i>
+                            <p class="mb-1 fw-semibold text-dark" style="font-size: 0.85rem;">No Reviews Yet</p>
+                            <p class="text-muted small mb-0" style="font-size: 0.75rem;">When this customer completes service feedback and ratings, they will appear here.</p>
+                        </div>
+                    @endif
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== TAB 5: NOTES & MEDICAL ==================== -->
+        <div class="tab-pane fade" id="tab-notes" role="tabpanel" aria-labelledby="tab-notes-btn">
+            <div class="row g-2">
+                <!-- Medical / Allergies Alert Card -->
+                <div class="col-12 col-md-6">
+                    <div class="card border-0 shadow-sm customer-compact-card h-100">
+                        <div class="card-header bg-white border-bottom py-2 px-3 d-flex justify-content-between align-items-center">
+                            <h6 class="mb-0 fw-bold text-danger d-flex align-items-center" style="font-size: 0.88rem;">
+                                <i class="fas fa-heartbeat text-danger me-2"></i>Medical & Allergy Alerts
+                            </h6>
+                            @can('customers.edit')
+                                <button type="button" class="btn btn-xs btn-outline-danger py-0 px-2" data-bs-toggle="modal" data-bs-target="#editMedicalNotesModal" style="font-size: 0.72rem;">
+                                    <i class="fas fa-edit me-1"></i>Edit
+                                </button>
+                            @endcan
+                        </div>
+                        <div class="card-body p-3">
+                            @if(!empty($customer->medical_notes))
+                                <div class="alert alert-danger bg-danger bg-opacity-10 border border-danger border-opacity-25 rounded p-2 mb-0" style="font-size: 0.8rem;">
+                                    <i class="fas fa-exclamation-triangle me-1 text-danger"></i>
+                                    {{ $customer->medical_notes }}
                                 </div>
-                            @endforelse
+                            @else
+                                <div class="text-muted small py-2" style="font-size: 0.78rem;">
+                                    <i class="fas fa-check-circle text-success me-1"></i>No medical alerts or allergies recorded for this customer.
+                                </div>
+                            @endif
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Customer General Notes Card -->
+                <div class="col-12 col-md-6">
+                    <div class="card border-0 shadow-sm customer-compact-card h-100">
+                        <div class="card-header bg-white border-bottom py-2 px-3 d-flex justify-content-between align-items-center">
+                            <h6 class="mb-0 fw-bold text-dark d-flex align-items-center" style="font-size: 0.88rem;">
+                                <i class="fas fa-sticky-note text-primary me-2"></i>General Notes & Preferences
+                            </h6>
+                            @can('customers.edit')
+                                <button type="button" class="btn btn-xs btn-outline-primary py-0 px-2" data-bs-toggle="modal" data-bs-target="#addNoteModal" style="font-size: 0.72rem;">
+                                    <i class="fas fa-edit me-1"></i>Edit Note
+                                </button>
+                            @endcan
+                        </div>
+                        <div class="card-body p-3">
+                            @if(!empty($customer->notes))
+                                <div class="bg-light p-2 rounded border" style="font-size: 0.8rem; white-space: pre-wrap;">{{ $customer->notes }}</div>
+                            @else
+                                <div class="text-muted small py-2" style="font-size: 0.78rem;">
+                                    <em>No notes recorded. Click 'Edit Note' to add preferences or reminders.</em>
+                                </div>
+                            @endif
                         </div>
                     </div>
                 </div>
             </div>
         </div>
-    </div>
 
-    <!-- Add Note Modal -->
-    <div class="modal fade" id="addNoteModal" tabindex="-1" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content border-0 shadow-lg">
-                <div class="modal-header bg-primary text-white border-0">
-                    <h5 class="modal-title fw-bold d-flex align-items-center">
-                        <i class="fas fa-sticky-note me-2"></i>Add Note
-                    </h5>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"
-                        aria-label="Close"></button>
+        <!-- ==================== TAB 6: TIMELINE & ACTIVITY ==================== -->
+        <div class="tab-pane fade" id="tab-activity" role="tabpanel" aria-labelledby="tab-activity-btn">
+            <div class="card border-0 shadow-sm customer-compact-card mb-3">
+                <div class="card-header bg-white border-bottom py-2 px-3">
+                    <h6 class="mb-0 fw-bold text-dark" style="font-size: 0.88rem;">
+                        <i class="fas fa-stream text-secondary me-2"></i>Recent Activity Timeline
+                    </h6>
                 </div>
-                <form id="updateNotesForm" action="{{ route('admin.customers.update-notes', $customer) }}" method="POST">
-                    @csrf
-                    @method('PUT')
-                    <div class="modal-body p-4">
-                        <div class="mb-3">
-                            <label for="note" class="form-label fw-semibold">Note</label>
-                            <textarea class="form-control rounded-3" id="note" name="notes" rows="4"
-                                placeholder="Enter your note here...">{{ $customer->notes ?? '' }}</textarea>
+                <div class="card-body p-3">
+                    @php
+                        $activities = collect([]);
+                        if($customer->bookings) {
+                            $activities = $activities->merge($customer->bookings->map(function ($b) {
+                                return (object) [
+                                    'title' => 'Appointment: ' . ($b->service->name ?? 'Service'),
+                                    'description' => 'Status: ' . ucfirst($b->status) . ' (' . format_currency($b->amount ?? 0) . ')',
+                                    'date' => $b->start_time ?? $b->created_at,
+                                    'icon' => 'calendar-check',
+                                    'color' => 'primary'
+                                ];
+                            }));
+                        }
+                        if(isset($loyaltyTransactions)) {
+                            $activities = $activities->merge($loyaltyTransactions->map(function ($tx) {
+                                return (object) [
+                                    'title' => 'Loyalty ' . ucwords(str_replace('_', ' ', $tx->type)) . ' (' . ($tx->points > 0 ? '+' : '') . $tx->points . ' pts)',
+                                    'description' => $tx->notes ?? $tx->description,
+                                    'date' => $tx->created_at,
+                                    'icon' => 'coins',
+                                    'color' => 'warning'
+                                ];
+                            }));
+                        }
+                        $sortedActivities = $activities->sortByDesc('date')->take(10);
+                    @endphp
+
+                    @if($sortedActivities->count() > 0)
+                        <div class="list-group list-group-flush">
+                            @foreach($sortedActivities as $act)
+                                <div class="list-group-item px-0 py-2 border-bottom">
+                                    <div class="d-flex align-items-center justify-content-between mb-1">
+                                        <div class="d-flex align-items-center gap-2">
+                                            <span class="badge bg-{{ $act->color }} bg-opacity-10 text-{{ $act->color }} p-1 rounded">
+                                                <i class="fas fa-{{ $act->icon }}" style="font-size: 0.72rem;"></i>
+                                            </span>
+                                            <span class="fw-semibold text-dark" style="font-size: 0.8rem;">{{ $act->title }}</span>
+                                        </div>
+                                        <small class="text-muted" style="font-size: 0.7rem;">{{ format_date($act->date) }}</small>
+                                    </div>
+                                    <p class="mb-0 text-muted ps-4" style="font-size: 0.74rem;">{{ $act->description }}</p>
+                                </div>
+                            @endforeach
                         </div>
-                    </div>
-                    <div class="modal-footer border-0 bg-light">
-                        <button type="button" class="btn btn-light rounded-pill px-4"
-                            data-bs-dismiss="modal">Cancel</button>
-                        <button type="submit" class="btn btn-primary rounded-pill px-4">
-                            <i class="fas fa-save me-1"></i>Save Note
-                        </button>
-                    </div>
-                </form>
-
-                @push('scripts')
-                    <script>
-                        document.addEventListener('DOMContentLoaded', function () {
-                            const form = document.getElementById('updateNotesForm');
-
-                            if (form) {
-                                form.addEventListener('submit', async function (e) {
-                                    e.preventDefault();
-
-                                    const formData = new FormData(form);
-                                    const submitButton = form.querySelector('button[type="submit"]');
-                                    const originalButtonText = submitButton.innerHTML;
-
-                                    try {
-                                        submitButton.disabled = true;
-                                        submitButton.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Saving...';
-
-                                        const response = await fetch(form.action, {
-                                            method: 'POST',
-                                            headers: {
-                                                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content'),
-                                                'X-Requested-With': 'XMLHttpRequest',
-                                                'Accept': 'application/json',
-                                                'X-HTTP-Method-Override': 'PUT'
-                                            },
-                                            body: formData
-                                        });
-
-                                        const data = await response.json();
-
-                                        if (response.ok) {
-                                            // Update the notes display in real-time
-                                            const notesContainer = document.querySelector('.customer-notes');
-                                            if (notesContainer) {
-                                                notesContainer.innerHTML = formData.get('notes') ||
-                                                    '<div class="text-muted">No notes available</div>';
-                                            }
-
-                                            // Show success message using SweetAlert since we removed the toast
-                                            Swal.fire({
-                                                icon: 'success',
-                                                title: 'Success',
-                                                text: data.message || 'Notes updated successfully',
-                                                timer: 2000,
-                                                showConfirmButton: false
-                                            });
-
-                                            // Close the modal after a short delay
-                                            setTimeout(() => {
-                                                const modal = bootstrap.Modal.getInstance(document.getElementById('addNoteModal'));
-                                                if (modal) modal.hide();
-                                            }, 1000);
-                                        } else {
-                                            throw new Error(data.message || 'Failed to update notes');
-                                        }
-                                    } catch (error) {
-                                        console.error('Error:', error);
-                                        // Show error using SweetAlert
-                                        Swal.fire({
-                                            icon: 'error',
-                                            title: 'Error',
-                                            text: error.message || 'An error occurred while updating notes',
-                                            confirmButtonText: 'OK'
-                                        });
-                                    } finally {
-                                        submitButton.disabled = false;
-                                        submitButton.innerHTML = originalButtonText;
-                                    }
-                                });
-                            }
-                        });
-                    </script>
-                @endpush
-                </form>
+                    @else
+                        <div class="text-center py-3 text-muted">
+                            <i class="fas fa-history fa-2x mb-2 opacity-50"></i>
+                            <p class="mb-0 small">No recent activity recorded.</p>
+                        </div>
+                    @endif
+                </div>
             </div>
         </div>
     </div>
+</div>
 
-    <!-- Edit Medical Notes Modal -->
-    <div class="modal fade" id="editMedicalNotesModal" tabindex="-1" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content border-0 shadow-lg">
-                <div class="modal-header bg-warning text-dark border-0">
-                    <h5 class="modal-title fw-bold d-flex align-items-center">
-                        <i class="fas fa-notes-medical me-2"></i>
-                        Medical / Allergy Notes
-                    </h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                </div>
-                <form id="updateMedicalNotesForm" action="{{ route('admin.customers.update-notes', $customer) }}"
-                    method="POST">
-                    @csrf
-                    @method('PUT')
-                    <div class="modal-body p-4">
-                        <div class="alert alert-info border-0 rounded-3 mb-3">
-                            <i class="fas fa-info-circle me-2"></i>
-                            <strong>Important:</strong> Record any allergies, medical conditions, or special precautions
-                            staff should be aware of.
-                        </div>
-                        <div class="mb-3">
-                            <label for="medical_notes" class="form-label fw-semibold">Medical / Allergy Notes</label>
-                            <textarea class="form-control rounded-3" id="medical_notes" name="medical_notes" rows="5"
-                                placeholder="e.g., Allergic to certain hair products, skin sensitivity, etc.">{{ $customer->medical_notes ?? '' }}</textarea>
-                            <small class="text-muted d-flex align-items-center mt-2">
-                                <i class="fas fa-exclamation-triangle me-1"></i>
-                                This will be displayed prominently to alert staff
-                            </small>
-                        </div>
-                    </div>
-                    <div class="modal-footer border-0 bg-light">
-                        <button type="button" class="btn btn-light rounded-pill px-4"
-                            data-bs-dismiss="modal">Cancel</button>
-                        <button type="submit" class="btn btn-warning rounded-pill px-4">
-                            <i class="fas fa-save me-1"></i> Save Medical Notes
-                        </button>
-                    </div>
-                </form>
+<!-- ==================== MODALS ==================== -->
+
+<!-- Edit Customer Modal Component -->
+<x-modals.edit-customer />
+
+<!-- Adjust Loyalty Points Modal -->
+<div class="modal fade" id="adjustLoyaltyModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered" style="max-width: 440px;">
+        <div class="modal-content border-0 shadow-lg" style="border-radius: 12px; overflow: hidden;">
+            <div class="modal-header border-0 bg-warning bg-opacity-10 py-3 px-4">
+                <h6 class="modal-title fw-bold text-dark d-flex align-items-center mb-0">
+                    <i class="fas fa-coins text-warning me-2"></i>Adjust Loyalty Points
+                </h6>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
-        </div>
-    </div>
-
-    <!-- Booking Details Modal -->
-    <div class="modal fade" id="bookingDetailsModal" tabindex="-1" aria-hidden="true">
-        <div class="modal-dialog modal-lg modal-dialog-centered">
-            <div class="modal-content border-0 shadow-lg">
-                <div class="modal-header bg-primary text-white border-0">
-                    <h5 class="modal-title fw-bold d-flex align-items-center">
-                        <i class="fas fa-calendar-check me-2"></i>Booking Details
-                    </h5>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"
-                        aria-label="Close"></button>
-                </div>
+            <form id="adjustLoyaltyForm">
+                @csrf
                 <div class="modal-body p-4">
-                    <div class="row g-4">
-                        <div class="col-md-6">
-                            <div class="p-3 bg-light rounded-3 border-0 mb-3">
-                                <h6 class="text-muted mb-2 small fw-semibold text-uppercase">Service</h6>
-                                <p id="booking-service" class="mb-0 fw-medium"></p>
-                            </div>
-                            <div class="p-3 bg-light rounded-3 border-0 mb-3">
-                                <h6 class="text-muted mb-2 small fw-semibold text-uppercase">Date & Time</h6>
-                                <p id="booking-datetime" class="mb-0 fw-medium"></p>
-                            </div>
-                            <div class="p-3 bg-light rounded-3 border-0">
-                                <h6 class="text-muted mb-2 small fw-semibold text-uppercase">Duration</h6>
-                                <p id="booking-duration" class="mb-0 fw-medium"></p>
-                            </div>
-                        </div>
-                        <div class="col-md-6">
-                            <div class="p-3 bg-light rounded-3 border-0 mb-3">
-                                <h6 class="text-muted mb-2 small fw-semibold text-uppercase">Customer</h6>
-                                <p id="booking-customer" class="mb-0 fw-medium"></p>
-                            </div>
-                            <div class="p-3 bg-light rounded-3 border-0 mb-3">
-                                <h6 class="text-muted mb-2 small fw-semibold text-uppercase">Assigned Staff</h6>
-                                <p id="booking-staff" class="mb-0 fw-medium"></p>
-                            </div>
-                            <div class="p-3 bg-light rounded-3 border-0">
-                                <h6 class="text-muted mb-2 small fw-semibold text-uppercase">Status</h6>
-                                <p id="booking-status" class="mb-0"></p>
-                            </div>
-                        </div>
+                    <div class="alert alert-light border d-flex justify-content-between align-items-center py-2 px-3 mb-3">
+                        <span class="text-muted small">Current Balance:</span>
+                        <span class="fw-bold fs-6 text-dark">{{ number_format($customer->loyalty_points ?? 0) }} pts</span>
                     </div>
-                    <div class="mt-4 p-3 bg-light rounded-3 border-0">
-                        <h6 class="text-muted mb-2 small fw-semibold text-uppercase">Notes</h6>
-                        <p id="booking-notes" class="mb-0 fw-medium">No notes available</p>
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Points to Credit / Debit <span class="text-danger">*</span></label>
+                        <input type="number" name="points" class="form-control form-control-sm" placeholder="e.g. 50 (add) or -20 (deduct)" required>
+                        <small class="text-muted" style="font-size: 0.7rem;">Positive number awards points, negative number deducts.</small>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Transaction Description / Reason <span class="text-danger">*</span></label>
+                        <input type="text" name="reason" class="form-control form-control-sm" placeholder="e.g. Goodwill bonus, VIP award, Service compensation" required>
+                        <small class="text-muted" style="font-size: 0.7rem;">Audit reason will be recorded permanently in customer's rewards ledger.</small>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small fw-semibold">Adjustment Type</label>
+                        <select name="type" class="form-select form-select-sm">
+                            <option value="manual_adjustment">Manual Adjustment</option>
+                            <option value="bonus">Bonus / Promotion</option>
+                            <option value="refund_reversal">Refund Reversal</option>
+                        </select>
                     </div>
                 </div>
-                <div class="modal-footer border-0 bg-light">
-                    <button type="button" class="btn btn-secondary rounded-pill px-4" data-bs-dismiss="modal">Close</button>
-                    <a href="#" id="edit-booking-btn" class="btn btn-primary rounded-pill px-4">
-                        <i class="fas fa-edit me-1"></i> Edit Booking
-                    </a>
+                <div class="modal-footer border-0 px-4 pb-4 pt-0">
+                    <button type="button" class="btn btn-sm btn-light" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-sm btn-warning text-dark fw-bold px-3" id="saveLoyaltyAdjustmentBtn">
+                        <i class="fas fa-check me-1"></i>Apply Adjustment
+                    </button>
                 </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Add/Edit Note Modal -->
+<div class="modal fade" id="addNoteModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg">
+            <div class="modal-header bg-primary text-white border-0 py-2 px-3">
+                <h6 class="modal-title fw-bold d-flex align-items-center mb-0">
+                    <i class="fas fa-sticky-note me-2"></i>Update Customer Note
+                </h6>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form id="updateNotesForm" action="{{ route('admin.customers.update-notes', ['salon_slug' => $customer->salon?->slug ?? request('salon_slug'), 'customer' => $customer]) }}" method="POST">
+                @csrf
+                @method('PUT')
+                <div class="modal-body p-3">
+                    <div class="mb-2">
+                        <label class="form-label small fw-semibold">Customer Notes & Preferences</label>
+                        <textarea class="form-control" name="notes" rows="4" placeholder="Enter notes about preferences, styling choices, formulas...">{{ $customer->notes }}</textarea>
+                    </div>
+                </div>
+                <div class="modal-footer border-0 p-3 pt-0">
+                    <button type="button" class="btn btn-sm btn-light" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-sm btn-primary">Save Notes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Medical Notes Modal -->
+<div class="modal fade" id="editMedicalNotesModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg">
+            <div class="modal-header bg-danger text-white border-0 py-2 px-3">
+                <h6 class="modal-title fw-bold d-flex align-items-center mb-0">
+                    <i class="fas fa-heartbeat me-2"></i>Edit Medical & Allergy Notes
+                </h6>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form id="updateMedicalNotesForm" action="{{ route('admin.customers.update-notes', ['salon_slug' => $customer->salon?->slug ?? request('salon_slug'), 'customer' => $customer]) }}" method="POST">
+                @csrf
+                @method('PUT')
+                <div class="modal-body p-3">
+                    <div class="alert alert-warning py-1 px-2 mb-2" style="font-size: 0.72rem;">
+                        <i class="fas fa-shield-alt me-1"></i>Medical alerts appear prominently to staff when selecting services or chemical treatments.
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small fw-semibold">Medical Conditions & Allergies</label>
+                        <textarea class="form-control" name="medical_notes" rows="3" placeholder="e.g. Skin sensitivity, Ammonia allergy, Scalp psoriasis...">{{ $customer->medical_notes }}</textarea>
+                    </div>
+                </div>
+                <div class="modal-footer border-0 p-3 pt-0">
+                    <button type="button" class="btn btn-sm btn-light" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-sm btn-danger">Save Medical Note</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- View Booking Details Modal -->
+<div class="modal fade" id="bookingDetailsModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered" style="max-width: 480px;">
+        <div class="modal-content border-0 shadow-lg">
+            <div class="modal-header bg-light border-bottom py-2 px-3">
+                <h6 class="modal-title fw-bold text-dark d-flex align-items-center mb-0">
+                    <i class="fas fa-calendar-check text-primary me-2"></i>Booking Details
+                </h6>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-3">
+                <div class="row g-2 mb-2">
+                    <div class="col-6">
+                        <div class="p-2 bg-light rounded">
+                            <span class="text-muted d-block" style="font-size: 0.68rem;">SERVICE</span>
+                            <strong id="booking-service" class="text-dark" style="font-size: 0.8rem;"></strong>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="p-2 bg-light rounded">
+                            <span class="text-muted d-block" style="font-size: 0.68rem;">STAFF</span>
+                            <strong id="booking-staff" class="text-dark" style="font-size: 0.8rem;"></strong>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="p-2 bg-light rounded">
+                            <span class="text-muted d-block" style="font-size: 0.68rem;">DATE & TIME</span>
+                            <strong id="booking-datetime" class="text-dark" style="font-size: 0.78rem;"></strong>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="p-2 bg-light rounded">
+                            <span class="text-muted d-block" style="font-size: 0.68rem;">STATUS</span>
+                            <span id="booking-status" class="badge"></span>
+                        </div>
+                    </div>
+                </div>
+                <div class="p-2 bg-light rounded">
+                    <span class="text-muted d-block" style="font-size: 0.68rem;">NOTES</span>
+                    <p id="booking-notes" class="mb-0 text-muted" style="font-size: 0.75rem;">No notes available</p>
+                </div>
+            </div>
+            <div class="modal-footer border-0 p-2">
+                <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Close</button>
             </div>
         </div>
     </div>
-
-    <!-- Custom CSS -->
-    <style>
-        :root {
-            --primary-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            --shadow-sm: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
-            --shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
-            --shadow-lg: 0 1rem 3rem rgba(0, 0, 0, 0.175);
-        }
-
-        .icon-shape {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            width: 3rem;
-            height: 3rem;
-            transition: all 0.3s ease;
-        }
-
-        .icon-shape.icon-sm {
-            width: 2.5rem;
-            height: 2.5rem;
-            font-size: 0.875rem;
-        }
-
-        .icon-shape.icon-lg {
-            width: 3.5rem;
-            height: 3.5rem;
-            font-size: 1.25rem;
-        }
-
-        .stat-card {
-            transition: all 0.3s ease;
-            border-top: 3px solid transparent;
-        }
-
-        .stat-card:hover {
-            transform: translateY(-5px);
-            box-shadow: var(--shadow-lg) !important;
-        }
-
-        .stat-card-primary {
-            border-top-color: #667eea;
-        }
-
-        .stat-card-success {
-            border-top-color: #10b981;
-        }
-
-        .stat-card-danger {
-            border-top-color: #ef4444;
-        }
-
-        .stat-card-warning {
-            border-top-color: #f59e0b;
-        }
-
-        .stat-card-info {
-            border-top-color: #3b82f6;
-        }
-
-        .customer-profile-card {
-            background: linear-gradient(to bottom, #ffffff 0%, #f8f9fa 100%);
-        }
-
-        .info-item {
-            transition: all 0.3s ease;
-        }
-
-        .info-item:hover {
-            transform: translateY(-2px);
-            box-shadow: var(--shadow) !important;
-        }
-
-        .membership-card {
-            border: 1px solid rgba(102, 126, 234, 0.2);
-        }
-
-        .timeline {
-            position: relative;
-            padding-left: 2.5rem;
-        }
-
-        .timeline-item {
-            position: relative;
-            padding-bottom: 2rem;
-            padding-left: 2rem;
-            border-left: 2px solid #e9ecef;
-            transition: all 0.3s ease;
-        }
-
-        .timeline-item:hover {
-            border-left-color: #667eea;
-        }
-
-        .timeline-item:last-child {
-            border-left-color: transparent;
-            padding-bottom: 0;
-        }
-
-        .timeline-icon {
-            position: absolute;
-            left: -1.25rem;
-            top: 0;
-            width: 2.5rem;
-            height: 2.5rem;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            border-radius: 50%;
-            border: 3px solid #fff;
-            transition: all 0.3s ease;
-        }
-
-        .timeline-item:hover .timeline-icon {
-            transform: scale(1.1);
-            box-shadow: var(--shadow);
-        }
-
-        .timeline-content {
-            padding: 0.5rem 0 0.5rem 1rem;
-        }
-
-        .avatar {
-            position: relative;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-        }
-
-        .avatar-title {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            color: #fff;
-            background: var(--primary-gradient);
-            border-radius: 50%;
-            box-shadow: var(--shadow);
-            transition: all 0.3s ease;
-        }
-
-        .avatar-title:hover {
-            transform: scale(1.05);
-            box-shadow: var(--shadow-lg);
-        }
-
-        .booking-row {
-            transition: all 0.2s ease;
-        }
-
-        .booking-row:hover {
-            background-color: #f8f9fa !important;
-            transform: translateX(5px);
-        }
-
-        .package-card {
-            transition: all 0.3s ease;
-            border-left: 3px solid #667eea;
-        }
-
-        .package-card:hover {
-            transform: translateY(-5px);
-            box-shadow: var(--shadow-lg) !important;
-            border-left-color: #764ba2;
-        }
-
-        .card {
-            transition: all 0.3s ease;
-        }
-
-        .card:hover {
-            box-shadow: var(--shadow) !important;
-        }
-
-        .btn {
-            transition: all 0.2s ease;
-        }
-
-        .btn:hover {
-            transform: translateY(-2px);
-        }
-
-        .badge {
-            font-weight: 500;
-        }
-
-        .table thead th {
-            font-weight: 600;
-            text-transform: uppercase;
-            font-size: 0.75rem;
-            letter-spacing: 0.5px;
-        }
-
-        .form-control:focus,
-        .form-select:focus {
-            border-color: #667eea;
-            box-shadow: 0 0 0 0.2rem rgba(102, 126, 234, 0.25);
-        }
-
-        @media (max-width: 768px) {
-            .stat-card {
-                margin-bottom: 1rem;
-            }
-
-            .timeline {
-                padding-left: 1.5rem;
-            }
-        }
-    </style>
-
-    <!-- Custom JS for the page -->
-    @push('scripts')
-        <script>
-            document.addEventListener('DOMContentLoaded', function () {
-                // Initialize tooltips
-                var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
-                var tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
-                    return new bootstrap.Tooltip(tooltipTriggerEl);
-                });
-
-                // Handle medical notes form submission
-                const medicalNotesForm = document.getElementById('updateMedicalNotesForm');
-                if (medicalNotesForm) {
-                    medicalNotesForm.addEventListener('submit', async function (e) {
-                        e.preventDefault();
-
-                        const formData = new FormData(medicalNotesForm);
-                        const submitButton = medicalNotesForm.querySelector('button[type="submit"]');
-                        const originalButtonText = submitButton.innerHTML;
-
-                        try {
-                            submitButton.disabled = true;
-                            submitButton.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Saving...';
-
-                            const response = await fetch(medicalNotesForm.action, {
-                                method: 'POST',
-                                headers: {
-                                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content'),
-                                    'X-Requested-With': 'XMLHttpRequest',
-                                    'Accept': 'application/json',
-                                    'X-HTTP-Method-Override': 'PUT'
-                                },
-                                body: formData
-                            });
-
-                            const data = await response.json();
-
-                            if (response.ok) {
-                                Swal.fire({
-                                    icon: 'success',
-                                    title: 'Success',
-                                    text: 'Medical notes updated successfully',
-                                    timer: 2000,
-                                    showConfirmButton: false
-                                });
-
-                                // Reload page to show updated medical notes
-                                setTimeout(() => {
-                                    window.location.reload();
-                                }, 1000);
-                            } else {
-                                throw new Error(data.message || 'Failed to update medical notes');
-                            }
-                        } catch (error) {
-                            console.error('Error:', error);
-                            Swal.fire({
-                                icon: 'error',
-                                title: 'Error',
-                                text: error.message || 'An error occurred while updating medical notes',
-                                confirmButtonText: 'OK'
-                            });
-                        } finally {
-                            submitButton.disabled = false;
-                            submitButton.innerHTML = originalButtonText;
-                        }
-                    });
-                }
-
-                // Handle view booking details
-                document.addEventListener('click', function (e) {
-                    const viewBtn = e.target.closest('.view-booking-btn');
-                    if (viewBtn) {
-                        e.preventDefault();
-                        const bookingData = JSON.parse(viewBtn.getAttribute('data-booking'));
-
-                        // Format date and time
-                        const startTime = new Date(bookingData.start_time);
-                        const endTime = new Date(bookingData.end_time);
-                        const options = {
-                            weekday: 'long',
-                            year: 'numeric',
-                            month: 'long',
-                            day: 'numeric',
-                            hour: '2-digit',
-                            minute: '2-digit'
-                        };
-                        const dateTimeStr = `${startTime.toLocaleDateString('en-US', options)} - ${endTime.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}`;
-
-                        // Update modal content
-                        document.getElementById('booking-service').textContent = bookingData.service || 'N/A';
-                        document.getElementById('booking-datetime').textContent = dateTimeStr;
-                        document.getElementById('booking-duration').textContent = `${bookingData.duration || 0} minutes`;
-                        document.getElementById('booking-customer').textContent = bookingData.customer || 'N/A';
-                        document.getElementById('booking-staff').textContent = bookingData.staff || 'Not assigned';
-
-                        // Format status with badge
-                        const statusElement = document.getElementById('booking-status');
-                        statusElement.className = 'badge ' + getStatusBadgeClass(bookingData.status);
-                        statusElement.textContent = bookingData.status.charAt(0).toUpperCase() + bookingData.status.slice(1);
-
-                        // Set notes or show default message
-                        const notesElement = document.getElementById('booking-notes');
-                        if (bookingData.notes && bookingData.notes.trim() !== '') {
-                            notesElement.textContent = bookingData.notes;
-                            notesElement.previousElementSibling.style.display = 'block';
-                        } else {
-                            notesElement.textContent = 'No notes available';
-                            notesElement.previousElementSibling.style.display = 'none';
-                        }
-
-                        // Set edit link with the correct route format
-                        const editUrl = '{{ url('/') }}/admin/bookings/' + bookingData.id + '/edit';
-                        document.getElementById('edit-booking-btn').href = editUrl;
-
-                        // Show the modal
-                        const modal = new bootstrap.Modal(document.getElementById('bookingDetailsModal'));
-                        modal.show();
-                    }
-                });
-
-                // Helper function to get badge class based on status
-                function getStatusBadgeClass(status) {
-                    switch (status) {
-                        case 'confirmed':
-                            return 'bg-success';
-                        case 'pending':
-                            return 'bg-warning text-dark';
-                        case 'cancelled':
-                            return 'bg-danger';
-                        case 'completed':
-                            return 'bg-info';
-                        default:
-                            return 'bg-secondary';
-                    }
-                }
-
-                // Get filter elements
-                const searchInput = document.getElementById('bookingSearch');
-                const statusFilter = document.getElementById('statusFilter');
-                const bookingsTable = document.getElementById('bookingsTable');
-                const bookingCountElement = document.getElementById('bookingCount');
-
-                // Get all booking rows
-                const bookingRows = bookingsTable ? Array.from(bookingsTable.querySelectorAll('tr[data-status]')) : [];
-
-                // Function to update the visible booking count
-                function updateVisibleBookingCount() {
-                    if (bookingCountElement) {
-                        const visibleRows = bookingRows.filter(row =>
-                            row.style.display !== 'none' && row.querySelector('td')
-                        ).length;
-                        bookingCountElement.textContent = visibleRows;
-                    }
-                }
-
-                // Function to filter bookings
-                function filterBookings() {
-                    const searchTerm = searchInput.value.toLowerCase();
-                    const statusValue = statusFilter.value.toLowerCase();
-                    let visibleCount = 0;
-
-                    bookingRows.forEach(row => {
-                        if (row.querySelector('td')) { // Skip the empty state row
-                            const status = row.getAttribute('data-status');
-                            const searchText = row.getAttribute('data-search') || '';
-
-                            const matchesSearch = searchText.includes(searchTerm);
-                            const matchesStatus = !statusValue || status === statusValue;
-
-                            if (matchesSearch && matchesStatus) {
-                                row.style.display = '';
-                                visibleCount++;
-                            } else {
-                                row.style.display = 'none';
-                            }
-                        }
-                    });
-
-                    // Update the visible count
-                    if (bookingCountElement) {
-                        bookingCountElement.textContent = visibleCount;
-                    }
-
-                    // Show/hide empty state
-                    const emptyState = document.getElementById('emptyBookingsState');
-                    if (emptyState) {
-                        if (visibleCount === 0) {
-                            emptyState.style.display = '';
-                        } else {
-                            emptyState.style.display = 'none';
-                        }
-                    }
-                }
-
-                // Add event listeners
-                if (searchInput) searchInput.addEventListener('input', filterBookings);
-                if (statusFilter) statusFilter.addEventListener('change', filterBookings);
-
-                // Initial filter to handle any pre-filled values
-                filterBookings();
-            });
-
-            // Toggle Customer Status
-            function toggleCustomerStatus(customerId) {
-                Swal.fire({
-                    title: 'Are you sure?',
-                    text: "You are about to change the status of this customer.",
-                    icon: 'warning',
-                    showCancelButton: true,
-                    confirmButtonColor: '#3085d6',
-                    cancelButtonColor: '#d33',
-                    confirmButtonText: 'Yes, change it!'
-                }).then((result) => {
-                    if (result.isConfirmed) {
-                        // This handles the salon slug prefix automatically
-                        const url = "{{ route('admin.customers.toggle-status', ':id') }}".replace(':id', customerId);
-
-                        fetch(url, {
-                            method: 'POST',
-                            headers: {
-                                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content'),
-                                'Accept': 'application/json',
-                                'Content-Type': 'application/json'
-                            }
-                        })
-                            .then(response => response.json())
-                            .then(data => {
-                                if (data.status === 'success') {
-                                    Swal.fire(
-                                        'Updated!',
-                                        data.message,
-                                        'success'
-                                    ).then(() => {
-                                        window.location.reload();
-                                    });
-                                } else {
-                                    Swal.fire(
-                                        'Error!',
-                                        data.message || 'Something went wrong.',
-                                        'error'
-                                    );
-                                }
-                            })
-                            .catch(error => {
-                                Swal.fire(
-                                    'Error!',
-                                    'Something went wrong.',
-                                    'error'
-                                );
-                            });
-                    }
-                });
-            }
-
-            // Delete Customer
-            function deleteCustomer(customerId) {
-                Swal.fire({
-                    title: 'Are you sure?',
-                    text: "You won't be able to revert this!",
-                    icon: 'warning',
-                    showCancelButton: true,
-                    confirmButtonColor: '#d33',
-                    cancelButtonColor: '#3085d6',
-                    confirmButtonText: 'Yes, delete it!'
-                }).then((result) => {
-                    if (result.isConfirmed) {
-                        const url = "{{ route('admin.customers.destroy', ':id') }}".replace(':id', customerId);
-
-                        fetch(url, {
-                            method: 'DELETE',
-                            headers: {
-                                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content'),
-                                'Accept': 'application/json',
-                                'Content-Type': 'application/json'
-                            }
-                        })
-                            .then(response => response.json())
-                            .then(data => {
-                                if (data.status === 'success') {
-                                    Swal.fire(
-                                        'Deleted!',
-                                        data.message,
-                                        'success'
-                                    ).then(() => {
-                                        window.location.href = "{{ route('admin.customers.index') }}";
-                                    });
-                                } else {
-                                    Swal.fire(
-                                        'Cannot Delete',
-                                        data.message || 'Something went wrong.',
-                                        'error'
-                                    );
-                                }
-                            })
-                            .catch(error => {
-                                Swal.fire(
-                                    'Error!',
-                                    'Something went wrong.',
-                                    'error'
-                                );
-                            });
-                    }
-                });
-            }
-
-        </script>
-    @endpush
+</div>
 
 @endsection
+
+@push('scripts')
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        // Tab persistence via URL hash (#tab-reviews, #tab-bookings, etc.)
+        const hash = window.location.hash;
+        if (hash) {
+            const triggerEl = document.querySelector(`button[data-bs-target="${hash}"]`);
+            if (triggerEl) {
+                const tab = bootstrap.Tab.getOrCreateInstance(triggerEl);
+                tab.show();
+            }
+        }
+
+        // When tab changes, update URL hash without jump
+        const tabButtons = document.querySelectorAll('#customerDetailsTabs button[data-bs-toggle="tab"]');
+        tabButtons.forEach(btn => {
+            btn.addEventListener('shown.bs.tab', function (e) {
+                const targetHash = e.target.getAttribute('data-bs-target');
+                if (history.pushState) {
+                    history.pushState(null, null, targetHash);
+                } else {
+                    location.hash = targetHash;
+                }
+            });
+        });
+
+        // Booking filter logic
+        const bookingSearch = document.getElementById('bookingSearch');
+        const statusFilter = document.getElementById('statusFilter');
+        const bookingsTable = document.getElementById('bookingsTable');
+        const bookingCount = document.getElementById('bookingCount');
+        const emptyState = document.getElementById('emptyBookingsState');
+
+        function filterBookings() {
+            if (!bookingsTable) return;
+            const query = (bookingSearch?.value || '').toLowerCase();
+            const status = (statusFilter?.value || '').toLowerCase();
+            const rows = bookingsTable.querySelectorAll('tbody tr[data-status]');
+            let visibleCount = 0;
+
+            rows.forEach(row => {
+                const rowStatus = row.getAttribute('data-status') || '';
+                const rowSearch = row.getAttribute('data-search') || '';
+                const matchesQuery = !query || rowSearch.includes(query);
+                const matchesStatus = !status || rowStatus === status;
+
+                if (matchesQuery && matchesStatus) {
+                    row.style.display = '';
+                    visibleCount++;
+                } else {
+                    row.style.display = 'none';
+                }
+            });
+
+            if (bookingCount) bookingCount.textContent = visibleCount;
+            if (emptyState) emptyState.style.display = visibleCount === 0 ? '' : 'none';
+        }
+
+        if (bookingSearch) bookingSearch.addEventListener('input', filterBookings);
+        if (statusFilter) statusFilter.addEventListener('change', filterBookings);
+
+        // View booking details modal trigger
+        document.addEventListener('click', function(e) {
+            const btn = e.target.closest('.view-booking-btn');
+            if (btn) {
+                e.preventDefault();
+                try {
+                    const data = JSON.parse(btn.getAttribute('data-booking'));
+                    document.getElementById('booking-service').textContent = data.service || 'N/A';
+                    document.getElementById('booking-staff').textContent = data.staff || 'Unassigned';
+                    document.getElementById('booking-datetime').textContent = data.start_time ? new Date(data.start_time).toLocaleString() : '-';
+                    document.getElementById('booking-notes').textContent = data.notes || 'No notes available';
+
+                    const statusBadge = document.getElementById('booking-status');
+                    statusBadge.textContent = (data.status || 'pending').toUpperCase();
+                    statusBadge.className = 'badge ' + (data.status === 'completed' ? 'bg-success' : (data.status === 'confirmed' ? 'bg-info' : 'bg-secondary'));
+
+                    const modal = new bootstrap.Modal(document.getElementById('bookingDetailsModal'));
+                    modal.show();
+                } catch(err) {
+                    console.error('Error parsing booking data', err);
+                }
+            }
+        });
+
+        // Loyalty points adjustment form submit handler
+        $('#adjustLoyaltyForm').on('submit', function(e) {
+            e.preventDefault();
+            const $form = $(this);
+            const $btn = $('#saveLoyaltyAdjustmentBtn');
+            $btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin me-1"></i>Saving...');
+
+            $.ajax({
+                url: "{{ route('admin.customers.adjust-loyalty-points', ['salon_slug' => $customer->salon?->slug ?? request('salon_slug'), 'customer' => $customer]) }}",
+                method: 'POST',
+                data: $form.serialize(),
+                headers: {
+                    'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content')
+                },
+                success: function(res) {
+                    $('#adjustLoyaltyModal').modal('hide');
+                    Swal.fire({
+                        icon: 'success',
+                        title: 'Points Updated!',
+                        text: res.message || 'Loyalty points successfully adjusted.',
+                        timer: 1500,
+                        showConfirmButton: false
+                    }).then(() => {
+                        window.location.hash = '#tab-loyalty';
+                        window.location.reload();
+                    });
+                },
+                error: function(xhr) {
+                    $btn.prop('disabled', false).html('<i class="fas fa-check me-1"></i>Apply Adjustment');
+                    const msg = xhr.responseJSON?.message || 'Failed to adjust points.';
+                    Swal.fire('Error', msg, 'error');
+                }
+            });
+        });
+    });
+
+    // Toggle customer status
+    function toggleCustomerStatus(customerId) {
+        Swal.fire({
+            title: 'Change Status?',
+            text: 'Are you sure you want to change the status of this customer?',
+            icon: 'question',
+            showCancelButton: true,
+            confirmButtonText: 'Yes, change it!'
+        }).then((result) => {
+            if (result.isConfirmed) {
+                const url = "{{ route('admin.customers.toggle-status', ['salon_slug' => $customer->salon?->slug ?? request('salon_slug'), 'customer' => $customer]) }}";
+                fetch(url, {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content'),
+                        'Accept': 'application/json',
+                        'Content-Type': 'application/json'
+                    }
+                })
+                .then(r => r.json())
+                .then(data => {
+                    if (data.status === 'success') {
+                        Swal.fire('Updated!', data.message, 'success').then(() => window.location.reload());
+                    } else {
+                        Swal.fire('Error', data.message || 'Failed to toggle status', 'error');
+                    }
+                })
+                .catch(() => Swal.fire('Error', 'Network error', 'error'));
+            }
+        });
+    }
+
+    // Delete customer
+    function deleteCustomer(customerId) {
+        Swal.fire({
+            title: 'Delete Customer?',
+            text: 'This action cannot be undone!',
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#d33',
+            confirmButtonText: 'Yes, delete!'
+        }).then((result) => {
+            if (result.isConfirmed) {
+                const url = "{{ route('admin.customers.destroy', ['salon_slug' => $customer->salon?->slug ?? request('salon_slug'), 'customer' => $customer]) }}";
+                fetch(url, {
+                    method: 'DELETE',
+                    headers: {
+                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content'),
+                        'Accept': 'application/json',
+                        'Content-Type': 'application/json'
+                    }
+                })
+                .then(r => r.json())
+                .then(data => {
+                    if (data.status === 'success') {
+                        Swal.fire('Deleted!', data.message, 'success').then(() => {
+                            window.location.href = "{{ route('admin.customers.index', ['salon_slug' => $customer->salon?->slug ?? request('salon_slug')]) }}";
+                        });
+                    } else {
+                        Swal.fire('Cannot Delete', data.message || 'Error deleting customer', 'error');
+                    }
+                })
+                .catch(() => Swal.fire('Error', 'Network error', 'error'));
+            }
+        });
+    }
+
+    // Refresh page when customer profile is updated via Edit modal
+    window.addEventListener('customer-updated', function() {
+        window.location.reload();
+    });
+</script>
+@endpush

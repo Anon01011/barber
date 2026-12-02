@@ -18,6 +18,7 @@ class Kernel extends ConsoleKernel
         Commands\DatabaseSyncReplicaCommand::class,
         Commands\BackupFullCommand::class,
         Commands\BackupPruneCommand::class,
+        Commands\RunAiScheduledAutomationsCommand::class,
     ];
 
     protected function schedule(Schedule $schedule)
@@ -53,6 +54,16 @@ class Kernel extends ConsoleKernel
 
         // Prune backups older than 30 days at 04:00
         $schedule->command('backup:prune --days=30')->dailyAt('04:00');
+
+        // ── Autonomous AI Scheduled Automations ──────────────────────────────
+        // 1. Morning Milestone Offers (Birthday & Anniversary vouchers) daily at 09:00
+        $schedule->command('ai:run-automations --action=birthday')->dailyAt('09:00')->withoutOverlapping();
+
+        // 2. Daily No-Show Verification (WhatsApp upcoming appointment confirmations) at 10:00
+        $schedule->command('ai:run-automations --action=noshow')->dailyAt('10:00')->withoutOverlapping();
+
+        // 3. Nightly AI Customer Retention Campaign (re-engage idle clients >45 days) at 20:00
+        $schedule->command('ai:run-automations --action=retention')->dailyAt('20:00')->withoutOverlapping();
     }
 
     protected function commands()

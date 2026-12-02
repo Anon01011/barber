@@ -42,7 +42,7 @@
                         <div class="d-flex justify-content-between align-items-center">
                             <div>
                                 <h6 class="card-title mb-1 text-white-50">Active Roles</h6>
-                                <h2 class="mt-2 mb-0">{{ $roles->where('status', true)->count() }}</h2>
+                                <h2 class="mt-2 mb-0">{{ $roles->filter->isActive()->count() }}</h2>
                             </div>
                             <div class="icon-wrapper">
                                 <i class="fas fa-check-circle fa-lg"></i>
@@ -57,7 +57,7 @@
                         <div class="d-flex justify-content-between align-items-center">
                             <div>
                                 <h6 class="card-title mb-1 text-white-50">Inactive Roles</h6>
-                                <h2 class="mt-2 mb-0">{{ $roles->where('status', false)->count() }}</h2>
+                                <h2 class="mt-2 mb-0">{{ $roles->reject->isActive()->count() }}</h2>
                             </div>
                             <div class="icon-wrapper">
                                 <i class="fas fa-pause-circle fa-lg"></i>
@@ -173,7 +173,7 @@
                                     <td>
                                         <div class="form-check form-switch">
                                             <input class="form-check-input role-status-toggle" type="checkbox"
-                                                data-role-id="{{ $role->id }}" {{ $role->status ? 'checked' : '' }} {{ ($role->name === 'super_admin' || $role->name === 'salon_admin') ? 'disabled' : '' }}>
+                                                data-role-id="{{ $role->id }}" {{ $role->isActive() ? 'checked' : '' }} {{ ($role->name === 'super_admin' || $role->name === 'salon_admin') ? 'disabled' : '' }}>
                                         </div>
                                     </td>
                                     <td class="text-end pe-4">
@@ -183,15 +183,26 @@
                                                 data-bs-toggle="modal" data-bs-target="#manageUsersModal" title="Manage Users">
                                                 <i class="fas fa-users"></i>
                                             </button>
-                                            @if($role->name !== 'super_admin' && $role->name !== 'salon_admin')
+                                            @if($role->name !== 'super_admin')
                                                 <button type="button" class="btn btn-action edit" data-role-id="{{ $role->id }}"
                                                     data-bs-toggle="modal" data-bs-target="#editRoleModal" title="Edit Role">
                                                     <i class="fas fa-edit"></i>
                                                 </button>
-                                                <button type="button" class="btn btn-action delete" data-role-id="{{ $role->id }}"
-                                                    data-bs-toggle="tooltip" title="Delete Role">
-                                                    <i class="fas fa-trash-alt"></i>
-                                                </button>
+                                                @php
+                                                    $isProtectedRole = in_array(strtolower($role->name), ['super_admin', 'salon_admin', 'admin', 'manager', 'employee', 'customer', 'receptionist']);
+                                                @endphp
+                                                @if(!$isProtectedRole)
+                                                    <button type="button" class="btn btn-action delete" data-role-id="{{ $role->id }}"
+                                                        data-bs-toggle="tooltip" title="Delete Role">
+                                                        <i class="fas fa-trash-alt"></i>
+                                                    </button>
+                                                @else
+                                                    <span class="d-inline-block" data-bs-toggle="tooltip" title="Default System Role (Cannot be deleted)">
+                                                        <button type="button" class="btn btn-action text-muted" disabled style="opacity: 0.4; cursor: not-allowed;">
+                                                            <i class="fas fa-lock"></i>
+                                                        </button>
+                                                    </span>
+                                                @endif
                                             @endif
                                         </div>
                                     </td>
@@ -207,230 +218,268 @@
     <!-- Add Role Modal -->
     <div class="modal fade" id="addRoleModal" tabindex="-1" aria-labelledby="addRoleModalLabel" aria-hidden="true">
         <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
-            <form id="addRoleForm" class="modal-content border-0 shadow-lg overflow-hidden" method="POST" action="{{ route($routePrefix . '.store') }}" autocomplete="off"
-                novalidate>
+            <form id="addRoleForm" class="modal-content border-0 shadow-lg rounded-4 overflow-hidden" method="POST" action="{{ route($routePrefix . '.store') }}" autocomplete="off" novalidate>
+                @csrf
                 <!-- Modal Header -->
-                <div class="modal-header border-0 text-white" style="background: linear-gradient(135deg, #0b0f17 0%, #1a2232 100%); border-bottom: 1px solid rgba(197, 168, 128, 0.25) !important;">
-                    <h5 class="modal-title d-flex align-items-center text-white">
-                        <i class="fas fa-plus-circle me-2" style="color: #c5a880;"></i>
-                        Create New Role
-                    </h5>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"
-                        aria-label="Close"></button>
+                <div class="modal-header border-bottom px-4 py-3 bg-white">
+                    <div class="d-flex align-items-center gap-3">
+                        <div class="rounded-3 d-flex align-items-center justify-content-center shadow-xs" style="width: 44px; height: 44px; min-width: 44px; background: rgba(197, 168, 128, 0.16); color: #8c6d42; font-size: 1.15rem;">
+                            <i class="fas fa-plus"></i>
+                        </div>
+                        <div>
+                            <h5 class="modal-title fw-bold text-dark mb-0 fs-5" id="addRoleModalLabel">Create New Role</h5>
+                            <small class="text-muted" style="font-size: 0.78rem;">Define role credentials and configure modular plan permissions</small>
+                        </div>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
 
                 <!-- Modal Body -->
                 <div class="modal-body p-0">
-                    @csrf
-                        <div class="row g-0">
-                            <!-- Left Column - Basic Information -->
-                            <div class="col-lg-4 p-4 border-end bg-light">
-                                <h6 class="text-uppercase text-muted mb-4 d-flex align-items-center">
-                                    <i class="fas fa-info-circle me-2 text-primary"></i>
-                                    Role Information
+                    <div class="role-modal-layout">
+                        <!-- Left Column - Role Identity & Settings -->
+                        <div class="role-modal-left-col">
+                            <div class="d-flex align-items-center justify-content-between mb-3">
+                                <h6 class="text-uppercase fw-bold text-secondary mb-0 d-flex align-items-center" style="font-size: 0.78rem; letter-spacing: 0.6px;">
+                                    <i class="fas fa-id-badge me-2" style="color: #8c6d42;"></i>Role Identity
                                 </h6>
-
-                                <div class="mb-4">
-                                    <label for="roleName" class="form-label fw-semibold mb-2 d-flex align-items-center">
-                                        <i class="fas fa-tag text-primary me-2"></i>
-                                        Role Name <span class="text-danger ms-1">*</span>
-                                    </label>
-                                    <div class="input-group input-group-lg mb-2">
-                                        <span class="input-group-text bg-white border-end-0">
-                                            <i class="fas fa-user-tag text-muted"></i>
-                                        </span>
-                                        <input type="text" class="form-control form-control-lg border-start-0 ps-0"
-                                            id="roleName" name="name" required pattern="[a-z0-9_]+"
-                                            title="Only lowercase letters, numbers, and underscores are allowed"
-                                            placeholder="e.g., salon_manager" style="border-left: none !important;">
-                                    </div>
-                                    <div class="form-text text-muted small ms-4">Use lowercase letters, numbers, and
-                                        underscores only</div>
-                                    <div class="invalid-feedback ms-4">Please enter a valid role name</div>
-                                </div>
-
-                                <div class="mb-4">
-                                    <label class="form-label fw-semibold mb-2 d-flex align-items-center">
-                                        <i class="fas fa-toggle-on text-primary me-2"></i>
-                                        Status
-                                    </label>
-                                    <div class="form-check form-switch form-switch-lg ms-4 mb-2">
-                                        <input class="form-check-input" type="checkbox" id="roleStatus" name="status"
-                                            value="1" checked role="switch" style="width: 3em; height: 1.5em;">
-                                        <label class="form-check-label fw-medium ms-2" for="roleStatus">
-                                            <span class="status-text">Active</span>
-                                        </label>
-                                    </div>
-                                    <div class="form-text text-muted small ms-4">Inactive roles cannot be assigned to users
-                                    </div>
-                                </div>
-
-                                <div class="mb-4">
-                                    <label for="roleDescription"
-                                        class="form-label fw-semibold mb-2 d-flex align-items-center">
-                                        <i class="fas fa-align-left text-primary me-2"></i>
-                                        Description
-                                    </label>
-                                    <div class="input-group input-group-lg mb-2">
-                                        <span class="input-group-text bg-white border-end-0 align-items-start pt-3">
-                                            <i class="fas fa-pen text-muted"></i>
-                                        </span>
-                                        <textarea class="form-control border-start-0 ps-0" id="roleDescription"
-                                            name="description" rows="4" maxlength="1000"
-                                            placeholder="Describe the purpose and responsibilities of this role"
-                                            style="border-left: none !important; padding-left: 0;"></textarea>
-                                    </div>
-                                    <div class="form-text text-muted small ms-4">Provide a brief description (max 1000
-                                        characters)</div>
-                                </div>
-
-                                <div id="addRoleFormErrors" class="alert alert-danger d-none mt-3"></div>
+                                <span class="badge rounded-pill px-2 py-0.5" style="font-size: 0.7rem; background: rgba(197, 168, 128, 0.15); color: #8c6d42; border: 1px solid rgba(197, 168, 128, 0.3);">New</span>
                             </div>
 
-                            <!-- Right Column - Permissions -->
-                            <div class="col-lg-8 p-4">
-                                <div class="d-flex justify-content-between align-items-center mb-4">
-                                    <h6 class="text-uppercase text-muted mb-0 d-flex align-items-center">
-                                        <i class="fas fa-key me-2 text-primary"></i>
-                                        Permissions
-                                    </h6>
-                                    <div class="d-flex gap-2">
-                                        <div class="input-group input-group-sm" style="min-width: 200px;">
-                                            <span class="input-group-text bg-light border-end-0">
-                                                <i class="fas fa-search text-muted"></i>
-                                            </span>
-                                            <input type="text" class="form-control border-start-0" id="addPermissionSearch"
-                                                placeholder="Search permissions...">
-                                            <button class="btn btn-outline-secondary border-start-0" type="button"
-                                                id="addClearSearch">
-                                                <i class="fas fa-times"></i>
-                                            </button>
+                            <div class="mb-3">
+                                <label for="roleName" class="form-label small fw-semibold text-dark mb-1 d-flex align-items-center justify-content-between">
+                                    <span>System Name / Key <span class="text-danger">*</span></span>
+                                    <small class="text-muted font-monospace" style="font-size: 0.68rem;">a-z, 0-9, _</small>
+                                </label>
+                                <div class="input-group input-group-sm">
+                                    <span class="input-group-text bg-white text-muted border-end-0">
+                                        <i class="fas fa-tag"></i>
+                                    </span>
+                                    <input type="text" class="form-control border-start-0 ps-1"
+                                        id="roleName" name="name" required pattern="[a-z0-9_]+"
+                                        title="Only lowercase letters, numbers, and underscores are allowed"
+                                        placeholder="e.g. senior_stylist">
+                                </div>
+                                <div class="invalid-feedback">Please enter a valid role key (lowercase, numbers, underscores).</div>
+                            </div>
+
+                            <div class="mb-3">
+                                <div class="d-flex align-items-center justify-content-between p-2.5 bg-white rounded-3 border">
+                                    <div>
+                                        <div class="fw-semibold text-dark small">Role Status</div>
+                                        <small class="text-muted" style="font-size: 0.7rem;">Allow staff assignment</small>
+                                    </div>
+                                    <div class="d-flex align-items-center gap-2">
+                                        <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill fw-semibold px-2 py-0.5 status-text" style="font-size: 0.72rem;">Active</span>
+                                        <div class="form-check form-switch mb-0">
+                                            <input class="form-check-input" type="checkbox" id="roleStatus" name="status" value="1" checked role="switch" style="width: 2.2em; height: 1.15em; cursor: pointer;">
                                         </div>
                                     </div>
                                 </div>
+                            </div>
 
-                                <div class="overflow-auto custom-scrollbar" style="max-height: 600px;">
-                                    <div class="accordion" id="addPermissionsAccordion">
-                                        @foreach($groupedPermissions as $module => $modulePermissions)
-                                            <div class="accordion-item border-0 mb-3 shadow-sm rounded overflow-hidden"
-                                                data-group="group-{{ Str::slug($module) }}">
-                                                <h2 class="accordion-header" id="addHeading{{ Str::slug($module) }}">
-                                                    <button
-                                                        class="accordion-button collapsed bg-white text-dark fw-medium py-3 px-4"
-                                                        type="button" data-bs-toggle="collapse"
-                                                        data-bs-target="#addCollapse{{ Str::slug($module) }}"
-                                                        aria-expanded="false"
-                                                        aria-controls="addCollapse{{ Str::slug($module) }}">
-                                                        <div class="d-flex align-items-center w-100">
-                                                            <div class="rounded-circle bg-light p-2 me-3 text-primary">
-                                                                <i
-                                                                    class="fas fa-{{ $moduleMetadata[$module]['icon'] ?? 'cog' }}"></i>
-                                                            </div>
-                                                            <span
-                                                                class="me-auto fs-6">{{ $moduleMetadata[$module]['name'] ?? ucfirst($module) }}</span>
-                                                            <span
-                                                                class="badge bg-primary bg-opacity-10 text-primary rounded-pill ms-2">{{ count($modulePermissions) }}</span>
+                            <div class="mb-3">
+                                <label for="roleDescription" class="form-label small fw-semibold text-dark mb-1">
+                                    Description <span class="text-muted fw-normal">(Optional)</span>
+                                </label>
+                                <textarea class="form-control bg-white" id="roleDescription" name="description" rows="3" maxlength="1000"
+                                    placeholder="Describe the purpose and responsibilities of this role..."></textarea>
+                                <div class="form-text text-muted" style="font-size: 0.7rem;">Max 1000 characters</div>
+                            </div>
+
+                            <div class="p-3 bg-white rounded-3 border border-dashed mt-3">
+                                <div class="d-flex align-items-start gap-2">
+                                    <i class="fas fa-shield-alt mt-0.5" style="color: #8c6d42; font-size: 0.85rem;"></i>
+                                    <div style="font-size: 0.74rem;" class="text-muted">
+                                        <strong class="text-dark d-block mb-0.5">Plan Feature Protection</strong>
+                                        Permissions automatically adapt to active plan features. Unavailable modules are securely hidden.
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div id="addRoleFormErrors" class="alert alert-danger d-none mt-3" style="font-size: 0.78rem;"></div>
+                        </div>
+
+                        <!-- Right Column - Two-Pane Permissions Explorer -->
+                        <div class="role-modal-right-col">
+                            <!-- Top Toolbar -->
+                            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 pb-2 mb-2 border-bottom">
+                                <div class="d-flex align-items-center gap-2">
+                                    <h6 class="text-uppercase fw-bold text-dark mb-0 d-flex align-items-center" style="font-size: 0.78rem; letter-spacing: 0.6px;">
+                                        <i class="fas fa-key me-2" style="color: #8c6d42;"></i>Module Permissions
+                                    </h6>
+                                    <span class="badge bg-light text-secondary border rounded-pill px-2 py-0.5" style="font-size: 0.72rem;">
+                                        {{ $permissions->count() }} Available
+                                    </span>
+                                </div>
+                                <div class="d-flex align-items-center gap-2">
+                                    <div class="input-group input-group-sm" style="width: 220px;">
+                                        <span class="input-group-text bg-light border-end-0 text-muted">
+                                            <i class="fas fa-search" style="font-size: 0.75rem;"></i>
+                                        </span>
+                                        <input type="text" class="form-control border-start-0 ps-1" id="addPermissionSearch" placeholder="Search permissions..." style="font-size: 0.78rem;">
+                                        <button class="btn btn-outline-secondary border-start-0" type="button" id="addClearSearch" style="font-size: 0.75rem; display: none;">
+                                            <i class="fas fa-times"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Master Select All Strip -->
+                            <div class="master-select-all-strip">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" id="addSelectAllPermissions">
+                                    <label class="form-check-label" for="addSelectAllPermissions">
+                                        Select All Permissions
+                                    </label>
+                                </div>
+                                <div class="d-flex align-items-center gap-1">
+                                    <span class="text-muted small" style="font-size: 0.76rem;">Selected:</span>
+                                    <span id="addSelectedCount" class="badge rounded-pill px-2.5 py-0.5 fw-bold" style="font-size: 0.75rem; background: var(--theme-accent, #c5a880); color: #fff;">0</span>
+                                    <span class="text-muted small" style="font-size: 0.76rem;">/ {{ $permissions->count() }}</span>
+                                </div>
+                            </div>
+
+                            <!-- Two-Pane Split Container (Flex layout with fixed Category Rail width to prevent truncation) -->
+                            <div class="role-two-pane-container">
+                                <!-- Left Category Rail -->
+                                <div class="role-category-rail custom-scrollbar d-flex flex-column">
+                                    <div class="p-2 border-bottom bg-white text-muted fw-bold text-uppercase" style="font-size: 0.68rem; letter-spacing: 0.5px;">
+                                        Categories ({{ count($groupedPermissions) }})
+                                    </div>
+                                    <div class="category-nav-list">
+                                        @foreach($groupedPermissions as $moduleKey => $modulePermissions)
+                                            @php
+                                                $mKey = strtolower($moduleKey);
+                                                $meta = $moduleMetadata[$mKey] ?? [
+                                                    'name' => ucfirst($moduleKey),
+                                                    'icon' => 'cog',
+                                                    'description' => 'Module permissions'
+                                                ];
+                                            @endphp
+                                            <div class="category-nav-item {{ $loop->first ? 'active' : '' }}"
+                                                data-tab-module="{{ $moduleKey }}"
+                                                data-group="group-{{ Str::slug($moduleKey) }}"
+                                                onclick="switchCategoryTab(this, 'add', '{{ $moduleKey }}')">
+                                                <div class="d-flex align-items-center justify-content-between">
+                                                    <div class="d-flex align-items-center min-w-0">
+                                                        <div class="category-icon me-2">
+                                                            <i class="fas fa-{{ $meta['icon'] ?? 'cog' }}"></i>
                                                         </div>
-                                                    </button>
-                                                </h2>
-                                                <div id="addCollapse{{ Str::slug($module) }}"
-                                                    class="accordion-collapse collapse"
-                                                    aria-labelledby="addHeading{{ Str::slug($module) }}">
-                                                    <div class="accordion-body p-0">
-                                                        <div
-                                                            class="bg-light p-3 border-bottom d-flex justify-content-between align-items-center">
-                                                            <span class="text-muted small text-uppercase fw-bold">Select
-                                                                Permissions</span>
-                                                            <div class="form-check form-switch">
-                                                                <input class="form-check-input module-select-all"
-                                                                    type="checkbox" id="addModuleSelectAll{{ $module }}"
-                                                                    data-module="{{ $module }}">
-                                                                <label class="form-check-label small"
-                                                                    for="addModuleSelectAll{{ $module }}">Select All</label>
-                                                            </div>
-                                                        </div>
-                                                        <div class="p-4 bg-white">
-                                                            <div class="row g-3">
-                                                                @foreach($modulePermissions as $permission)
-                                                                    <div class="col-md-6">
-                                                                        <div
-                                                                            class="permission-item p-2 rounded hover-bg-light transition-all {{ isset($permission->is_available) && !$permission->is_available ? 'opacity-50' : '' }}">
-                                                                            <div class="form-check custom-checkbox">
-                                                                                <input type="checkbox"
-                                                                                    class="form-check-input permission-checkbox"
-                                                                                    id="addPermission{{ $permission->id }}"
-                                                                                    name="permissions[]"
-                                                                                    value="{{ $permission->id }}"
-                                                                                    data-module="{{ $module }}"
-                                                                                    data-permission-name="{{ $permission->name }}"
-                                                                                    data-bs-toggle="tooltip" data-bs-html="true"
-                                                                                    title="{{ $permission->description }}{{ isset($permission->is_available) && !$permission->is_available && $permission->requires_feature ? '<br><small class=\'text-warning\'><i class=\'fas fa-lock\'></i> Requires: ' . $permission->requires_feature . '</small>' : '' }}">
-                                                                                <label
-                                                                                    class="form-check-label d-flex align-items-center cursor-pointer"
-                                                                                    for="addPermission{{ $permission->id }}">
-                                                                                    <span
-                                                                                        class="permission-icon me-2 {{ isset($permission->is_available) && !$permission->is_available ? 'text-warning' : 'text-muted' }}">
-                                                                                        <i
-                                                                                            class="fas fa-{{ isset($permission->is_available) && !$permission->is_available ? 'lock' : ($permission->icon ?? 'check-circle') }}"></i>
-                                                                                    </span>
-                                                                                    <span
-                                                                                        class="permission-name">{{ \App\Services\PermissionService::getPermissionLabel($permission->name) }}</span>
-                                                                                    @if(isset($permission->is_available) && !$permission->is_available)
-                                                                                        <span
-                                                                                            class="badge bg-warning bg-opacity-10 text-warning ms-2 small">
-                                                                                            <i class="fas fa-crown"></i> Upgrade
-                                                                                        </span>
-                                                                                    @endif
-                                                                                </label>
-                                                                            </div>
-                                                                        </div>
-                                                                    </div>
-                                                                @endforeach
-                                                            </div>
-                                                        </div>
+                                                        <span class="fw-semibold text-dark text-nowrap cat-label" style="font-size: 0.82rem;">{{ $meta['name'] }}</span>
                                                     </div>
+                                                    <span class="badge bg-white text-secondary border rounded-pill category-count-pill ms-1" style="font-size: 0.68rem; white-space: nowrap;" data-module="{{ $moduleKey }}">
+                                                        0/{{ count($modulePermissions) }}
+                                                    </span>
                                                 </div>
                                             </div>
                                         @endforeach
                                     </div>
                                 </div>
 
-                                <div class="d-flex justify-content-between align-items-center mt-4 pt-3 border-top">
-                                    <div class="form-check">
-                                        <input class="form-check-input" type="checkbox" id="addSelectAllPermissions">
-                                        <label class="form-check-label fw-medium" for="addSelectAllPermissions">
-                                            Select all <span id="addSelectedCount"
-                                                class="badge bg-primary rounded-pill ms-1">0</span> /
-                                            {{ $permissions->count() }}
-                                        </label>
-                                    </div>
-                                    <div>
-                                        <button type="button" class="btn btn-sm btn-outline-secondary me-2"
-                                            id="addExpandAll">
-                                            <i class="fas fa-expand-alt me-1"></i> Expand All
-                                        </button>
-                                        <button type="button" class="btn btn-sm btn-outline-secondary" id="addCollapseAll">
-                                            <i class="fas fa-compress-alt me-1"></i> Collapse All
-                                        </button>
+                                <!-- Right Category Permissions Workspace -->
+                                <div class="role-category-workspace custom-scrollbar d-flex flex-column">
+                                    @foreach($groupedPermissions as $moduleKey => $modulePermissions)
+                                        @php
+                                            $mKey = strtolower($moduleKey);
+                                            $meta = $moduleMetadata[$mKey] ?? [
+                                                'name' => ucfirst($moduleKey),
+                                                'icon' => 'cog',
+                                                'description' => 'Module permissions'
+                                            ];
+                                        @endphp
+                                        <div class="module-permission-pane {{ $loop->first ? '' : 'd-none' }}" id="addModulePane{{ $moduleKey }}" data-module="{{ $moduleKey }}">
+                                            <!-- Module Header Bar -->
+                                            <div class="module-header-bar">
+                                                <div class="d-flex align-items-center gap-3 overflow-hidden">
+                                                    <div class="module-header-icon">
+                                                        <i class="fas fa-{{ $meta['icon'] ?? 'cog' }}"></i>
+                                                    </div>
+                                                    <div class="overflow-hidden">
+                                                        <div class="fw-bold text-dark" style="font-size:.88rem; line-height:1.3;">{{ $meta['name'] }}</div>
+                                                        <div class="text-muted text-truncate" style="font-size:.71rem;">{{ $meta['description'] ?? 'Granular access controls' }}</div>
+                                                    </div>
+                                                </div>
+                                                <div class="d-flex align-items-center gap-2 flex-shrink-0">
+                                                    <button type="button" class="btn-select-module toggle-module-btn"
+                                                        data-module="{{ $moduleKey }}"
+                                                        onclick="toggleCategoryPermissions('add', '{{ $moduleKey }}')">
+                                                        <i class="fas fa-check-double me-1"></i>Select All
+                                                    </button>
+                                                    <input class="form-check-input module-select-all d-none" type="checkbox" id="addModuleSelectAll{{ $moduleKey }}" data-module="{{ $moduleKey }}">
+                                                </div>
+                                            </div>
+
+                                            <!-- Permission Cards 2-Col Grid -->
+                                            <div class="row g-3">
+                                                @foreach($modulePermissions as $permission)
+                                                    @if(!isset($permission->is_available) || $permission->is_available)
+                                                    <div class="col-md-6" data-group="group-{{ Str::slug($permission->group ?? 'ungrouped') }}">
+                                                        <div class="permission-card"
+                                                            data-perm-id="{{ $permission->id }}"
+                                                            onclick="const cb = this.querySelector('.permission-checkbox'); if (event.target !== cb && event.target.tagName !== 'LABEL') { cb.checked = !cb.checked; cb.dispatchEvent(new Event('change', { bubbles: true })); }">
+                                                            <div class="d-flex align-items-start gap-2">
+                                                                <input type="checkbox" class="form-check-input permission-checkbox mt-1"
+                                                                    id="addPermission{{ $permission->id }}"
+                                                                    name="permissions[]" value="{{ $permission->id }}"
+                                                                    data-module="{{ $moduleKey }}"
+                                                                    data-permission-name="{{ $permission->name }}"
+                                                                    title="{{ $permission->description ?? $permission->name }}">
+                                                                <div class="flex-grow-1 min-w-0 overflow-hidden">
+                                                                    <label class="form-check-label cursor-pointer mb-0 d-block w-100" for="addPermission{{ $permission->id }}">
+                                                                        <div class="permission-name mb-1">
+                                                                            {{ \App\Services\PermissionService::getPermissionLabel($permission->name) }}
+                                                                        </div>
+                                                                        <div class="role-screen-badge-row">
+                                                                            @php
+                                                                                $screenName = \App\Services\PermissionService::getPermissionScreen($permission->name);
+                                                                            @endphp
+                                                                            <span class="role-screen-pill" title="Screen: {{ $screenName }}">
+                                                                                <i class="fas fa-desktop"></i>
+                                                                                <span class="screen-name">{{ $screenName }}</span>
+                                                                            </span>
+                                                                        </div>
+                                                                        <div class="permission-code-row">
+                                                                            <code class="permission-code">{{ $permission->name }}</code>
+                                                                        </div>
+                                                                    </label>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                    @endif
+                                                @endforeach
+                                            </div>
+                                        </div>
+                                    @endforeach
+
+                                    <!-- No Permissions Found (Add Modal) -->
+                                    <div class="text-center py-5 d-none" id="addNoPermissionsFound">
+                                        <i class="fas fa-search fa-2x mb-3" style="color:rgba(197,168,128,.4);"></i>
+                                        <h6 class="fw-semibold text-muted">No permissions match your search</h6>
+                                        <p class="small text-muted mb-0">Try clearing or adjusting your search keywords</p>
                                     </div>
                                 </div>
                             </div>
                         </div>
                     </div>
+                </div>
 
-                    <!-- Modal Footer -->
-                    <div class="modal-footer bg-light border-top p-3">
-                        <div class="d-flex justify-content-end gap-2 w-100">
-                            <button type="button" class="btn btn-outline-secondary px-4" data-bs-dismiss="modal">
-                                <i class="fas fa-times me-2"></i>Cancel
-                            </button>
-                            <button type="submit" class="btn btn-primary px-4">
-                                <span class="spinner-border spinner-border-sm d-none me-2" role="status"
-                                    aria-hidden="true"></span>
-                                <i class="fas fa-save me-2"></i>Create Role
-                            </button>
-                        </div>
+                <!-- Modal Footer -->
+                <div class="modal-footer bg-light border-top px-4 py-3 d-flex justify-content-between align-items-center">
+                    <div class="text-muted small" style="font-size: 0.76rem;">
+                        <i class="fas fa-info-circle me-1" style="color: #8c6d42;"></i>Check permissions to grant access to specific routes and views.
                     </div>
+                    <div class="d-flex gap-2">
+                        <button type="button" class="btn btn-outline-secondary px-3 py-1.5 rounded-pill fw-semibold" data-bs-dismiss="modal" style="font-size: 0.82rem;">
+                            <i class="fas fa-times me-1.5"></i>Cancel
+                        </button>
+                        <button type="submit" class="btn px-4 py-1.5 rounded-pill fw-semibold shadow-xs text-white" style="font-size: 0.82rem; background: linear-gradient(135deg, var(--theme-accent, #c5a880) 0%, var(--theme-accent-hover, #b38e5d) 100%); border: 1px solid var(--theme-accent, #c5a880);">
+                            <span class="spinner-border spinner-border-sm d-none me-1.5" role="status" aria-hidden="true"></span>
+                            <i class="fas fa-check me-1.5"></i>Create Role
+                        </button>
+                    </div>
+                </div>
             </form>
         </div>
     </div>
@@ -438,321 +487,305 @@
     <!-- Edit Role Modal -->
     <div class="modal fade" id="editRoleModal" tabindex="-1" aria-labelledby="editRoleModalLabel" aria-hidden="true">
         <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
-            <form id="editRoleForm" class="modal-content border-0 shadow-lg overflow-hidden" method="POST"
+            <form id="editRoleForm" class="modal-content border-0 shadow-lg rounded-4 overflow-hidden" method="POST"
                 action="{{ route($routePrefix . '.update', ['role' => '__ROLE_ID__']) }}" novalidate>
+                @csrf
+                @method('PUT')
+                <input type="hidden" name="role_id" value="">
+
                 <!-- Modal Header -->
-                <div class="modal-header border-0 text-white" style="background: linear-gradient(135deg, #0b0f17 0%, #1a2232 100%); border-bottom: 1px solid rgba(197, 168, 128, 0.25) !important;">
-                    <h5 class="modal-title d-flex align-items-center text-white">
-                        <i class="fas fa-user-shield me-2" style="color: #c5a880;"></i>
-                        Edit Role
-                    </h5>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"
-                        aria-label="Close"></button>
+                <div class="modal-header border-bottom px-4 py-3 bg-white">
+                    <div class="d-flex align-items-center gap-3">
+                        <div class="rounded-3 d-flex align-items-center justify-content-center shadow-xs" style="width: 44px; height: 44px; min-width: 44px; background: rgba(197, 168, 128, 0.16); color: #8c6d42; font-size: 1.15rem;">
+                            <i class="fas fa-user-shield"></i>
+                        </div>
+                        <div>
+                            <h5 class="modal-title fw-bold text-dark mb-0 fs-5" id="editRoleModalLabel">Edit Role Configuration</h5>
+                            <small class="text-muted" style="font-size: 0.78rem;">Modify role properties, active status, and granular screen permissions</small>
+                        </div>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
 
                 <!-- Modal Body -->
                 <div class="modal-body p-0">
-                    @csrf
-                    @method('PUT')
-                    <input type="hidden" name="role_id" value="">
-                        <div class="row g-0">
-                            <!-- Left Column - Basic Information -->
-                            <div class="col-lg-5 p-4 border-end">
-                                <h6 class="text-uppercase text-muted mb-4 d-flex align-items-center">
-                                    <i class="fas fa-info-circle me-2 text-primary"></i>
-                                    Role Information
+                    <div class="role-modal-layout">
+                        <!-- Left Column - Basic Information & Metrics -->
+                        <div class="role-modal-left-col">
+                            <div class="d-flex align-items-center justify-content-between mb-3">
+                                <h6 class="text-uppercase fw-bold text-secondary mb-0 d-flex align-items-center" style="font-size: 0.78rem; letter-spacing: 0.6px;">
+                                    <i class="fas fa-id-badge me-2" style="color: #8c6d42;"></i>Role Identity
                                 </h6>
-
-                                <div class="mb-4">
-                                    <label for="editRoleName" class="form-label fw-semibold mb-2 d-flex align-items-center">
-                                        <i class="fas fa-tag text-primary me-2"></i>
-                                        Role Name <span class="text-danger ms-1">*</span>
-                                    </label>
-                                    <div class="input-group input-group-lg mb-2">
-                                        <span class="input-group-text bg-white border-end-0">
-                                            <i class="fas fa-user-tag text-muted"></i>
-                                        </span>
-                                        <input type="text" class="form-control form-control-lg border-start-0 ps-0"
-                                            id="editRoleName" name="name" required pattern="[a-z0-9_]+"
-                                            title="Only lowercase letters, numbers, and underscores are allowed"
-                                            placeholder="e.g., salon_manager" style="border-left: none !important;">
-                                    </div>
-                                    <div class="form-text text-muted small ms-4">Use lowercase letters, numbers, and
-                                        underscores only</div>
-                                    <div class="invalid-feedback ms-4">Please enter a valid role name</div>
-                                </div>
-
-                                <div class="mb-4">
-                                    <label class="form-label fw-semibold mb-2 d-flex align-items-center">
-                                        <i class="fas fa-toggle-on text-primary me-2"></i>
-                                        Status
-                                    </label>
-                                    <div class="form-check form-switch form-switch-lg ms-4 mb-2">
-                                        <input class="form-check-input" type="checkbox" id="editRoleStatus" name="status"
-                                            value="1" role="switch" style="width: 3em; height: 1.5em;">
-                                        <label class="form-check-label fw-medium ms-2" for="editRoleStatus">
-                                            <span class="status-text">Active</span>
-                                        </label>
-                                    </div>
-                                    <div class="form-text text-muted small ms-4">Inactive roles cannot be assigned to users
-                                    </div>
-                                </div>
-
-                                <div class="mb-4">
-                                    <label for="editRoleDescription"
-                                        class="form-label fw-semibold mb-2 d-flex align-items-center">
-                                        <i class="fas fa-align-left text-primary me-2"></i>
-                                        Description
-                                    </label>
-                                    <div class="input-group input-group-lg mb-2">
-                                        <span class="input-group-text bg-white border-end-0 align-items-start pt-3">
-                                            <i class="fas fa-pen text-muted"></i>
-                                        </span>
-                                        <textarea class="form-control border-start-0 ps-0" id="editRoleDescription"
-                                            name="description" rows="3" maxlength="1000"
-                                            placeholder="Describe the purpose and responsibilities of this role"
-                                            style="border-left: none !important; padding-left: 0;"></textarea>
-                                    </div>
-                                    <div class="form-text text-muted small ms-4">Provide a brief description of this role's
-                                        purpose (max 1000 characters)</div>
-                                </div>
-
-                                <div class="card border-0 shadow-sm mt-4">
-                                    <div class="card-body">
-                                        <h6 class="card-title d-flex align-items-center text-muted mb-3">
-                                            <i class="fas fa-chart-pie me-2 text-primary"></i>
-                                            Role Statistics
-                                        </h6>
-
-                                        <div class="d-flex justify-content-between align-items-center mb-3">
-                                            <div class="d-flex align-items-center">
-                                                <div class="rounded-circle bg-soft-primary p-3 me-3">
-                                                    <i class="fas fa-users text-primary"></i>
-                                                </div>
-                                                <div>
-                                                    <div class="text-muted small">Assigned Users</div>
-                                                    <div class="h5 mb-0" id="roleUsersCount">0</div>
-                                                </div>
-                                            </div>
-
-                                            <div class="d-flex align-items-center">
-                                                <div class="rounded-circle bg-soft-success p-3 me-3">
-                                                    <i class="fas fa-key text-white"></i>
-                                                </div>
-                                                <div>
-                                                    <div class="text-muted small">Permissions</div>
-                                                    <div class="h5 mb-0" id="rolePermissionsCount">0</div>
-                                                </div>
-                                            </div>
-                                        </div>
-
-                                        <div class="d-flex align-items-center justify-content-between p-3 bg-light rounded">
-                                            <div class="d-flex align-items-center">
-                                                <i class="fas fa-info-circle text-primary me-2"></i>
-                                                <span class="small">Role Status</span>
-                                            </div>
-                                            <span class="badge bg-success" id="roleStatusBadge">
-                                                <i class="fas fa-check-circle me-1"></i> Active
-                                            </span>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <div class="alert alert-light border mt-4 role-info-section">
-                                    <div class="d-flex">
-                                        <i class="fas fa-info-circle me-2 mt-1 text-primary"></i>
-                                        <div>
-                                            <h6 class="alert-heading mb-1">Role Information</h6>
-                                            <p class="mb-0 small">
-                                                <span id="roleUsersCountText">0</span> users have this role assigned.
-                                                <a href="#" class="alert-link" data-bs-toggle="modal"
-                                                    data-bs-target="#manageUsersModal">Manage users</a>
-                                            </p>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <div id="editRoleFormErrors" class="alert alert-danger d-none mt-3"></div>
+                                <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-0.5 rounded-pill fw-semibold" id="roleStatusBadge" style="font-size: 0.7rem;">
+                                    <i class="fas fa-check-circle me-1"></i>Active
+                                </span>
                             </div>
 
-                            <!-- Right Column - Permissions -->
-                            <div class="col-lg-7 p-4">
-                                <div class="d-flex justify-content-between align-items-center mb-4">
-                                    <h6 class="text-uppercase text-muted mb-0 d-flex align-items-center">
-                                        <i class="fas fa-key me-2 text-primary"></i>
-                                        Permissions
-                                    </h6>
-                                    <div class="d-flex gap-2">
-                                        <div class="input-group input-group-sm" style="min-width: 200px;">
-                                            <span class="input-group-text bg-light border-end-0">
-                                                <i class="fas fa-search text-muted"></i>
-                                            </span>
-                                            <input type="text" class="form-control border-start-0" id="permissionSearch"
-                                                placeholder="Search permissions...">
-                                            <button class="btn btn-outline-secondary border-start-0" type="button"
-                                                id="clearSearch">
-                                                <i class="fas fa-times"></i>
-                                            </button>
-                                        </div>
-                                        <div class="dropdown">
-                                            <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button"
-                                                id="filterDropdown" data-bs-toggle="dropdown" aria-expanded="false">
-                                                <i class="fas fa-filter me-1"></i> Filter
-                                            </button>
-                                            <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="filterDropdown">
-                                                <li><a class="dropdown-item filter-option active" href="#"
-                                                        data-filter="all">All Permissions</a></li>
-                                                <li><a class="dropdown-item filter-option" href="#"
-                                                        data-filter="selected">Selected Only</a></li>
-                                                <li><a class="dropdown-item filter-option" href="#"
-                                                        data-filter="unselected">Unselected Only</a></li>
-                                                <li>
-                                                    <hr class="dropdown-divider">
-                                                </li>
-                                                @foreach($permissions->pluck('group')->filter()->unique() as $group)
-                                                    <li><a class="dropdown-item filter-option" href="#"
-                                                            data-filter="group-{{ Str::slug($group) }}">{{ $group ? ucfirst($group) : 'Ungrouped' }}</a>
-                                                    </li>
-                                                @endforeach
-                                            </ul>
+                            <!-- Protected System Role Notice Banner -->
+                            <div id="editProtectedRoleBanner" class="alert p-2.5 rounded-3 mb-3 d-none" style="background: rgba(197, 168, 128, 0.12); border: 1px solid rgba(197, 168, 128, 0.3); font-size: 0.74rem;">
+                                <div class="d-flex align-items-start gap-2">
+                                    <i class="fas fa-shield-alt mt-0.5" style="color: #8c6d42; font-size: 0.88rem;"></i>
+                                    <div>
+                                        <strong class="d-block" style="color: #7a5c32;">Default System Role</strong>
+                                        <span class="text-muted" style="font-size: 0.7rem;">This core system role is protected. Its key name cannot be modified and it cannot be deleted.</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="mb-3">
+                                <label for="editRoleName" class="form-label small fw-semibold text-dark mb-1 d-flex align-items-center justify-content-between">
+                                    <span>System Name / Key <span class="text-danger">*</span></span>
+                                    <small class="text-muted font-monospace" style="font-size: 0.68rem;">a-z, 0-9, _</small>
+                                </label>
+                                <div class="input-group input-group-sm">
+                                    <span class="input-group-text bg-white text-muted border-end-0">
+                                        <i class="fas fa-tag"></i>
+                                    </span>
+                                    <input type="text" class="form-control border-start-0 ps-1"
+                                        id="editRoleName" name="name" required pattern="[a-z0-9_]+"
+                                        title="Only lowercase letters, numbers, and underscores are allowed"
+                                        placeholder="e.g. salon_manager">
+                                </div>
+                                <div class="invalid-feedback">Please enter a valid role name.</div>
+                            </div>
+
+                            <div class="mb-3">
+                                <div class="d-flex align-items-center justify-content-between p-2.5 bg-white rounded-3 border">
+                                    <div>
+                                        <div class="fw-semibold text-dark small">Role Status</div>
+                                        <small class="text-muted" style="font-size: 0.7rem;">Allow staff assignment</small>
+                                    </div>
+                                    <div class="d-flex align-items-center gap-2">
+                                        <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill fw-semibold px-2 py-0.5 status-text" style="font-size: 0.72rem;">Active</span>
+                                        <div class="form-check form-switch mb-0">
+                                            <input class="form-check-input" type="checkbox" id="editRoleStatus" name="status"
+                                                value="1" role="switch" style="width: 2.2em; height: 1.15em; cursor: pointer;">
                                         </div>
                                     </div>
                                 </div>
+                            </div>
 
-                                <div class="overflow-auto" style="max-height: 500px;">
-                                    <div class="accordion" id="permissionsAccordion">
-                                        @foreach($groupedPermissions as $module => $modulePermissions)
-                                            <div class="accordion-item border-0 mb-2"
-                                                data-group="group-{{ Str::slug($module) }}">
-                                                <h2 class="accordion-header" id="heading{{ Str::slug($module) }}">
-                                                    <button class="accordion-button bg-light text-dark fw-medium py-2 px-3"
-                                                        type="button" data-bs-toggle="collapse"
-                                                        data-bs-target="#collapse{{ Str::slug($module) }}" aria-expanded="true"
-                                                        aria-controls="collapse{{ Str::slug($module) }}">
-                                                        <div class="d-flex align-items-center w-100">
-                                                            <i
-                                                                class="fas fa-{{ $module === 'user' ? 'users' : ($module === 'role' ? 'user-shield' : 'cog') }} text-primary me-2"></i>
-                                                            <span class="me-auto">{{ ucfirst($module) }}</span>
-                                                            <span
-                                                                class="badge bg-primary rounded-pill ms-2">{{ count($modulePermissions) }}</span>
+                            <div class="mb-3">
+                                <label for="editRoleDescription" class="form-label small fw-semibold text-dark mb-1">
+                                    Description <span class="text-muted fw-normal">(Optional)</span>
+                                </label>
+                                <textarea class="form-control bg-white" id="editRoleDescription"
+                                    name="description" rows="3" maxlength="1000"
+                                    placeholder="Describe the purpose and responsibilities of this role..."></textarea>
+                                <div class="form-text text-muted" style="font-size: 0.7rem;">Max 1000 characters</div>
+                            </div>
+
+                            <!-- Role Live Stats Mini-Card -->
+                            <div class="card border rounded-3 bg-white p-3 mb-3 shadow-none">
+                                <div class="text-uppercase text-muted fw-bold mb-2" style="font-size: 0.7rem; letter-spacing: 0.5px;">Role Live Statistics</div>
+                                <div class="row g-2 text-center">
+                                    <div class="col-6">
+                                        <div class="p-2 rounded-2 bg-light border">
+                                            <small class="text-muted d-block" style="font-size: 0.68rem;">Assigned Users</small>
+                                            <span class="h5 fw-bold text-dark mb-0" id="roleUsersCount">0</span>
+                                        </div>
+                                    </div>
+                                    <div class="col-6">
+                                        <div class="p-2 rounded-2 bg-light border">
+                                            <small class="text-muted d-block" style="font-size: 0.68rem;">Permissions</small>
+                                            <span class="h5 fw-bold mb-0" id="rolePermissionsCount" style="color: #8c6d42;">0</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="d-none">
+                                    <span id="roleUsersCountText">0</span>
+                                </div>
+                            </div>
+
+                            <div id="editRoleFormErrors" class="alert alert-danger d-none mt-3" style="font-size: 0.78rem;"></div>
+                        </div>
+
+                        <!-- Right Column - Two-Pane Permissions Explorer -->
+                        <div class="role-modal-right-col">
+                            <!-- Top Toolbar -->
+                            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 pb-2 mb-2 border-bottom">
+                                <div class="d-flex align-items-center gap-2">
+                                    <h6 class="text-uppercase fw-bold text-dark mb-0 d-flex align-items-center" style="font-size: 0.78rem; letter-spacing: 0.6px;">
+                                        <i class="fas fa-key me-2" style="color: #8c6d42;"></i>Module Permissions
+                                    </h6>
+                                    <span class="badge bg-light text-secondary border rounded-pill px-2 py-0.5" style="font-size: 0.72rem;">
+                                        {{ $permissions->count() }} Available
+                                    </span>
+                                </div>
+                                <div class="d-flex align-items-center gap-2">
+                                    <div class="input-group input-group-sm" style="width: 220px;">
+                                        <span class="input-group-text bg-light border-end-0 text-muted">
+                                            <i class="fas fa-search" style="font-size: 0.75rem;"></i>
+                                        </span>
+                                        <input type="text" class="form-control border-start-0 ps-1" id="permissionSearch" placeholder="Search permissions..." style="font-size: 0.78rem;">
+                                        <button class="btn btn-outline-secondary border-start-0" type="button" id="clearSearch" style="font-size: 0.75rem; display: none;">
+                                            <i class="fas fa-times"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Master Select All Strip -->
+                            <div class="master-select-all-strip">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" id="selectAllPermissions">
+                                    <label class="form-check-label" for="selectAllPermissions">
+                                        Select All Permissions
+                                    </label>
+                                </div>
+                                <div class="d-flex align-items-center gap-1">
+                                    <span class="text-muted small" style="font-size: 0.76rem;">Selected:</span>
+                                    <span id="selectedCount" class="badge rounded-pill px-2.5 py-0.5 fw-bold" style="font-size: 0.75rem; background: var(--theme-accent, #c5a880); color: #fff;">0</span>
+                                    <span class="text-muted small" style="font-size: 0.76rem;">/ {{ $permissions->count() }}</span>
+                                </div>
+                            </div>
+
+                            <!-- Two-Pane Split Container (Flex layout with fixed Category Rail width to prevent truncation) -->
+                            <div class="role-two-pane-container">
+                                <!-- Left Category Rail -->
+                                <div class="role-category-rail category-rail custom-scrollbar d-flex flex-column">
+                                    <div class="p-2 border-bottom bg-white text-muted fw-bold text-uppercase" style="font-size: 0.68rem; letter-spacing: 0.5px;">
+                                        Categories ({{ count($groupedPermissions) }})
+                                    </div>
+                                    <div class="category-nav-list">
+                                        @foreach($groupedPermissions as $moduleKey => $modulePermissions)
+                                            @php
+                                                $mKey = strtolower($moduleKey);
+                                                $meta = $moduleMetadata[$mKey] ?? [
+                                                    'name' => ucfirst($moduleKey),
+                                                    'icon' => 'cog',
+                                                    'description' => 'Module permissions'
+                                                ];
+                                            @endphp
+                                            <div class="category-nav-item {{ $loop->first ? 'active' : '' }}"
+                                                data-tab-module="{{ $moduleKey }}"
+                                                data-group="group-{{ Str::slug($moduleKey) }}"
+                                                onclick="switchCategoryTab(this, 'edit', '{{ $moduleKey }}')">
+                                                <div class="d-flex align-items-center justify-content-between">
+                                                    <div class="d-flex align-items-center min-w-0">
+                                                        <div class="category-icon me-2">
+                                                            <i class="fas fa-{{ $meta['icon'] ?? 'cog' }}"></i>
                                                         </div>
-                                                    </button>
-                                                </h2>
-                                                <div id="collapse{{ Str::slug($module) }}"
-                                                    class="accordion-collapse collapse show"
-                                                    aria-labelledby="heading{{ Str::slug($module) }}"
-                                                    data-bs-parent="#permissionsAccordion">
-                                                    <div class="accordion-body p-2">
-                                                        <div
-                                                            class="module-header d-flex justify-content-between align-items-center mb-3 p-3 bg-light rounded">
-                                                            <h6 class="mb-0 d-flex align-items-center">
-                                                                {{ ucfirst($module) }}
-                                                            </h6>
-                                                            <div class="form-check form-switch">
-                                                                <input class="form-check-input module-select-all"
-                                                                    type="checkbox" id="editModuleSelectAll{{ $module }}"
-                                                                    data-module="{{ $module }}"
-                                                                    style="width: 2.5em; height: 1.25em;">
-                                                                <label class="form-check-label"
-                                                                    for="editModuleSelectAll{{ $module }}">Select All</label>
-                                                            </div>
-                                                        </div>
-                                                        <div class="row g-3">
-                                                            @foreach($modulePermissions as $permission)
-                                                                <div class="col-md-6" data-group="group-{{ Str::slug($permission->group ?? 'ungrouped') }}">
-                                                                    <div
-                                                                        class="permission-item {{ isset($permission->is_available) && !$permission->is_available ? 'opacity-50' : '' }}">
-                                                                        <div class="form-check custom-checkbox">
-                                                                            <input type="checkbox"
-                                                                                class="form-check-input permission-checkbox"
-                                                                                id="editPermission{{ $permission->id }}"
-                                                                                name="permissions[]" value="{{ $permission->id }}"
-                                                                                data-module="{{ $module }}"
-                                                                                data-permission-name="{{ $permission->name }}"
-                                                                                data-bs-toggle="tooltip" data-bs-html="true"
-                                                                                title="{{ $permission->description }}{{ isset($permission->is_available) && !$permission->is_available && $permission->requires_feature ? '<br><small class=\'text-warning\'><i class=\'fas fa-lock\'></i> Requires: ' . $permission->requires_feature . '</small>' : '' }}">
-                                                                            <label
-                                                                                class="form-check-label d-flex align-items-center"
-                                                                                for="editPermission{{ $permission->id }}">
-                                                                                <span
-                                                                                    class="permission-icon me-2 {{ isset($permission->is_available) && !$permission->is_available ? 'text-warning' : '' }}">
-                                                                                    <i
-                                                                                        class="fas fa-{{ isset($permission->is_available) && !$permission->is_available ? 'lock' : ($permission->icon ?? 'check-circle') }}"></i>
-                                                                                </span>
-                                                                                <span
-                                                                                    class="permission-name">{{ \App\Services\PermissionService::getPermissionLabel($permission->name) }}</span>
-                                                                                @if(isset($permission->is_available) && !$permission->is_available)
-                                                                                    <span
-                                                                                        class="badge bg-warning bg-opacity-10 text-warning ms-2 small">
-                                                                                        <i class="fas fa-crown"></i> Upgrade
-                                                                                    </span>
-                                                                                @endif
-                                                                            </label>
-                                                                        </div>
-                                                                    </div>
-                                                                </div>
-                                                            @endforeach
-                                                        </div>
+                                                        <span class="fw-semibold text-dark text-nowrap cat-label" style="font-size: 0.82rem;">{{ $meta['name'] }}</span>
                                                     </div>
+                                                    <span class="badge bg-white text-secondary border rounded-pill category-count-pill ms-1" style="font-size: 0.68rem; white-space: nowrap;" data-module="{{ $moduleKey }}">
+                                                        0/{{ count($modulePermissions) }}
+                                                    </span>
                                                 </div>
                                             </div>
                                         @endforeach
                                     </div>
+                                </div>
 
-                                    <div class="text-center py-4 d-none" id="noPermissionsFound">
-                                        <div class="text-muted mb-3">
-                                            <i class="fas fa-search fa-2x opacity-25 mb-3"></i>
-                                            <h5>No permissions found</h5>
-                                            <p class="mb-0">Try adjusting your search or filter criteria</p>
+                                <!-- Right Category Permissions Workspace -->
+                                <div class="role-category-workspace category-workspace custom-scrollbar d-flex flex-column">
+                                    @foreach($groupedPermissions as $moduleKey => $modulePermissions)
+                                        @php
+                                            $mKey = strtolower($moduleKey);
+                                            $meta = $moduleMetadata[$mKey] ?? [
+                                                'name' => ucfirst($moduleKey),
+                                                'icon' => 'cog',
+                                                'description' => 'Module permissions'
+                                            ];
+                                        @endphp
+                                        <div class="module-permission-pane {{ $loop->first ? '' : 'd-none' }}" id="editModulePane{{ $moduleKey }}" data-module="{{ $moduleKey }}">
+                                            <!-- Module Header Bar -->
+                                            <div class="module-header-bar">
+                                                <div class="d-flex align-items-center gap-3 overflow-hidden">
+                                                    <div class="module-header-icon">
+                                                        <i class="fas fa-{{ $meta['icon'] ?? 'cog' }}"></i>
+                                                    </div>
+                                                    <div class="overflow-hidden">
+                                                        <div class="fw-bold text-dark" style="font-size:.88rem; line-height:1.3;">{{ $meta['name'] }}</div>
+                                                        <div class="text-muted text-truncate" style="font-size:.71rem;">{{ $meta['description'] ?? 'Granular access controls' }}</div>
+                                                    </div>
+                                                </div>
+                                                <div class="d-flex align-items-center gap-2 flex-shrink-0">
+                                                    <button type="button" class="btn-select-module toggle-module-btn"
+                                                        data-module="{{ $moduleKey }}"
+                                                        onclick="toggleCategoryPermissions('edit', '{{ $moduleKey }}')">
+                                                        <i class="fas fa-check-double me-1"></i>Select All
+                                                    </button>
+                                                    <input class="form-check-input module-select-all d-none" type="checkbox" id="editModuleSelectAll{{ $moduleKey }}" data-module="{{ $moduleKey }}">
+                                                </div>
+                                            </div>
+
+                                            <!-- Permission Cards 2-Col Grid -->
+                                            <div class="row g-3">
+                                                @foreach($modulePermissions as $permission)
+                                                    @if(!isset($permission->is_available) || $permission->is_available)
+                                                    <div class="col-md-6" data-group="group-{{ Str::slug($permission->group ?? 'ungrouped') }}">
+                                                        <div class="permission-card"
+                                                            data-perm-id="{{ $permission->id }}"
+                                                            onclick="const cb = this.querySelector('.permission-checkbox'); if (event.target !== cb && event.target.tagName !== 'LABEL') { cb.checked = !cb.checked; cb.dispatchEvent(new Event('change', { bubbles: true })); }">
+                                                            <div class="d-flex align-items-start gap-2">
+                                                                <input type="checkbox" class="form-check-input permission-checkbox mt-1"
+                                                                    id="editPermission{{ $permission->id }}"
+                                                                    name="permissions[]" value="{{ $permission->id }}"
+                                                                    data-module="{{ $moduleKey }}"
+                                                                    data-permission-name="{{ $permission->name }}"
+                                                                    title="{{ $permission->description ?? $permission->name }}">
+                                                                <div class="flex-grow-1 min-w-0 overflow-hidden">
+                                                                    <label class="form-check-label cursor-pointer mb-0 d-block w-100" for="editPermission{{ $permission->id }}">
+                                                                        <div class="permission-name mb-1">
+                                                                            {{ \App\Services\PermissionService::getPermissionLabel($permission->name) }}
+                                                                        </div>
+                                                                        <div class="role-screen-badge-row">
+                                                                            @php
+                                                                                $screenName = \App\Services\PermissionService::getPermissionScreen($permission->name);
+                                                                            @endphp
+                                                                            <span class="role-screen-pill" title="Screen: {{ $screenName }}">
+                                                                                <i class="fas fa-desktop"></i>
+                                                                                <span class="screen-name">{{ $screenName }}</span>
+                                                                            </span>
+                                                                        </div>
+                                                                        <div class="permission-code-row">
+                                                                            <code class="permission-code">{{ $permission->name }}</code>
+                                                                        </div>
+                                                                    </label>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                    @endif
+                                                @endforeach
+                                            </div>
                                         </div>
-                                    </div>
-                                </div>
+                                    @endforeach
 
-                                <div class="d-flex justify-content-between align-items-center mt-3 pt-3 border-top">
-                                    <div class="form-check">
-                                        <input class="form-check-input" type="checkbox" id="selectAllPermissions">
-                                        <label class="form-check-label fw-medium" for="selectAllPermissions">
-                                            Select all <span id="selectedCount"
-                                                class="badge bg-primary rounded-pill ms-1">0</span> /
-                                            {{ $permissions->count() }}
-                                        </label>
-                                    </div>
-                                    <div>
-                                        <button type="button" class="btn btn-sm btn-outline-secondary me-2" id="expandAll">
-                                            <i class="fas fa-expand-alt me-1"></i> Expand All
-                                        </button>
-                                        <button type="button" class="btn btn-sm btn-outline-secondary" id="collapseAll">
-                                            <i class="fas fa-compress-alt me-1"></i> Collapse All
-                                        </button>
+                                    <div class="text-center py-5 d-none" id="noPermissionsFound">
+                                        <i class="fas fa-search fa-2x mb-3" style="color:rgba(197,168,128,.4);"></i>
+                                        <h6 class="fw-semibold text-muted">No permissions match your search</h6>
+                                        <p class="small text-muted mb-0">Try clearing or adjusting your search keywords</p>
                                     </div>
                                 </div>
                             </div>
                         </div>
                     </div>
+                </div>
 
-                    <!-- Modal Footer -->
-                    <div class="modal-footer bg-light border-top p-3">
-                        <div class="d-flex justify-content-between w-100 align-items-center">
-                            <div>
-                                <button type="button" class="btn btn-link text-danger" id="deleteRoleBtn">
-                                    <i class="far fa-trash-alt me-1"></i> Delete Role
-                                </button>
-                            </div>
-                            <div class="d-flex gap-2">
-                                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">
-                                    <i class="fas fa-times me-2"></i>Cancel
-                                </button>
-                                <button type="submit" class="btn btn-primary px-4">
-                                    <span class="spinner-border spinner-border-sm d-none me-2" role="status"
-                                        aria-hidden="true"></span>
-                                    <i class="fas fa-save me-2"></i>Save Changes
-                                </button>
-                            </div>
-                        </div>
+                <!-- Modal Footer -->
+                <div class="modal-footer bg-light border-top px-4 py-3 d-flex justify-content-between align-items-center">
+                    <div class="d-flex align-items-center gap-2">
+                        <button type="button" class="btn btn-link text-danger p-0 fw-semibold text-decoration-none" id="deleteRoleBtn" style="font-size: 0.82rem;">
+                            <i class="far fa-trash-alt me-1"></i>Delete Role
+                        </button>
+                        <span class="text-muted small d-none" id="editRoleProtectedNotice" style="font-size: 0.78rem;">
+                            <i class="fas fa-lock me-1 text-muted"></i>Default System Role (Protected)
+                        </span>
                     </div>
+                    <div class="d-flex gap-2">
+                        <button type="button" class="btn btn-outline-secondary px-3 py-1.5 rounded-pill fw-semibold" data-bs-dismiss="modal" style="font-size: 0.82rem;">
+                            <i class="fas fa-times me-1.5"></i>Cancel
+                        </button>
+                        <button type="submit" class="btn px-4 py-1.5 rounded-pill fw-semibold shadow-xs text-white" style="font-size: 0.82rem; background: linear-gradient(135deg, var(--theme-accent, #c5a880) 0%, var(--theme-accent-hover, #b38e5d) 100%); border: 1px solid var(--theme-accent, #c5a880);">
+                            <span class="spinner-border spinner-border-sm d-none me-1.5" role="status" aria-hidden="true"></span>
+                            <i class="fas fa-save me-1.5"></i>Save Changes
+                        </button>
+                    </div>
+                </div>
             </form>
         </div>
-    </div>
     </div>
 
     <!-- Role Templates Modal -->
@@ -998,199 +1031,146 @@
 @push('scripts')
     <!-- Role Management JavaScript -->
     @vite(['resources/js/roles.js'])
-@endpush
+    <script>
+        function switchCategoryTab(tabEl, prefix, moduleKey) {
+            const modal = tabEl.closest('.modal');
+            if (!modal) return;
 
-@push('styles')
-    <style>
-        /* Custom checkbox styling */
-        .permission-item .form-check-input {
-            width: 1.2em;
-            height: 1.2em;
-            margin-top: 0.2em;
-            cursor: pointer;
-            border: 2px solid #dee2e6;
-            transition: all 0.2s ease-in-out;
-        }
+            // Deactivate all nav items in this modal
+            modal.querySelectorAll('.category-nav-item').forEach(el => {
+                el.classList.remove('active', 'bg-white', 'shadow-xs');
+                el.classList.add('bg-transparent');
+            });
 
-        .permission-item .form-check-input:checked {
-            background-color: #0d6efd;
-            border-color: #0d6efd;
-        }
+            // Activate clicked item
+            tabEl.classList.add('active', 'bg-white', 'shadow-xs');
+            tabEl.classList.remove('bg-transparent');
 
-        .permission-item .form-check-input:focus {
-            box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.25);
-        }
+            // Hide all panes in this modal
+            modal.querySelectorAll('.module-permission-pane').forEach(pane => {
+                pane.classList.add('d-none');
+            });
 
-        .permission-item .form-check-label {
-            cursor: pointer;
-            padding: 0.5rem;
-            border-radius: 0.375rem;
-            transition: all 0.2s ease-in-out;
-        }
+            // Show active pane
+            const targetPane = modal.querySelector('#' + prefix + 'ModulePane' + moduleKey);
+            if (targetPane) {
+                targetPane.classList.remove('d-none');
+            }
 
-        .permission-item .form-check-label:hover {
-            background-color: #f8f9fa;
-        }
-
-        .permission-item .permission-icon {
-            width: 24px;
-            text-align: center;
-            color: #6c757d;
-        }
-
-        .permission-item .form-check-input:checked+.form-check-label .permission-icon {
-            color: #0d6efd;
-        }
-
-        /* Module header styling */
-        .module-header {
-            background-color: #f8f9fa;
-            border-radius: 0.5rem;
-            transition: all 0.2s ease-in-out;
-        }
-
-        .module-header:hover {
-            background-color: #e9ecef;
-        }
-
-        /* Form floating label styling */
-        .form-floating>.form-control,
-        .form-floating>.form-select {
-            height: calc(3.5rem + 2px);
-            line-height: 1.25;
-        }
-
-        .form-floating>label {
-            padding: 1rem 0.75rem;
-        }
-
-        /* Card styling */
-        .card {
-            transition: all 0.2s ease-in-out;
-        }
-
-        .card:hover {
-            transform: translateY(-2px);
-        }
-
-        /* Modal styling */
-        .modal-content {
-            border-radius: 1rem !important;
-            border: none !important;
-            padding: 0 !important;
-            overflow: hidden !important;
-        }
-
-        form.modal-content {
-            margin: 0 !important;
-            padding: 0 !important;
-        }
-
-        .modal-header {
-            margin: 0 !important;
-            border-top-left-radius: 0 !important;
-            border-top-right-radius: 0 !important;
-            border-bottom: 1px solid rgba(0, 0, 0, 0.1) !important;
-        }
-
-        .modal-footer {
-            margin: 0 !important;
-            border-bottom-left-radius: 0 !important;
-            border-bottom-right-radius: 0 !important;
-        }
-
-        /* Permission badge styling */
-        .permission-badge {
-            display: inline-flex;
-            align-items: center;
-            padding: 0.35em 0.65em;
-            font-size: 0.875em;
-            font-weight: 500;
-            line-height: 1;
-            color: #0d6efd;
-            background-color: rgba(13, 110, 253, 0.1);
-            border-radius: 0.375rem;
-            margin: 0.25rem;
-        }
-
-        .permission-badge i {
-            margin-right: 0.5em;
-        }
-
-        /* Form switch styling */
-        .form-switch .form-check-input {
-            width: 2.5em;
-            height: 1.25em;
-            margin-top: 0.2em;
-        }
-
-        .form-switch .form-check-input:checked {
-            background-color: #0d6efd;
-            border-color: #0d6efd;
-        }
-
-        /* Loading spinner animation */
-        @keyframes spin {
-            to {
-                transform: rotate(360deg);
+            // Always ensure empty state is hidden when a category tab is selected
+            const emptyState = modal.querySelector('#' + (prefix === 'add' ? 'addNoPermissionsFound' : 'noPermissionsFound'));
+            if (emptyState) {
+                emptyState.classList.add('d-none');
             }
         }
 
-        .spinner-border {
-            animation: spin 1s linear infinite;
+        function toggleCategoryPermissions(prefix, moduleKey) {
+            const modal = document.querySelector(prefix === 'add' ? '#addRoleModal' : '#editRoleModal');
+            if (!modal) return;
+
+            const checkboxes = modal.querySelectorAll('.permission-checkbox[data-module="' + moduleKey + '"]');
+            if (!checkboxes.length) return;
+
+            const allChecked = Array.from(checkboxes).every(cb => cb.checked);
+            const newChecked = !allChecked;
+
+            checkboxes.forEach(cb => {
+                cb.checked = newChecked;
+                cb.dispatchEvent(new Event('change', { bubbles: true }));
+            });
         }
 
-        /* Custom Scrollbar */
-        .custom-scrollbar::-webkit-scrollbar {
-            width: 6px;
+        function updateCategoryCounters(modal, moduleKey) {
+            if (!modal || !moduleKey) return;
+            const totalCheckboxes = modal.querySelectorAll('.permission-checkbox[data-module="' + moduleKey + '"]');
+            const checkedCheckboxes = modal.querySelectorAll('.permission-checkbox[data-module="' + moduleKey + '"]:checked');
+            const pill = modal.querySelector('.category-count-pill[data-module="' + moduleKey + '"]');
+            const toggleBtn = modal.querySelector('.toggle-module-btn[data-module="' + moduleKey + '"]');
+
+            if (pill) {
+                pill.textContent = checkedCheckboxes.length + '/' + totalCheckboxes.length;
+                if (checkedCheckboxes.length === totalCheckboxes.length && totalCheckboxes.length > 0) {
+                    pill.className = 'badge bg-success-subtle text-success border border-success-subtle rounded-pill category-count-pill fw-bold';
+                    pill.style.cssText = 'font-size: 0.68rem;';
+                } else if (checkedCheckboxes.length > 0) {
+                    pill.className = 'badge rounded-pill category-count-pill fw-semibold';
+                    pill.style.cssText = 'font-size: 0.68rem; background: rgba(197, 168, 128, 0.18) !important; color: #8c6d42 !important; border: 1px solid rgba(197, 168, 128, 0.35) !important;';
+                } else {
+                    pill.className = 'badge bg-white text-secondary border rounded-pill category-count-pill';
+                    pill.style.cssText = 'font-size: 0.68rem;';
+                }
+            }
+
+            if (toggleBtn) {
+                if (checkedCheckboxes.length === totalCheckboxes.length && totalCheckboxes.length > 0) {
+                    toggleBtn.innerHTML = '<i class="fas fa-times me-1"></i>Clear All';
+                    toggleBtn.className = 'btn btn-xs btn-outline-secondary rounded-pill px-3 py-1.5 toggle-module-btn fw-semibold';
+                    toggleBtn.style.cssText = '';
+                } else {
+                    toggleBtn.innerHTML = '<i class="fas fa-check-double me-1"></i>Select All';
+                    toggleBtn.className = 'btn btn-xs rounded-pill px-3 py-1.5 toggle-module-btn fw-semibold';
+                    toggleBtn.style.cssText = 'border: 1px solid var(--theme-accent, #c5a880); color: #8c6d42; background: #ffffff;';
+                }
+            }
         }
 
-        .custom-scrollbar::-webkit-scrollbar-track {
-            background: #f1f1f1;
-            border-radius: 3px;
-        }
+        function refreshAllCategoryCounters(modal) {
+            if (!modal) return;
+            modal.querySelectorAll('.category-nav-item').forEach(item => {
+                const mod = item.dataset.tabModule;
+                if (mod) {
+                    updateCategoryCounters(modal, mod);
+                }
+            });
 
-        .custom-scrollbar::-webkit-scrollbar-thumb {
-            background: #c1c1c1;
-            border-radius: 3px;
+            // Sync permission card visual highlight
+            modal.querySelectorAll('.permission-checkbox').forEach(cb => {
+                const card = cb.closest('.permission-card');
+                if (card) {
+                    card.classList.toggle('is-checked', cb.checked);
+                }
+            });
         }
+        window.refreshAllCategoryCounters = refreshAllCategoryCounters;
 
-        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-            background: #a8a8a8;
-        }
+        document.addEventListener('DOMContentLoaded', function() {
+            document.addEventListener('change', function(e) {
+                if (e.target && e.target.classList.contains('permission-checkbox')) {
+                    const modal = e.target.closest('.modal');
+                    if (modal) {
+                        const card = e.target.closest('.permission-card');
+                        if (card) {
+                            card.classList.toggle('is-checked', e.target.checked);
+                        }
+                        updateCategoryCounters(modal, e.target.dataset.module);
+                    }
+                }
+            });
 
-        /* Utility Classes */
-        .hover-bg-light:hover {
-            background-color: #f8f9fa !important;
-        }
+            ['addRoleModal', 'editRoleModal'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) {
+                    el.addEventListener('shown.bs.modal', function() {
+                        // Reset search and empty states on modal open
+                        const searchIn = el.querySelector('#permissionSearch, #addPermissionSearch');
+                        if (searchIn) searchIn.value = '';
+                        const clearBtn = el.querySelector('#clearSearch, #addClearSearch');
+                        if (clearBtn) clearBtn.style.display = 'none';
+                        const emptyMsg = el.querySelector('#noPermissionsFound, #addNoPermissionsFound');
+                        if (emptyMsg) emptyMsg.classList.add('d-none');
 
-        .transition-all {
-            transition: all 0.2s ease-in-out;
-        }
+                        // Show all cards that might have been filtered out
+                        el.querySelectorAll('.col-md-6[data-group]').forEach(col => {
+                            col.style.display = '';
+                        });
+                        el.querySelectorAll('.category-nav-item').forEach(nav => {
+                            nav.style.display = '';
+                        });
 
-        .cursor-pointer {
-            cursor: pointer;
-        }
-
-        /* Accordion Styling */
-        .accordion-button:not(.collapsed) {
-            background-color: #fff;
-            color: #0d6efd;
-            box-shadow: inset 0 -1px 0 rgba(0, 0, 0, .125);
-        }
-
-        .accordion-button:focus {
-            box-shadow: none;
-            border-color: rgba(0, 0, 0, .125);
-        }
-
-        .accordion-button::after {
-            background-size: 1rem;
-            opacity: 0.5;
-        }
-
-        .accordion-item {
-            border: 1px solid rgba(0, 0, 0, .05);
-        }
-    </style>
+                        refreshAllCategoryCounters(el);
+                    });
+                }
+            });
+        });
+    </script>
 @endpush

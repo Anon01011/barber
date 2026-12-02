@@ -282,6 +282,14 @@ class RegisterController extends Controller
             \App\Services\SalonRoleSeederService::seedDefaultRoles($salon->id, $plan);
             \Illuminate\Support\Facades\Log::info('Default roles seeded');
 
+            // Initialize AI domain profile based on business_type (barber / salon / both)
+            try {
+                app(\App\Services\AI\AiDomainContextService::class)->initializeTenantAiProfile($salon);
+                \Illuminate\Support\Facades\Log::info('AI domain profile initialized for salon: ' . $salon->name);
+            } catch (\Exception $aiEx) {
+                \Illuminate\Support\Facades\Log::warning('AI domain profile init failed (non-fatal): ' . $aiEx->getMessage());
+            }
+
             // Assign salon-specific salon_admin role to the owner
             \Illuminate\Support\Facades\Log::info('Assigning salon_admin role...');
             $salonAdminRole = \App\Models\Role::withoutGlobalScopes()

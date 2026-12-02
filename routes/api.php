@@ -24,21 +24,17 @@ Route::prefix('v1/{salon_slug}')->middleware(['check.salon.slug'])->group(functi
     Route::get('/services', [App\Http\Controllers\Api\ServiceController::class, 'index']);
 });
 
-// Admin API routes
-Route::group(['prefix' => 'admin/api', 'middleware' => ['auth', 'api', 'role:super_admin|salon_admin|manager|employee|staff']], function () {
+// Admin API routes (enforce staff/custom role access and granular booking permissions)
+Route::group(['prefix' => 'admin/api', 'middleware' => ['auth', 'api', 'staff.access']], function () {
     // Booking routes
-    Route::get('/bookings', [BookingController::class, 'getBookings']);
-    Route::get('/bookings/{id}', [BookingController::class, 'show']);
-    Route::post('/bookings', [BookingController::class, 'store']);
-    Route::put('/bookings/{id}', [BookingController::class, 'update']);
-    Route::delete('/bookings/{id}', [BookingController::class, 'destroy']);
+    Route::get('/bookings', [BookingController::class, 'getBookings'])->middleware('permission:bookings.view');
+    Route::get('/bookings/{id}', [BookingController::class, 'show'])->middleware('permission:bookings.view');
+    Route::post('/bookings', [BookingController::class, 'store'])->middleware('permission:bookings.create');
+    Route::put('/bookings/{id}', [BookingController::class, 'update'])->middleware('permission:bookings.edit');
+    Route::delete('/bookings/{id}', [BookingController::class, 'destroy'])->middleware('permission:bookings.delete');
 
-    // Staff routes
-    Route::get('/staff', [BookingController::class, 'getStaff']);
-    
-    // Customer routes
-    Route::get('/customers', [BookingController::class, 'getCustomers']);
-    
-    // Service routes
-    Route::get('/services', [BookingController::class, 'getServices']);
+    // Staff, Customer, Service lookups for authorized booking operators
+    Route::get('/staff', [BookingController::class, 'getStaff'])->middleware('permission:bookings.view|bookings.create|bookings.edit');
+    Route::get('/customers', [BookingController::class, 'getCustomers'])->middleware('permission:bookings.view|bookings.create|bookings.edit');
+    Route::get('/services', [BookingController::class, 'getServices'])->middleware('permission:bookings.view|bookings.create|bookings.edit');
 }); 

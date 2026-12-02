@@ -11,6 +11,7 @@ use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use App\Services\SettingsService;
 
 class AppointmentController extends Controller
@@ -552,7 +553,12 @@ class AppointmentController extends Controller
                     }
                 },
             ],
-            'staff_id' => 'nullable|exists:users,id',
+            'staff_id' => [
+                'nullable',
+                $salonId
+                    ? Rule::exists('users', 'id')->where(fn ($q) => $q->where('salon_id', $salonId))
+                    : 'exists:users,id',
+            ],
             'date'     => 'required|date|after_or_equal:today',
             'time'     => 'required|date_format:H:i',
             'notes'    => 'nullable|string|max:1000',

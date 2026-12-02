@@ -240,7 +240,7 @@ class ModuleEntitlementService
         }
 
         $modulePermissions = [
-            'branches'     => 'branches.view',
+            'branches'     => 'salon.manage_branches',
             'inventory'    => 'inventory.view',
             'pos'          => 'pos.view',
             'appointments' => 'bookings.view',
@@ -251,9 +251,13 @@ class ModuleEntitlementService
             'packages'     => 'packages.view',
             'memberships'  => 'memberships.view',
             'commissions'  => 'commissions.view',
-            'roles'        => 'roles.view',
+            'roles'        => 'system.manage_roles',
             'feedback'     => 'marketing.manage_reviews',
+            'marketing'    => 'marketing.view',
+            'finance'      => 'finance.view',
             'data_backup'  => 'salon.manage_settings',
+            'loyalty'      => 'customers.manage_loyalty',
+            'ai'           => 'ai.view',
         ];
 
         if (isset($modulePermissions[$module])) {

@@ -73,8 +73,12 @@ class LoginController extends Controller
             $user = Auth::user();
             $user->load('salon'); // Eager load salon relationship
 
-            // Check if user has any admin role
-            if ($user->hasAnyRole(['super_admin', 'salon_admin', 'admin', 'manager', 'employee'])) {
+            // Check if user has any staff, admin, or custom role (pure customers must use customer login)
+            $hasStaffOrAdminRole = $user->roles()
+                ->where('name', '!=', 'customer')
+                ->get()
+                ->contains(fn ($role) => method_exists($role, 'isActive') ? $role->isActive() : (bool) ($role->status ?? true));
+            if ($hasStaffOrAdminRole) {
                 // Refresh permissions
                 $user->forgetCachedPermissions();
                 $user->load('roles.permissions');
@@ -158,8 +162,13 @@ class LoginController extends Controller
                     }
                 }
 
-                // Redirect employees to POS barber screen
-                if ($user->hasRole('employee') && !$user->hasAnyRole(['salon_admin', 'manager', 'receptionist'])) {
+                // Redirect pure employees to POS barber screen or employee dashboard
+                $hasAdminOrCustomRole = $user->roles()
+                    ->whereNotIn('name', ['employee', 'customer'])
+                    ->get()
+                    ->contains(fn ($role) => method_exists($role, 'isActive') ? $role->isActive() : (bool) ($role->status ?? true));
+
+                if ($user->hasRole('employee') && !$hasAdminOrCustomRole) {
                     $canUsePos = $user->salon && $user->salon->canUseFeature('POS System') && \App\Helpers\ModuleHelper::posEnabled() && $user->can('pos.view');
                     if ($canUsePos) {
                         return redirect()->route('admin.pos.index', ['salon_slug' => $user->salon->slug, 'view' => 'barber']);
@@ -167,8 +176,8 @@ class LoginController extends Controller
                     return redirect()->route('employee.dashboard', ['salon_slug' => $user->salon->slug]);
                 }
 
-                // If user's salon operates as barber or has barber plan, route directly to terminal POS interface
-                if ($user->salon && $user->salon->isBarber()) {
+                // If user's salon operates as barber or has barber plan, route directly to terminal POS interface only if authorized
+                if ($user->salon && $user->salon->isBarber() && $user->can('pos.view') && \App\Helpers\ModuleHelper::posEnabled()) {
                     return redirect()->route('admin.pos.index', ['salon_slug' => $user->salon->slug]);
                 }
 
@@ -313,8 +322,13 @@ class LoginController extends Controller
                 }
             }
 
-            // Redirect employees to POS barber screen
-            if ($user->hasRole('employee') && !$user->hasAnyRole(['salon_admin', 'manager', 'receptionist'])) {
+            // Redirect pure employees to POS barber screen or employee dashboard
+            $hasAdminOrCustomRole = $user->roles()
+                ->whereNotIn('name', ['employee', 'customer'])
+                ->get()
+                ->contains(fn ($role) => method_exists($role, 'isActive') ? $role->isActive() : (bool) ($role->status ?? true));
+
+            if ($user->hasRole('employee') && !$hasAdminOrCustomRole) {
                 $canUsePos = $user->salon && $user->salon->canUseFeature('POS System') && \App\Helpers\ModuleHelper::posEnabled() && $user->can('pos.view');
                 if ($canUsePos) {
                     return redirect()->route('admin.pos.index', ['salon_slug' => $user->salon->slug, 'view' => 'barber']);
@@ -322,8 +336,8 @@ class LoginController extends Controller
                 return redirect()->route('employee.dashboard', ['salon_slug' => $user->salon->slug]);
             }
 
-            // If user's salon operates as barber or has barber plan, route directly to terminal POS interface
-            if ($user->salon && $user->salon->isBarber()) {
+            // If user's salon operates as barber or has barber plan, route directly to terminal POS interface only if authorized
+            if ($user->salon && $user->salon->isBarber() && $user->can('pos.view') && \App\Helpers\ModuleHelper::posEnabled()) {
                 return redirect()->route('admin.pos.index', ['salon_slug' => $user->salon->slug]);
             }
 

@@ -9,9 +9,17 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Schema;
 
 class SalonBackupService
 {
+    /**
+     * Cached table column listings for import allowlisting.
+     *
+     * @var array<string, array<int, string>>
+     */
+    protected array $tableColumnsCache = [];
+
     /**
      * All available backup module keys.
      */
@@ -243,8 +251,8 @@ class SalonBackupService
                     $item = (array)$item;
                     if (isset($item['key'])) {
                         DB::table('settings')->updateOrInsert(
-                            ['salon_id' => $salonId, 'key' => $item['key']],
-                            ['value' => $item['value'] ?? '', 'updated_at' => now()]
+                            ['salon_id' => $salonId, 'key' => (string)$item['key']],
+                            ['value' => is_scalar($item['value'] ?? '') ? (string)($item['value'] ?? '') : '', 'updated_at' => now()]
                         );
                         $count++;
                     }
@@ -255,10 +263,10 @@ class SalonBackupService
             if (!empty($data['data']['email_templates'])) {
                 $count = 0;
                 foreach ($data['data']['email_templates'] as $item) {
-                    $item = (array)$item;
-                    unset($item['id']);
-                    $item['salon_id'] = $salonId;
-                    $item['updated_at'] = now();
+                    $item = $this->filterImportRow('email_templates', (array)$item, [
+                        'salon_id' => $salonId,
+                        'updated_at' => now(),
+                    ]);
 
                     $type = $item['type'] ?? 'custom';
                     DB::table('email_templates')->updateOrInsert(
@@ -275,11 +283,12 @@ class SalonBackupService
             if (!empty($data['data']['service_categories'])) {
                 $count = 0;
                 foreach ($data['data']['service_categories'] as $item) {
-                    $item = (array)$item;
-                    $oldId = $item['id'] ?? null;
-                    unset($item['id']);
-                    $item['salon_id'] = $salonId;
-                    $item['updated_at'] = now();
+                    $raw = (array)$item;
+                    $oldId = $raw['id'] ?? null;
+                    $item = $this->filterImportRow('service_categories', $raw, [
+                        'salon_id' => $salonId,
+                        'updated_at' => now(),
+                    ]);
 
                     $existing = DB::table('service_categories')
                         ->where('salon_id', $salonId)
@@ -301,14 +310,16 @@ class SalonBackupService
             if (!empty($data['data']['services'])) {
                 $count = 0;
                 foreach ($data['data']['services'] as $item) {
-                    $item = (array)$item;
-                    $oldId = $item['id'] ?? null;
-                    unset($item['id']);
-                    $item['salon_id'] = $salonId;
-                    if (!empty($item['category_id']) && isset($catMap[$item['category_id']])) {
-                        $item['category_id'] = $catMap[$item['category_id']];
-                    }
-                    $item['updated_at'] = now();
+                    $raw = (array)$item;
+                    $oldId = $raw['id'] ?? null;
+                    $mappedCatId = (!empty($raw['category_id']) && isset($catMap[$raw['category_id']]))
+                        ? $catMap[$raw['category_id']]
+                        : null;
+                    $item = $this->filterImportRow('services', $raw, [
+                        'salon_id' => $salonId,
+                        'category_id' => $mappedCatId,
+                        'updated_at' => now(),
+                    ]);
 
                     $existing = DB::table('services')
                         ->where('salon_id', $salonId)
@@ -332,11 +343,12 @@ class SalonBackupService
             if (!empty($data['data']['packages'])) {
                 $count = 0;
                 foreach ($data['data']['packages'] as $item) {
-                    $item = (array)$item;
-                    $oldId = $item['id'] ?? null;
-                    unset($item['id']);
-                    $item['salon_id'] = $salonId;
-                    $item['updated_at'] = now();
+                    $raw = (array)$item;
+                    $oldId = $raw['id'] ?? null;
+                    $item = $this->filterImportRow('packages', $raw, [
+                        'salon_id' => $salonId,
+                        'updated_at' => now(),
+                    ]);
 
                     $existing = DB::table('packages')
                         ->where('salon_id', $salonId)
@@ -358,17 +370,16 @@ class SalonBackupService
             if (!empty($data['data']['package_services'])) {
                 $count = 0;
                 foreach ($data['data']['package_services'] as $ps) {
-                    $ps = (array)$ps;
-                    unset($ps['id']);
-                    $oldPkgId = $ps['package_id'] ?? null;
-                    $oldSvcId = $ps['service_id'] ?? null;
+                    $rawPs = (array)$ps;
+                    $oldPkgId = $rawPs['package_id'] ?? null;
+                    $oldSvcId = $rawPs['service_id'] ?? null;
 
-                    if ($oldPkgId && isset($packageMap[$oldPkgId])) {
-                        $ps['package_id'] = $packageMap[$oldPkgId];
-                        if ($oldSvcId && isset($serviceMap[$oldSvcId])) {
-                            $ps['service_id'] = $serviceMap[$oldSvcId];
-                        }
-                        $ps['updated_at'] = now();
+                    if ($oldPkgId && isset($packageMap[$oldPkgId]) && $oldSvcId && isset($serviceMap[$oldSvcId])) {
+                        $ps = $this->filterImportRow('package_services', $rawPs, [
+                            'package_id' => $packageMap[$oldPkgId],
+                            'service_id' => $serviceMap[$oldSvcId],
+                            'updated_at' => now(),
+                        ]);
 
                         $exists = DB::table('package_services')
                             ->where('package_id', $ps['package_id'])
@@ -389,11 +400,12 @@ class SalonBackupService
             if (!empty($data['data']['memberships'])) {
                 $count = 0;
                 foreach ($data['data']['memberships'] as $item) {
-                    $item = (array)$item;
-                    $oldId = $item['id'] ?? null;
-                    unset($item['id']);
-                    $item['salon_id'] = $salonId;
-                    $item['updated_at'] = now();
+                    $raw = (array)$item;
+                    $oldId = $raw['id'] ?? null;
+                    $item = $this->filterImportRow('memberships', $raw, [
+                        'salon_id' => $salonId,
+                        'updated_at' => now(),
+                    ]);
 
                     $existing = DB::table('memberships')
                         ->where('salon_id', $salonId)
@@ -417,11 +429,12 @@ class SalonBackupService
             if (!empty($data['data']['customers'])) {
                 $count = 0;
                 foreach ($data['data']['customers'] as $item) {
-                    $item = (array)$item;
-                    $oldId = $item['id'] ?? null;
-                    unset($item['id']);
-                    $item['salon_id'] = $salonId;
-                    $item['updated_at'] = now();
+                    $raw = (array)$item;
+                    $oldId = $raw['id'] ?? null;
+                    $item = $this->filterImportRow('customers', $raw, [
+                        'salon_id' => $salonId,
+                        'updated_at' => now(),
+                    ]);
 
                     $existing = null;
                     if (!empty($item['phone'])) {
@@ -447,11 +460,12 @@ class SalonBackupService
             if (!empty($data['data']['suppliers'])) {
                 $count = 0;
                 foreach ($data['data']['suppliers'] as $item) {
-                    $item = (array)$item;
-                    $oldId = $item['id'] ?? null;
-                    unset($item['id']);
-                    $item['salon_id'] = $salonId;
-                    $item['updated_at'] = now();
+                    $raw = (array)$item;
+                    $oldId = $raw['id'] ?? null;
+                    $item = $this->filterImportRow('suppliers', $raw, [
+                        'salon_id' => $salonId,
+                        'updated_at' => now(),
+                    ]);
 
                     $existing = DB::table('suppliers')
                         ->where('salon_id', $salonId)
@@ -473,11 +487,12 @@ class SalonBackupService
             if (!empty($data['data']['inventory_categories'])) {
                 $count = 0;
                 foreach ($data['data']['inventory_categories'] as $item) {
-                    $item = (array)$item;
-                    $oldId = $item['id'] ?? null;
-                    unset($item['id']);
-                    $item['salon_id'] = $salonId;
-                    $item['updated_at'] = now();
+                    $raw = (array)$item;
+                    $oldId = $raw['id'] ?? null;
+                    $item = $this->filterImportRow('inventory_categories', $raw, [
+                        'salon_id' => $salonId,
+                        'updated_at' => now(),
+                    ]);
 
                     $existing = DB::table('inventory_categories')
                         ->where('salon_id', $salonId)
@@ -498,16 +513,19 @@ class SalonBackupService
             if (!empty($data['data']['inventory_items'])) {
                 $count = 0;
                 foreach ($data['data']['inventory_items'] as $item) {
-                    $item = (array)$item;
-                    unset($item['id']);
-                    $item['salon_id'] = $salonId;
-                    if (!empty($item['category_id']) && isset($invCatMap[$item['category_id']])) {
-                        $item['category_id'] = $invCatMap[$item['category_id']];
-                    }
-                    if (!empty($item['supplier_id']) && isset($supplierMap[$item['supplier_id']])) {
-                        $item['supplier_id'] = $supplierMap[$item['supplier_id']];
-                    }
-                    $item['updated_at'] = now();
+                    $raw = (array)$item;
+                    $mappedCatId = (!empty($raw['category_id']) && isset($invCatMap[$raw['category_id']]))
+                        ? $invCatMap[$raw['category_id']]
+                        : null;
+                    $mappedSupplierId = (!empty($raw['supplier_id']) && isset($supplierMap[$raw['supplier_id']]))
+                        ? $supplierMap[$raw['supplier_id']]
+                        : null;
+                    $item = $this->filterImportRow('inventory_items', $raw, [
+                        'salon_id' => $salonId,
+                        'category_id' => $mappedCatId,
+                        'supplier_id' => $mappedSupplierId,
+                        'updated_at' => now(),
+                    ]);
 
                     $existing = DB::table('inventory_items')
                         ->where('salon_id', $salonId)
@@ -528,10 +546,10 @@ class SalonBackupService
             if (!empty($data['data']['products'])) {
                 $count = 0;
                 foreach ($data['data']['products'] as $item) {
-                    $item = (array)$item;
-                    unset($item['id']);
-                    $item['salon_id'] = $salonId;
-                    $item['updated_at'] = now();
+                    $item = $this->filterImportRow('products', (array)$item, [
+                        'salon_id' => $salonId,
+                        'updated_at' => now(),
+                    ]);
 
                     $existing = DB::table('products')->where('salon_id', $salonId)->where('name', $item['name'] ?? '')->first();
                     if ($existing) {
@@ -628,5 +646,39 @@ class SalonBackupService
 
         usort($list, fn($a, $b) => strcmp($b['created_at'], $a['created_at']));
         return $list;
+    }
+
+    /**
+     * Filter an untrusted backup row against real table columns, dropping unknown keys and system columns.
+     *
+     * @param string $table
+     * @param array<string, mixed> $row
+     * @param array<string, mixed> $overrides
+     * @param array<int, string> $excluded
+     * @return array<string, mixed>
+     */
+    protected function filterImportRow(string $table, array $row, array $overrides = [], array $excluded = ['id', 'deleted_at']): array
+    {
+        if (!isset($this->tableColumnsCache[$table])) {
+            $this->tableColumnsCache[$table] = Schema::getColumnListing($table);
+        }
+
+        $allowed = array_diff($this->tableColumnsCache[$table], $excluded);
+        $filtered = [];
+
+        foreach ($allowed as $column) {
+            if (!array_key_exists($column, $row)) {
+                continue;
+            }
+
+            $value = $row[$column];
+            if ($value === null || is_scalar($value)) {
+                $filtered[$column] = $value;
+            } elseif (is_array($value)) {
+                $filtered[$column] = json_encode($value);
+            }
+        }
+
+        return array_merge($filtered, $overrides);
     }
 }

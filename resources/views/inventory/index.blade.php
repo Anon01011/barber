@@ -23,13 +23,17 @@
                 </button>
             @endcan
 
-            <button class="btn btn-outline-dark btn-sm rounded-pill px-3" data-bs-toggle="modal" data-bs-target="#addCategoryModal">
-                <i class="fas fa-tags me-1"></i> New Category
-            </button>
+            @can('inventory.categories.create')
+                <button class="btn btn-outline-dark btn-sm rounded-pill px-3" data-bs-toggle="modal" data-bs-target="#addCategoryModal">
+                    <i class="fas fa-tags me-1"></i> New Category
+                </button>
+            @endcan
 
-            <button class="btn btn-dark btn-sm rounded-pill px-3.5 py-1.5 fw-semibold shadow-sm" data-bs-toggle="modal" data-bs-target="#addInventoryModal">
-                <i class="fas fa-plus me-1 text-warning"></i> Add New Product
-            </button>
+            @can('inventory.create')
+                <button class="btn btn-dark btn-sm rounded-pill px-3.5 py-1.5 fw-semibold shadow-sm" data-bs-toggle="modal" data-bs-target="#addInventoryModal">
+                    <i class="fas fa-plus me-1 text-warning"></i> Add New Product
+                </button>
+            @endcan
         </div>
     </div>
 

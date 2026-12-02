@@ -54,9 +54,11 @@
             </div>
         </div>
         <div class="d-flex gap-2">
-            <a href="{{ route('admin.memberships.edit', $membership) }}" class="btn btn-primary px-3 shadow-sm">
-                <i class="fas fa-edit me-1"></i> Edit Membership
-            </a>
+            @can('memberships.edit')
+                <a href="{{ route('admin.memberships.edit', $membership) }}" class="btn btn-primary px-3 shadow-sm">
+                    <i class="fas fa-edit me-1"></i> Edit Membership
+                </a>
+            @endcan
             <a href="{{ route('admin.memberships.index') }}" class="btn btn-light border px-3">
                 <i class="fas fa-arrow-left me-1"></i> Back to List
             </a>
@@ -324,12 +326,16 @@
                 <div class="card-body p-4">
                     <h2 class="h6 mb-3 fw-bold text-dark">Quick Actions</h2>
                     <div class="d-grid gap-2">
-                        <a href="{{ route('admin.memberships.edit', $membership) }}" class="btn btn-primary shadow-sm">
-                            <i class="fas fa-edit me-1"></i> Edit Membership
-                        </a>
-                        <a href="{{ route('admin.memberships.create') }}" class="btn btn-outline-success">
-                            <i class="fas fa-plus me-1"></i> Create New Membership
-                        </a>
+                        @can('memberships.edit')
+                            <a href="{{ route('admin.memberships.edit', $membership) }}" class="btn btn-primary shadow-sm">
+                                <i class="fas fa-edit me-1"></i> Edit Membership
+                            </a>
+                        @endcan
+                        @can('memberships.create')
+                            <a href="{{ route('admin.memberships.create') }}" class="btn btn-outline-success">
+                                <i class="fas fa-plus me-1"></i> Create New Membership
+                            </a>
+                        @endcan
                         <a href="{{ route('admin.memberships.index') }}" class="btn btn-light border text-muted">
                             <i class="fas fa-list me-1"></i> View All Memberships
                         </a>

@@ -26,9 +26,11 @@
 
                         <div class="d-flex justify-content-between align-items-center mb-3">
                             <h4 class="card-title mb-0">Membership List</h4>
-                            <a href="{{ route('admin.memberships.create') }}" class="btn btn-primary">
-                                <i class="fas fa-plus me-1"></i> Add New Membership
-                            </a>
+                            @can('memberships.create')
+                                <a href="{{ route('admin.memberships.create') }}" class="btn btn-primary">
+                                    <i class="fas fa-plus me-1"></i> Add New Membership
+                                </a>
+                            @endcan
                         </div>
 
                         <div class="table-responsive">
@@ -70,19 +72,23 @@
                                                     class="btn btn-sm btn-info">
                                                     <i class="fas fa-eye"></i>
                                                 </a>
-                                                <a href="{{ route('admin.memberships.edit', $membership) }}"
-                                                    class="btn btn-sm btn-warning">
-                                                    <i class="fas fa-edit"></i>
-                                                </a>
-                                                <form action="{{ route('admin.memberships.destroy', $membership) }}"
-                                                    method="POST" class="d-inline">
-                                                    @csrf
-                                                    @method('DELETE')
-                                                    <button type="submit" class="btn btn-sm btn-danger"
-                                                        onclick="return confirm('Are you sure?')">
-                                                        <i class="fas fa-trash"></i>
-                                                    </button>
-                                                </form>
+                                                @can('memberships.edit')
+                                                    <a href="{{ route('admin.memberships.edit', $membership) }}"
+                                                        class="btn btn-sm btn-warning">
+                                                        <i class="fas fa-edit"></i>
+                                                    </a>
+                                                @endcan
+                                                @can('memberships.delete')
+                                                    <form action="{{ route('admin.memberships.destroy', $membership) }}"
+                                                        method="POST" class="d-inline">
+                                                        @csrf
+                                                        @method('DELETE')
+                                                        <button type="submit" class="btn btn-sm btn-danger"
+                                                            onclick="return confirm('Are you sure?')">
+                                                            <i class="fas fa-trash"></i>
+                                                        </button>
+                                                    </form>
+                                                @endcan
                                             </td>
                                         </tr>
                                     @empty

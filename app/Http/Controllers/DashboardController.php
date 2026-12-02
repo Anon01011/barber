@@ -37,7 +37,12 @@ class DashboardController extends Controller
             }
         }
 
-        if ($user->hasRole('employee') && !$user->hasAnyRole(['salon_admin', 'admin', 'manager', 'receptionist'])) {
+        $hasAdminOrCustomRole = $user->roles()
+            ->whereNotIn('name', ['employee', 'customer'])
+            ->get()
+            ->contains(fn ($role) => method_exists($role, 'isActive') ? $role->isActive() : (bool) ($role->status ?? true));
+
+        if ($user->hasRole('employee') && !$hasAdminOrCustomRole) {
             if (!$request->has('view') && !$request->has('mode')) {
                 $canUsePos = $user->salon && $user->salon->canUseFeature('POS System') && \App\Helpers\ModuleHelper::posEnabled() && $user->can('pos.view');
                 if ($canUsePos) {
@@ -52,13 +57,17 @@ class DashboardController extends Controller
         }
 
         if ($user->hasRole('pos_staff') && !$user->hasAnyRole(['salon_admin', 'admin', 'manager', 'super_admin'])) {
-            $slug = optional($user->salon)->slug ?? request()->route('salon_slug') ?? 'demo-salon';
-            return redirect()->route('admin.pos.index', ['salon_slug' => $slug]);
+            if ($user->can('pos.view') && \App\Helpers\ModuleHelper::posEnabled() && optional($user->salon)->canUseFeature('POS System')) {
+                $slug = optional($user->salon)->slug ?? request()->route('salon_slug') ?? 'demo-salon';
+                return redirect()->route('admin.pos.index', ['salon_slug' => $slug]);
+            }
         }
 
         if ($user->hasRole('inventory_staff') && !$user->hasAnyRole(['salon_admin', 'admin', 'manager', 'super_admin'])) {
-            $slug = optional($user->salon)->slug ?? request()->route('salon_slug') ?? 'demo-salon';
-            return redirect()->route('admin.inventory.index', ['salon_slug' => $slug]);
+            if ($user->can('inventory.view') && \App\Helpers\ModuleHelper::inventoryEnabled() && optional($user->salon)->canUseFeature('Inventory Management')) {
+                $slug = optional($user->salon)->slug ?? request()->route('salon_slug') ?? 'demo-salon';
+                return redirect()->route('admin.inventory.index', ['salon_slug' => $slug]);
+            }
         }
 
         // Default to Admin/Manager Dashboard

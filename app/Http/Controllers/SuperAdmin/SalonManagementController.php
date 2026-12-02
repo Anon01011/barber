@@ -239,6 +239,14 @@ class SalonManagementController extends Controller
 
             \DB::commit();
 
+            // Initialize AI domain profile for new salon (non-fatal)
+            try {
+                app(\App\Services\AI\AiDomainContextService::class)->initializeTenantAiProfile($salon);
+                \Log::info('AI domain profile initialized for salon: ' . $salon->name);
+            } catch (\Exception $aiEx) {
+                \Log::warning('AI domain profile init failed (non-fatal): ' . $aiEx->getMessage());
+            }
+
             // Log super admin action
             SuperAdminAuditLog::logAction(
                 'salon.create',
@@ -505,6 +513,14 @@ class SalonManagementController extends Controller
             }
 
             \DB::commit();
+
+            // Initialize AI domain profile for new salon (non-fatal)
+            try {
+                app(\App\Services\AI\AiDomainContextService::class)->initializeTenantAiProfile($salon);
+                \Log::info('AI domain profile initialized for salon: ' . $salon->name);
+            } catch (\Exception $aiEx) {
+                \Log::warning('AI domain profile init failed (non-fatal): ' . $aiEx->getMessage());
+            }
 
             // Log super admin action
             SuperAdminAuditLog::logAction(

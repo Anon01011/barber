@@ -6,9 +6,11 @@
             <h1 class="h3 mb-0 text-gray-800">
                 <i class="fas fa-percent text-primary me-2"></i>Commission Profiles
             </h1>
-            <a href="{{ route('admin.commissions.create') }}" class="btn btn-primary shadow-sm">
-                <i class="fas fa-plus fa-sm text-white-50"></i> Add Commission Profile
-            </a>
+            @can('commissions.manage')
+                <a href="{{ route('admin.commissions.create') }}" class="btn btn-primary shadow-sm">
+                    <i class="fas fa-plus fa-sm text-white-50"></i> Add Commission Profile
+                </a>
+            @endcan
         </div>
 
 
@@ -59,18 +61,22 @@
                                     </td>
                                     <td>{{ format_date($profile->created_at) }}</td>
                                     <td>
-                                        <a href="{{ route('admin.commissions.edit', $profile) }}" class="btn btn-sm btn-info">
-                                            <i class="fas fa-edit"></i>
-                                        </a>
-                                        <form action="{{ route('admin.commissions.destroy', $profile) }}" method="POST"
-                                            class="d-inline"
-                                            onsubmit="return confirm('Are you sure you want to delete this commission profile?');">
-                                            @csrf
-                                            @method('DELETE')
-                                            <button type="submit" class="btn btn-sm btn-danger">
-                                                <i class="fas fa-trash"></i>
-                                            </button>
-                                        </form>
+                                        @can('commissions.manage')
+                                            <a href="{{ route('admin.commissions.edit', $profile) }}" class="btn btn-sm btn-info">
+                                                <i class="fas fa-edit"></i>
+                                            </a>
+                                            <form action="{{ route('admin.commissions.destroy', $profile) }}" method="POST"
+                                                class="d-inline"
+                                                onsubmit="return confirm('Are you sure you want to delete this commission profile?');">
+                                                @csrf
+                                                @method('DELETE')
+                                                <button type="submit" class="btn btn-sm btn-danger">
+                                                    <i class="fas fa-trash"></i>
+                                                </button>
+                                            </form>
+                                        @else
+                                            <span class="text-muted small">View Only</span>
+                                        @endcan
                                     </td>
                                 </tr>
 

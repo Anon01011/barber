@@ -19,13 +19,7 @@ class StaffController extends Controller
 {
     public function __construct()
     {
-        $this->middleware(function ($request, $next) {
-            $user = auth()->user();
-            if ($user && $user->hasRole('employee') && !$user->hasAnyRole(['super_admin', 'salon_admin', 'manager'])) {
-                abort(403, 'Employees are not authorized to view or manage staff.');
-            }
-            return $next($request);
-        });
+        // Route-level permission middleware (staff.view/create/edit/delete/manage_schedule) enforces access.
     }
 
     /**
@@ -247,7 +241,7 @@ class StaffController extends Controller
                 'schedule.*.end_time' => ['nullable', 'date_format:H:i'],
                 'allow_login' => ['nullable', 'boolean'],
                 'services' => ['nullable', 'array'],
-                'services.*' => ['exists:services,id'],
+                'services.*' => [Rule::exists('services', 'id')->where(fn ($q) => $q->where('salon_id', $salon->id))],
             ];
 
             if ($request->boolean('allow_login')) {
@@ -410,7 +404,7 @@ class StaffController extends Controller
                 'branch_id' => ['nullable', Rule::exists('branches', 'id')->where('salon_id', $salon->id)],
                 'commission_profile_id' => ['nullable', Rule::exists('commission_profiles', 'id')->where('salon_id', $salon->id)],
                 'services' => ['nullable', 'array'],
-                'services.*' => ['exists:services,id'],
+                'services.*' => [Rule::exists('services', 'id')->where(fn ($q) => $q->where('salon_id', $salon->id))],
                 'role' => [
                     'required',
                     'string',
@@ -518,5 +512,76 @@ class StaffController extends Controller
             ]);
             return back()->with('error', 'Failed to delete staff member.');
         }
+    }
+
+    /**
+     * Check in real-time whether a phone number or email is already in use.
+     */
+    public function checkAvailability(Request $request)
+    {
+        $salon = app()->bound('current_salon') ? app('current_salon') : null;
+        if (!$salon) {
+            return response()->json(['error' => 'Salon context not available'], 400);
+        }
+
+        $field = $request->query('field');
+        $value = trim($request->query('value', ''));
+        $excludeId = $request->query('exclude_id');
+
+        if (!$field || $value === '') {
+            return response()->json(['valid' => true, 'available' => true]);
+        }
+
+        if ($field === 'email') {
+            if (!filter_var($value, FILTER_VALIDATE_EMAIL)) {
+                return response()->json([
+                    'valid' => false,
+                    'available' => false,
+                    'message' => 'Please enter a valid email format.'
+                ]);
+            }
+
+            $query = User::where('email', $value);
+            if ($excludeId) {
+                $query->where('id', '!=', $excludeId);
+            }
+            $exists = $query->exists();
+
+            return response()->json([
+                'valid' => true,
+                'available' => !$exists,
+                'message' => $exists ? 'This email address is already in use.' : 'Email is available.'
+            ]);
+        }
+
+        if ($field === 'phone') {
+            $cleanPhone = preg_replace('/[^\d+]/', '', $value);
+            if (strlen($cleanPhone) < 5) {
+                return response()->json([
+                    'valid' => false,
+                    'available' => false,
+                    'message' => 'Phone number is too short.'
+                ]);
+            }
+
+            $query = User::where('salon_id', $salon->id)
+                ->where(function ($q) use ($value, $cleanPhone) {
+                    $q->where('phone', $value)
+                      ->orWhere('phone', $cleanPhone);
+                });
+
+            if ($excludeId) {
+                $query->where('id', '!=', $excludeId);
+            }
+            $exists = $query->exists();
+
+            return response()->json([
+                'valid' => true,
+                'available' => !$exists,
+                'message' => $exists ? 'This phone number is already registered for this salon.' : 'Phone number is available.'
+            ]);
+        }
+
+        return response()->json(['valid' => true, 'available' => true]);
     }
 }

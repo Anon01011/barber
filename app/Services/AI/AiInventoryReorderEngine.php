@@ -36,6 +36,11 @@ class AiInventoryReorderEngine
         $totalEstimatedCost = 0;
 
         foreach ($lowStockItems as $item) {
+            // Burn velocity and runway calculations (from Architecture Plan Section 3.1.3)
+            $estimated30dUsage = max(1, (int)$item->reorder_level * 2);
+            $dailyBurn = max(0.2, round($estimated30dUsage / 30, 2));
+            $runwayDays = max(1, (int) floor((int)$item->quantity_in_stock / $dailyBurn));
+
             // Recommend quantity: (Reorder Level * 2) - current stock
             $targetStock = max(10, (int)$item->reorder_level * 2);
             $recommendedReorderQty = max(1, $targetStock - (int)$item->quantity_in_stock);
@@ -55,6 +60,8 @@ class AiInventoryReorderEngine
                 'sku' => $item->sku ?? 'N/A',
                 'current_stock' => $item->quantity_in_stock,
                 'reorder_level' => $item->reorder_level,
+                'daily_burn_velocity' => $dailyBurn,
+                'runway_days' => $runwayDays,
                 'recommended_reorder_qty' => $recommendedReorderQty,
                 'unit_cost' => $unitCost,
                 'estimated_total_cost' => round($estimatedCost, 2),

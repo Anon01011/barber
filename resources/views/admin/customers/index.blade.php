@@ -24,16 +24,22 @@
                         </div>
                     </div>
                     <div class="d-flex gap-2">
-                        <button class="btn btn-outline-secondary btn-sm" id="exportBtn">
-                            <i class="fas fa-download me-2"></i>Export
-                        </button>
-                        <button class="btn btn-outline-success btn-sm" data-bs-toggle="modal"
-                            data-bs-target="#importCustomerModal">
-                            <i class="fas fa-file-import me-2"></i>Import
-                        </button>
-                        <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#addCustomerModal">
-                            <i class="fas fa-plus me-2"></i>Add Customer
-                        </button>
+                        @can('customers.export')
+                            <button class="btn btn-outline-secondary btn-sm" id="exportBtn">
+                                <i class="fas fa-download me-2"></i>Export
+                            </button>
+                        @endcan
+                        @can('customers.import')
+                            <button class="btn btn-outline-success btn-sm" data-bs-toggle="modal"
+                                data-bs-target="#importCustomerModal">
+                                <i class="fas fa-file-import me-2"></i>Import
+                            </button>
+                        @endcan
+                        @can('customers.create')
+                            <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#addCustomerModal">
+                                <i class="fas fa-plus me-2"></i>Add Customer
+                            </button>
+                        @endcan
                     </div>
                 </div>
             </div>
@@ -746,12 +752,12 @@
         });
 
         // Export functionality
-        document.getElementById('exportBtn').addEventListener('click', function () {
+        document.getElementById('exportBtn')?.addEventListener('click', function () {
             window.location.href = '{{ route("admin.customers.export") }}';
         });
 
         // Import functionality
-        document.getElementById('importCustomerForm').addEventListener('submit', function (e) {
+        document.getElementById('importCustomerForm')?.addEventListener('submit', function (e) {
             e.preventDefault();
 
             const formData = new FormData(this);
@@ -815,7 +821,7 @@
         });
 
         // Form submissions
-        document.getElementById('addCustomerForm').addEventListener('submit', function (e) {
+        document.getElementById('addCustomerForm')?.addEventListener('submit', function (e) {
             e.preventDefault();
             if (this.checkValidity()) {
                 addCustomer(this);
@@ -1017,17 +1023,20 @@
                     <button class="btn btn-sm btn-light" onclick="viewCustomer(${customer.id})">
                         <i class="fas fa-eye"></i>
                     </button>
-                    <button class="btn btn-sm btn-light" onclick="loadEditCustomerModal(${customer.id})">
-                        <i class="fas fa-edit"></i>
-                    </button>
-                    ${customer.total_bookings > 0
-                    ? `<button class="btn btn-sm btn-light text-muted" disabled title="Cannot delete customer with existing bookings">
-                               <i class="fas fa-trash"></i>
+                    ${@json(auth()->user()->can('customers.edit'))
+                        ? `<button class="btn btn-sm btn-light" onclick="loadEditCustomerModal(${customer.id})">
+                               <i class="fas fa-edit"></i>
                            </button>`
-                    : `<button class="btn btn-sm btn-light text-danger" onclick="showDeleteConfirmation(${customer.id}, this)">
-                               <i class="fas fa-trash"></i>
-                           </button>`
-                }
+                        : ''}
+                    ${@json(auth()->user()->can('customers.delete'))
+                        ? (customer.total_bookings > 0
+                            ? `<button class="btn btn-sm btn-light text-muted" disabled title="Cannot delete customer with existing bookings">
+                                   <i class="fas fa-trash"></i>
+                               </button>`
+                            : `<button class="btn btn-sm btn-light text-danger" onclick="showDeleteConfirmation(${customer.id}, this)">
+                                   <i class="fas fa-trash"></i>
+                               </button>`)
+                        : ''}
                 </div>
             </td>
         `;

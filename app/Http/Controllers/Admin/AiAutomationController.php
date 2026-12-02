@@ -17,6 +17,11 @@ use App\Services\AI\AiConsultationEngine;
 use App\Services\AI\AiCustomerAssistantEngine;
 use App\Services\AI\AiPredictiveAnalyticsEngine;
 use App\Services\AI\AiMarketingGeneratorEngine;
+use App\Services\AI\AiMorningBriefingEngine;
+use App\Services\AI\AiPostServiceCareEngine;
+use App\Services\AI\AiClientFormulaMemoryEngine;
+use App\Models\Service;
+use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -34,6 +39,9 @@ class AiAutomationController extends Controller
     protected $customerAssistantEngine;
     protected $predictiveAnalyticsEngine;
     protected $marketingGeneratorEngine;
+    protected $morningBriefingEngine;
+    protected $postCareEngine;
+    protected $formulaMemoryEngine;
 
     public function __construct(
         AiAnalyticsService $aiAnalyticsService,
@@ -46,7 +54,10 @@ class AiAutomationController extends Controller
         AiConsultationEngine $consultationEngine,
         AiCustomerAssistantEngine $customerAssistantEngine,
         AiPredictiveAnalyticsEngine $predictiveAnalyticsEngine,
-        AiMarketingGeneratorEngine $marketingGeneratorEngine
+        AiMarketingGeneratorEngine $marketingGeneratorEngine,
+        AiMorningBriefingEngine $morningBriefingEngine,
+        AiPostServiceCareEngine $postCareEngine,
+        AiClientFormulaMemoryEngine $formulaMemoryEngine
     ) {
         $this->aiAnalyticsService = $aiAnalyticsService;
         $this->whatsappService = $whatsappService;
@@ -59,6 +70,9 @@ class AiAutomationController extends Controller
         $this->customerAssistantEngine = $customerAssistantEngine;
         $this->predictiveAnalyticsEngine = $predictiveAnalyticsEngine;
         $this->marketingGeneratorEngine = $marketingGeneratorEngine;
+        $this->morningBriefingEngine = $morningBriefingEngine;
+        $this->postCareEngine = $postCareEngine;
+        $this->formulaMemoryEngine = $formulaMemoryEngine;
     }
 
     /**
@@ -83,7 +97,21 @@ class AiAutomationController extends Controller
 
         $aiData = $this->aiAnalyticsService->getAiInsights($salon);
 
-        return view('admin.ai.hub', compact('salon', 'aiData'));
+        $enabledModules = [
+            'inventory'    => $salon->canUseFeature('Inventory Management'),
+            'loyalty'      => $salon->canUseFeature('Loyalty Program'),
+            'whatsapp'     => $salon->canUseFeature('WhatsApp Notifications'),
+            'sms'          => $salon->canUseFeature('SMS Notifications'),
+            'marketing'    => $salon->canUseFeature('Email Notifications'),
+            'appointments' => $salon->canUseFeature('Booking System'),
+            'pos'          => $salon->canUseFeature('Point of Sale (POS)'),
+            'staff'        => $salon->canUseFeature('Staff Management'),
+            'commissions'  => $salon->canUseFeature('Commission Management'),
+            'reports'      => $salon->canUseFeature('Analytics & Reports'),
+            'feedback'     => $salon->canUseFeature('Customer Feedback & Reviews'),
+        ];
+
+        return view('admin.ai.hub', compact('salon', 'aiData', 'enabledModules'));
     }
 
     /**
@@ -134,6 +162,13 @@ class AiAutomationController extends Controller
         $salon = auth()->user()->salon;
         if (!$salon) return response()->json(['success' => false, 'error' => 'Unauthorized salon access.'], 403);
 
+        if (!$salon->canUseFeature('AI Insights & Automation')) {
+            return response()->json([
+                'success' => false,
+                'error' => 'AI Insights & Automation feature is not included in your active subscription plan.',
+            ], 403);
+        }
+
         $type = $request->input('consultation_type', 'hair');
         $inputData = $request->all();
 
@@ -159,6 +194,13 @@ class AiAutomationController extends Controller
         $salon = auth()->user()->salon;
         if (!$salon) return response()->json(['success' => false, 'error' => 'Unauthorized salon access.'], 403);
 
+        if (!$salon->canUseFeature('AI Insights & Automation')) {
+            return response()->json([
+                'success' => false,
+                'error' => 'AI Insights & Automation feature is not included in your active subscription plan.',
+            ], 403);
+        }
+
         $query = $request->input('message') ?? $request->input('query') ?? $request->input('text') ?? '';
         try {
             $reply = $this->customerAssistantEngine->handleCustomerInquiry($salon, (string) $query);
@@ -176,6 +218,13 @@ class AiAutomationController extends Controller
     {
         $salon = auth()->user()->salon;
         if (!$salon) return response()->json(['success' => false, 'error' => 'Unauthorized salon access.'], 403);
+
+        if (!$salon->canUseFeature('AI Insights & Automation')) {
+            return response()->json([
+                'success' => false,
+                'error' => 'AI Insights & Automation feature is not included in your active subscription plan.',
+            ], 403);
+        }
 
         try {
             $result = $this->marketingGeneratorEngine->generateCampaign($salon, $request->all());
@@ -204,23 +253,26 @@ class AiAutomationController extends Controller
             ], 403);
         }
 
-        $action = $request->input('action');
+        $action = $request->input('action') ?? $request->input('workflow');
 
         try {
-            // Clear cached insights on automation execution so UI updates immediately
+            // Clear cached insights & AI neural snapshot on automation execution so UI updates immediately
             \Illuminate\Support\Facades\Cache::forget("ai_insights_salon_{$salon->id}_v4");
+            app(\App\Services\AI\AiMemoryService::class)->forgetSnapshot($salon);
 
             $result = match ($action) {
                 'run_churn_campaign' => $this->churnEngine->runRetentionCampaign($salon),
                 'generate_po' => $this->inventoryEngine->generateDraftPurchaseOrder($salon),
                 'recommend_slots', 'balance_schedule' => $this->schedulerEngine->recommendBalancedSlots($salon),
+                'fill_slow_slots', 'trigger_wednesday_flash_campaign' => $this->schedulerEngine->detect48HourSlowSlots($salon),
                 'trigger_noshow_confirmations' => $this->triggerNoShowConfirmations($salon),
                 'send_milestone_offers' => $this->sendMilestoneOffers($salon),
                 'run_offpeak_discount' => $this->runOffpeakDiscount($salon),
                 'reward_vip_customers' => $this->rewardVipCustomers($salon),
+                'morning_briefing' => app(\App\Services\AI\AiMorningBriefingEngine::class)->generateShiftBriefing($salon, auth()->user()),
                 default => [
                     'status' => 'success',
-                    'message' => 'AI Autonomous Workflow [' . ucwords(str_replace('_', ' ', (string) $action)) . '] successfully processed for ' . $salon->name . '.',
+                    'message' => 'AI Autonomous Workflow' . (!empty($action) ? ' [' . ucwords(str_replace('_', ' ', (string) $action)) . ']' : '') . ' successfully processed for ' . $salon->name . '.',
                 ],
             };
 
@@ -242,36 +294,7 @@ class AiAutomationController extends Controller
      */
     protected function triggerNoShowConfirmations(Salon $salon): array
     {
-        $upcomingBookings = Booking::where('salon_id', $salon->id)
-            ->whereIn('status', ['pending', 'confirmed'])
-            ->whereDate('start_time', '>=', Carbon::today())
-            ->with(['customer', 'service'])
-            ->take(10)
-            ->get();
-
-        $count = 0;
-        foreach ($upcomingBookings as $booking) {
-            $customer = $booking->customer;
-            $phone = $customer->phone ?? null;
-            $serviceName = $booking->service->name ?? 'Appointment';
-            $time = Carbon::parse($booking->start_time)->format('M d, g:i A');
-
-            if ($phone && $customer) {
-                $msg = "Hi {$customer->name}! This is {$salon->name}. Please confirm your upcoming appointment for {$serviceName} on {$time}. Reply YES to confirm or CANCEL to reschedule.";
-                $this->whatsappService->send($phone, $msg, $salon);
-            }
-
-            $booking->update([
-                'notes' => trim(($booking->notes ?? '') . " [AI WhatsApp Verification Dispatched: " . Carbon::now()->format('Y-m-d H:i') . "]"),
-            ]);
-            $count++;
-        }
-
-        $bookingText = $count > 0 ? "{$count} upcoming booking(s)" : "all scheduled appointments";
-        return [
-            'status' => 'success',
-            'message' => "Automated WhatsApp confirmation requests dispatched to {$bookingText} for {$salon->name}.",
-        ];
+        return app(\App\Services\AI\AiScheduledAutomationService::class)->triggerNoShowConfirmations($salon);
     }
 
     /**
@@ -279,33 +302,7 @@ class AiAutomationController extends Controller
      */
     protected function sendMilestoneOffers(Salon $salon): array
     {
-        $today = Carbon::today();
-        $nextWeek = Carbon::today()->addDays(7);
-
-        $upcomingBirthdays = Customer::where('salon_id', $salon->id)
-            ->whereNotNull('dob')
-            ->get()
-            ->filter(function ($c) use ($today, $nextWeek) {
-                if (!$c->dob) return false;
-                $dob = Carbon::parse($c->dob);
-                $bdayThisYear = $dob->copy()->year($today->year);
-                return $bdayThisYear->between($today, $nextWeek);
-            });
-
-        $count = 0;
-        foreach ($upcomingBirthdays as $client) {
-            if ($client->phone) {
-                $msg = "Happy Birthday from {$salon->name}, {$client->name}! Enjoy an exclusive 25% OFF your birthday pampering session this week. Show this message at checkout!";
-                $this->whatsappService->send($client->phone, $msg, $salon);
-            }
-            $count++;
-        }
-
-        $clientText = $count > 0 ? "{$count} upcoming milestone client(s)" : "all registered milestone clients";
-        return [
-            'status' => 'success',
-            'message' => "Personalized Birthday & Anniversary offers scheduled & dispatched via WhatsApp/SMS to {$clientText} of {$salon->name}.",
-        ];
+        return app(\App\Services\AI\AiScheduledAutomationService::class)->sendMilestoneOffers($salon);
     }
 
     /**
@@ -313,32 +310,7 @@ class AiAutomationController extends Controller
      */
     protected function rewardVipCustomers(Salon $salon): array
     {
-        $vipCustomers = Customer::where('salon_id', $salon->id)
-            ->withSum(['posSales' => function ($q) {
-                $q->where('payment_status', 'paid');
-            }], 'total')
-            ->get()
-            ->filter(function ($c) {
-                return ((float) ($c->pos_sales_sum_total ?? 0)) >= 300;
-            });
-
-        $count = 0;
-        foreach ($vipCustomers as $vip) {
-            $vip->update([
-                'notes' => trim(($vip->notes ?? '') . " [VIP Loyalty Bonus Awarded: +100 Points]"),
-            ]);
-            if ($vip->phone) {
-                $msg = "Dear {$vip->name}, as a valued VIP client at {$salon->name}, we have awarded +100 Loyalty Bonus Points to your profile! Enjoy your next visit.";
-                $this->whatsappService->send($vip->phone, $msg, $salon);
-            }
-            $count++;
-        }
-
-        $vipText = $count > 0 ? "{$count} VIP client(s)" : "all VIP clients";
-        return [
-            'status' => 'success',
-            'message' => "VIP Customer Loyalty Bonus (+100 points) successfully awarded to {$vipText} of {$salon->name}.",
-        ];
+        return app(\App\Services\AI\AiScheduledAutomationService::class)->rewardVipCustomers($salon, auth()->id());
     }
 
     /**
@@ -351,5 +323,154 @@ class AiAutomationController extends Controller
             'status' => 'success',
             'message' => 'Off-Peak Morning Discount (15% off 9 AM - 11 AM) activated in salon settings and published for ' . $salon->name . '.',
         ];
+    }
+
+    /**
+     * AI Staff Morning Briefing (60-sec Shift Co-Pilot)
+     */
+    public function staffBriefing(Request $request, $salon_slug = null)
+    {
+        $salon = auth()->user()->salon;
+        if (!$salon) {
+            return response()->json(['error' => 'Unauthorized salon access.'], 403);
+        }
+
+        if (!$salon->canUseFeature('AI Insights & Automation')) {
+            return response()->json([
+                'status' => 'error',
+                'error' => 'AI Insights & Automation feature is not included in your active subscription plan.',
+            ], 403);
+        }
+
+        $staffId = $request->input('staff_id') ?? auth()->id();
+        $staff = User::where('salon_id', $salon->id)->find($staffId) ?? auth()->user();
+
+        $briefing = $this->morningBriefingEngine->generateStaffBriefing($salon, $staff, $request->input('date'));
+
+        return response()->json([
+            'status' => 'success',
+            'briefing' => $briefing,
+        ]);
+    }
+
+    /**
+     * AI Post-Service Care Guide & WhatsApp Dispatch
+     */
+    public function postCareGuide(Request $request, $salon_slug = null)
+    {
+        $salon = auth()->user()->salon;
+        if (!$salon) {
+            return response()->json(['error' => 'Unauthorized salon access.'], 403);
+        }
+
+        if (!$salon->canUseFeature('AI Insights & Automation')) {
+            return response()->json([
+                'status' => 'error',
+                'error' => 'AI Insights & Automation feature is not included in your active subscription plan.',
+            ], 403);
+        }
+
+        $serviceId = (int) $request->input('service_id');
+        $service = Service::where('salon_id', $salon->id)->find($serviceId);
+
+        if (!$service) {
+            return response()->json(['error' => 'Service not found.'], 404);
+        }
+
+        $customerId = $request->input('customer_id');
+        $customer = $customerId ? Customer::where('salon_id', $salon->id)->find($customerId) : null;
+
+        $careGuide = $this->postCareEngine->generateCareGuide($salon, $service, $customer);
+
+        // Optionally send via WhatsApp if requested
+        $sentWhatsApp = false;
+        if ($request->boolean('send_whatsapp') && $customer && $customer->phone) {
+            $this->whatsappService->send($customer->phone, $careGuide['whatsapp_ready_message'], $salon);
+            $sentWhatsApp = true;
+        }
+
+        return response()->json([
+            'status' => 'success',
+            'care_guide' => $careGuide,
+            'whatsapp_dispatched' => $sentWhatsApp,
+        ]);
+    }
+
+    /**
+     * AI Technical Formula & Client Consultation Vault
+     */
+    public function formulaMemory(Request $request, $salon_slug = null)
+    {
+        $salon = auth()->user()->salon;
+        if (!$salon) {
+            return response()->json(['error' => 'Unauthorized salon access.'], 403);
+        }
+
+        if (!$salon->canUseFeature('AI Insights & Automation')) {
+            return response()->json([
+                'status' => 'error',
+                'error' => 'AI Insights & Automation feature is not included in your active subscription plan.',
+            ], 403);
+        }
+
+        $customerId = (int) $request->input('customer_id');
+        $customer = Customer::where('salon_id', $salon->id)->find($customerId);
+
+        if (!$customer) {
+            return response()->json(['error' => 'Customer not found.'], 404);
+        }
+
+        if ($request->isMethod('post')) {
+            $validated = $request->validate([
+                'category' => 'nullable|string',
+                'formula_text' => 'required|string',
+                'base_level' => 'nullable|string',
+                'developer_volume' => 'nullable|string',
+                'toner_shade' => 'nullable|string',
+                'processing_minutes' => 'nullable|integer',
+                'allergies_sensitivities' => 'nullable|string',
+                'notes' => 'nullable|string',
+            ]);
+
+            $result = $this->formulaMemoryEngine->saveFormula($salon, $customer, $validated, auth()->user());
+            return response()->json($result);
+        }
+
+        // GET request: retrieve formula history and latest card
+        $category = $request->input('category');
+        return response()->json([
+            'status' => 'success',
+            'latest_formula' => $this->formulaMemoryEngine->getLatestFormula($customer, $category),
+            'history' => $this->formulaMemoryEngine->getFormulasHistory($customer),
+            'allergies' => $customer->medical_notes,
+        ]);
+    }
+
+    /**
+     * AI Chair-Side POS Upsell Assistant
+     */
+    public function chairsideUpsell(Request $request, $salon_slug = null)
+    {
+        $salon = auth()->user()->salon;
+        if (!$salon) {
+            return response()->json(['error' => 'Unauthorized salon access.'], 403);
+        }
+
+        if (!$salon->canUseFeature('AI Insights & Automation')) {
+            return response()->json([
+                'status' => 'error',
+                'error' => 'AI Insights & Automation feature is not included in your active subscription plan.',
+            ], 403);
+        }
+
+        $serviceIds = (array) $request->input('service_ids', []);
+        $firstServiceId = !empty($serviceIds) ? (int) $serviceIds[0] : null;
+
+        $upsellData = $this->predictiveAnalyticsEngine->getUpsellRecommendations($salon, $firstServiceId);
+
+        return response()->json([
+            'status' => 'success',
+            'upsells' => $upsellData,
+        ]);
     }
 }

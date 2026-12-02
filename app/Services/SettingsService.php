@@ -207,8 +207,12 @@ class SettingsService
         }
 
         // Auto-detect salon_id if not provided
-        if ($salonId === null && auth()->check() && auth()->user()->salon_id) {
-            $salonId = auth()->user()->salon_id;
+        if ($salonId === null) {
+            if (app()->bound('current_salon') && app('current_salon')) {
+                $salonId = app('current_salon')->id;
+            } elseif (auth()->check() && auth()->user()->salon_id) {
+                $salonId = auth()->user()->salon_id;
+            }
         }
 
         // Cache key includes salon and branch
@@ -332,8 +336,12 @@ class SettingsService
     public function getAll($salonId = null, $branchId = null)
     {
         // Auto-detect salon_id if not provided
-        if ($salonId === null && auth()->check() && auth()->user()->salon_id) {
-            $salonId = auth()->user()->salon_id;
+        if ($salonId === null) {
+            if (app()->bound('current_salon') && app('current_salon')) {
+                $salonId = app('current_salon')->id;
+            } elseif (auth()->check() && auth()->user()->salon_id) {
+                $salonId = auth()->user()->salon_id;
+            }
         }
 
         $cacheKey = $this->cachePrefix . 'all' .
@@ -420,17 +428,24 @@ class SettingsService
             ($branchId ? '_b' . $branchId : ''));
     }
 
-    public function getThemeColor()
+    public function getThemeColor(?int $salonId = null)
     {
+        if ($salonId === null) {
+            if (app()->bound('current_salon') && app('current_salon')) {
+                $salonId = app('current_salon')->id;
+            } elseif (auth()->check() && auth()->user()->salon_id) {
+                $salonId = auth()->user()->salon_id;
+            }
+        }
         // Default to the luxury Haute Obsidian & Gold theme
         $defaultColor = 'luxury';
-        return $this->get('theme_color', $defaultColor);
+        return $this->get('theme_color', $defaultColor, $salonId);
     }
 
     /**
      * Get theme color map with primary and accent hex codes
      */
-    public function getThemePalette(): array
+    public function getThemePalette(?int $salonId = null): array
     {
         $palettes = [
             'luxury' => [
@@ -442,7 +457,7 @@ class SettingsService
                 'surface'         => '#111724',
                 'border'          => '#1f293d',
                 'text_on_primary' => '#ffffff',
-                'text_on_accent'  => '#0b0f17', // High-contrast dark on champagne gold
+                'text_on_accent'  => '#ffffff', // Clean crisp white on theme accent
                 'gradient_start'  => '#0b0f17',
                 'gradient_end'    => '#1a2232',
                 'name'            => 'Luxury Obsidian & Gold',
@@ -456,7 +471,7 @@ class SettingsService
                 'surface'         => '#451a03',
                 'border'          => '#92400E',
                 'text_on_primary' => '#ffffff',
-                'text_on_accent'  => '#451a03', // High-contrast dark on bright amber
+                'text_on_accent'  => '#ffffff', // Clean crisp white on theme accent
                 'gradient_start'  => '#78350F',
                 'gradient_end'    => '#B45309',
                 'name'            => 'Barber Amber',
@@ -519,7 +534,7 @@ class SettingsService
             ],
         ];
 
-        $currentTheme = $this->getThemeColor();
+        $currentTheme = $this->getThemeColor($salonId);
         return $palettes[$currentTheme] ?? $palettes['luxury'];
     }
 

@@ -60,11 +60,13 @@
             <div class="card-header py-3 d-flex justify-content-between align-items-center">
                 <h6 class="m-0 font-weight-bold text-warning">Pending Approvals</h6>
 
-                <div class="d-flex gap-2">
-                    <button type="button" class="btn btn-success btn-sm" onclick="submitBulkAction('approve')">
-                        <i class="fas fa-check me-1"></i> Approve Selected
-                    </button>
-                </div>
+                @can('commissions.manage')
+                    <div class="d-flex gap-2">
+                        <button type="button" class="btn btn-success btn-sm" onclick="submitBulkAction('approve')">
+                            <i class="fas fa-check me-1"></i> Approve Selected
+                        </button>
+                    </div>
+                @endcan
             </div>
             <div class="card-body">
                 <form id="bulkActionForm" method="POST">

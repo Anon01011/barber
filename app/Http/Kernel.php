@@ -84,5 +84,7 @@ class Kernel extends HttpKernel
         'module' => \App\Http\Middleware\CheckModuleEnabled::class,
         // Security: block direct platform-admin write mutations on tenant routes
         'restrict.admin.writes' => \App\Http\Middleware\RestrictPlatformAdminWrites::class,
+        // Allow default staff roles and salon-created custom roles while blocking pure customers
+        'staff.access' => \App\Http\Middleware\EnsureStaffOrCustomRole::class,
     ];
 }

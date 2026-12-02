@@ -35,6 +35,7 @@ class AiCopilotEngine
         return [
             'type' => 'copilot_reasoning',
             'response' => $reasonedResult['response'],
+            'thinking_process' => $reasonedResult['thinking_process'] ?? [],
             'suggested_actions' => $reasonedResult['suggested_actions'] ?? [],
             'memory_count' => count($this->memoryService->getMemoryHistory($salon)),
         ];

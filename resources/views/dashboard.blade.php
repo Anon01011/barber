@@ -16,7 +16,7 @@
     @php
         $dashSalonSlug = request()->route('salon_slug') ?? optional(auth()->user()->salon)->slug ?? session('current_salon_slug') ?? 'default';
     @endphp
-    <div class="container-fluid">
+    <div class="container-fluid admin-dashboard-container">
         <!-- Modern Date Range Filter -->
         @can('system.view_dashboard')
             <div class="filter-wrapper animate-fade-in" style="position: relative !important; top: auto !important; z-index: 10 !important; margin-top: 0 !important; margin-bottom: 1rem !important;">
@@ -132,9 +132,11 @@
                                         <i class="fas fa-calendar-alt me-1"></i> Bookings
                                     </a>
                                 @endcan
-                                <a href="{{ route('admin.saas.subscription.index', ['salon_slug' => $salonSlug]) }}" class="btn btn-outline-light btn-sm fw-semibold px-3 py-2 rounded-pill shadow-sm" style="border-color: rgba(255,255,255,0.4);">
-                                    <i class="fas fa-id-card me-1"></i> Subscription
-                                </a>
+                                @if(auth()->user()->hasAnyRole(['salon_admin', 'manager']))
+                                    <a href="{{ route('admin.saas.subscription.index', ['salon_slug' => $salonSlug]) }}" class="btn btn-outline-light btn-sm fw-semibold px-3 py-2 rounded-pill shadow-sm" style="border-color: rgba(255,255,255,0.4);">
+                                        <i class="fas fa-id-card me-1"></i> Subscription
+                                    </a>
+                                @endif
                             </div>
                         </div>
                     </div>

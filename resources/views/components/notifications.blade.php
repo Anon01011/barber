@@ -346,6 +346,40 @@
                     this.container = document.getElementById('notificationContainer');
                 }
 
+                _escapeText(value) {
+                    const div = document.createElement('div');
+                    div.textContent = value == null ? '' : String(value);
+                    return div.innerHTML;
+                }
+
+                _sanitizeHtml(rawHtml) {
+                    const tpl = document.createElement('template');
+                    tpl.innerHTML = rawHtml == null ? '' : String(rawHtml);
+                    const blockedTags = new Set(['script', 'style', 'iframe', 'object', 'embed', 'svg', 'math', 'link', 'meta', 'base', 'form']);
+                    const walk = (node) => {
+                        const children = Array.from(node.childNodes);
+                        for (const child of children) {
+                            if (child.nodeType === 1) {
+                                const tag = child.tagName.toLowerCase();
+                                if (blockedTags.has(tag)) {
+                                    child.remove();
+                                    continue;
+                                }
+                                for (const attr of Array.from(child.attributes)) {
+                                    const name = attr.name.toLowerCase();
+                                    const val = attr.value.trim().toLowerCase();
+                                    if (name.startsWith('on') || ((name === 'href' || name === 'src' || name === 'action') && (val.startsWith('javascript:') || val.startsWith('data:text/html')))) {
+                                        child.removeAttribute(attr.name);
+                                    }
+                                }
+                                walk(child);
+                            }
+                        }
+                    };
+                    walk(tpl.content);
+                    return tpl.innerHTML;
+                }
+
                 show(message, type = 'info', duration = 3500) {
                     if (!this.container) return;
 
@@ -360,9 +394,9 @@
                     notification.innerHTML = `
                         <div class="notification-content">
                             <div class="notification-icon">
-                                <i class="${icon}"></i>
+                                <i class="${this._escapeText(icon)}"></i>
                             </div>
-                            <div class="notification-message">${message}</div>
+                            <div class="notification-message"></div>
                             <button class="notification-close" aria-label="Close notification">
                                 <i class="fas fa-times"></i>
                             </button>
@@ -371,6 +405,11 @@
                             <div class="notification-progress-bar"></div>
                         </div>
                     `;
+
+                    const msgContainer = notification.querySelector('.notification-message');
+                    if (msgContainer) {
+                        msgContainer.innerHTML = this._sanitizeHtml(message);
+                    }
 
                     this.container.appendChild(notification);
 
@@ -510,17 +549,20 @@
                                 const toShow = newItems.slice(0, 3).reverse();
                                 toShow.forEach(item => {
                                     if (window.notifications && typeof window.notifications.show === 'function') {
-                                        // Format clean, compact message for toast (not huge card dump)
+                                        // Format clean, compact message for toast (escaped text prevents XSS)
+                                        const escapeNotifText = (txt) => window.notifications._escapeText(txt);
                                         let compactMsg = '';
                                         const notifTitle = item.title || (item.data && item.data.title) || 'New Notification';
+                                        const safeTitle = escapeNotifText(notifTitle);
                                         if (item.message) {
+                                            const safeHtml = window.notifications._sanitizeHtml(item.message);
                                             const tempD = document.createElement('div');
-                                            tempD.innerHTML = item.message;
+                                            tempD.innerHTML = safeHtml;
                                             const plain = tempD.textContent.trim().replace(/\s+/g, ' ');
                                             const snippet = plain.length > 65 ? plain.substring(0, 65) + '...' : plain;
-                                            compactMsg = `<div class="fw-bold text-dark mb-0" style="font-size:0.86rem;">${notifTitle}</div><div class="small text-muted" style="font-size:0.75rem;">${snippet}</div>`;
+                                            compactMsg = `<div class="fw-bold text-dark mb-0" style="font-size:0.86rem;">${safeTitle}</div><div class="small text-muted" style="font-size:0.75rem;">${escapeNotifText(snippet)}</div>`;
                                         } else {
-                                            compactMsg = `<div class="fw-bold text-dark mb-0">${notifTitle}</div>`;
+                                            compactMsg = `<div class="fw-bold text-dark mb-0">${safeTitle}</div>`;
                                         }
 
                                         const notifEl = window.notifications.show(compactMsg, item.type || 'info', 6000);

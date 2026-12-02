@@ -375,6 +375,10 @@ class RoleManagement {
                     const isChecked = e.target.checked;
                     form.querySelectorAll('.permission-checkbox').forEach(checkbox => {
                         checkbox.checked = isChecked;
+                        const card = checkbox.closest('.permission-card');
+                        if (card) {
+                            card.classList.toggle('is-checked', isChecked);
+                        }
                     });
                     // Update module select all checkboxes
                     form.querySelectorAll('.module-select-all').forEach(moduleCheckbox => {
@@ -383,6 +387,9 @@ class RoleManagement {
                     this.updateSelectedCount(form);
                     if (form.id === 'editRoleForm') {
                         this.applyFilters();
+                    }
+                    if (window.refreshAllCategoryCounters) {
+                        window.refreshAllCategoryCounters(form.closest('.modal') || form);
                     }
                 });
             }
@@ -395,8 +402,15 @@ class RoleManagement {
                     if (module) {
                         form.querySelectorAll(`.permission-checkbox[data-module="${module}"]`).forEach(checkbox => {
                             checkbox.checked = isChecked;
+                            const card = checkbox.closest('.permission-card');
+                            if (card) {
+                                card.classList.toggle('is-checked', isChecked);
+                            }
                         });
                         this.updateMainSelectAll(form);
+                        if (window.refreshAllCategoryCounters) {
+                            window.refreshAllCategoryCounters(form.closest('.modal') || form);
+                        }
                     }
                 });
             });
@@ -530,6 +544,33 @@ class RoleManagement {
             });
         } else {
 
+        }
+
+        // Wire up footer delete button inside editRoleModal (for non-protected custom roles)
+        const deleteRoleModalBtn = document.getElementById('deleteRoleBtn');
+        if (deleteRoleModalBtn) {
+            deleteRoleModalBtn.addEventListener('click', (e) => {
+                e.preventDefault();
+                const editRoleForm = document.getElementById('editRoleForm');
+                const roleId = editRoleForm ? editRoleForm.querySelector('input[name="role_id"]')?.value : null;
+                const roleName = document.getElementById('editRoleName')?.value || 'this role';
+                if (!roleId) return;
+
+                // Close edit modal
+                const editModalEl = document.getElementById('editRoleModal');
+                if (editModalEl) {
+                    const bsEdit = bootstrap.Modal.getInstance(editModalEl);
+                    if (bsEdit) bsEdit.hide();
+                }
+
+                // Setup and show delete confirmation modal
+                const roleNameElement = modal.querySelector('#deleteRoleName');
+                if (roleNameElement) roleNameElement.textContent = roleName;
+                modal.dataset.roleId = roleId;
+                if (this.deleteRoleConfirmModalInstance) {
+                    this.deleteRoleConfirmModalInstance.show();
+                }
+            });
         }
 
         // Handle modal hidden event
@@ -992,6 +1033,48 @@ class RoleManagement {
         if (nameInput) nameInput.value = data.name || '';
         if (descriptionInput) descriptionInput.value = data.description || '';
 
+        // Reset search and empty states when populating edit modal
+        const editSearchInput = document.getElementById('permissionSearch');
+        const editClearSearchBtn = document.getElementById('clearSearch');
+        const editNoPermissionsFound = document.getElementById('noPermissionsFound');
+        if (editSearchInput) editSearchInput.value = '';
+        if (editClearSearchBtn) editClearSearchBtn.style.display = 'none';
+        if (editNoPermissionsFound) editNoPermissionsFound.classList.add('d-none');
+        form.querySelectorAll('.col-md-6[data-group]').forEach(col => col.style.display = '');
+        form.querySelectorAll('.category-nav-item').forEach(nav => nav.style.display = '');
+
+        // Check if role is protected
+        const protectedRoles = ['super_admin', 'salon_admin', 'admin', 'manager', 'employee', 'customer', 'receptionist'];
+        const isProtected = Boolean(data.is_protected) || (data.name && protectedRoles.includes(data.name.toLowerCase()));
+
+        const deleteRoleBtn = document.getElementById('deleteRoleBtn');
+        const protectedNotice = document.getElementById('editRoleProtectedNotice');
+        const protectedBanner = document.getElementById('editProtectedRoleBanner');
+
+        if (isProtected) {
+            if (deleteRoleBtn) {
+                deleteRoleBtn.style.setProperty('display', 'none', 'important');
+            }
+            if (protectedNotice) protectedNotice.classList.remove('d-none');
+            if (protectedBanner) protectedBanner.classList.remove('d-none');
+            if (nameInput) {
+                nameInput.readOnly = true;
+                nameInput.classList.add('bg-light');
+                nameInput.title = 'Default system role key cannot be modified';
+            }
+        } else {
+            if (deleteRoleBtn) {
+                deleteRoleBtn.style.setProperty('display', 'inline-flex', 'important');
+            }
+            if (protectedNotice) protectedNotice.classList.add('d-none');
+            if (protectedBanner) protectedBanner.classList.add('d-none');
+            if (nameInput) {
+                nameInput.readOnly = false;
+                nameInput.classList.remove('bg-light');
+                nameInput.title = '';
+            }
+        }
+
         // Set status
         const isActive = data.status === 1 || data.status === '1' || data.status === true;
         if (statusCheckbox) {
@@ -1058,6 +1141,10 @@ class RoleManagement {
         // First, uncheck all checkboxes
         checkboxes.forEach(cb => {
             cb.checked = false;
+            const card = cb.closest('.permission-card');
+            if (card) {
+                card.classList.remove('is-checked');
+            }
         });
 
         // Check the appropriate checkboxes
@@ -1096,6 +1183,11 @@ class RoleManagement {
             const allChecked = form.querySelectorAll('.permission-checkbox:checked');
             const shouldBeChecked = allPermissions.length > 0 && allPermissions.length === allChecked.length;
             mainSelectAll.checked = shouldBeChecked;
+        }
+
+        // Refresh category badges and visual cards
+        if (typeof window.refreshAllCategoryCounters === 'function') {
+            window.refreshAllCategoryCounters(form);
         }
 
         // Handle Read-Only State
@@ -1603,9 +1695,8 @@ class RoleManagement {
 
         if (searchInput) {
             searchInput.addEventListener('input', (e) => {
-                const searchTerm = e.target.value.toLowerCase();
-                const permissionItems = form.querySelectorAll('.permission-item');
-                const accordionItems = form.querySelectorAll('.accordion-item');
+                const searchTerm = e.target.value.toLowerCase().trim();
+                const permissionItems = form.querySelectorAll('.permission-card, .permission-item');
 
                 // Show/hide clear button
                 if (clearSearchBtn) {
@@ -1613,24 +1704,56 @@ class RoleManagement {
                 }
 
                 permissionItems.forEach(item => {
-                    const name = item.querySelector('.permission-name').textContent.toLowerCase();
-                    const isVisible = name.includes(searchTerm);
-                    item.closest('.col-md-6').style.display = isVisible ? '' : 'none';
-                });
-
-                // Handle empty groups
-                accordionItems.forEach(group => {
-                    const visiblePermissions = group.querySelectorAll('.col-md-6:not([style*="display: none"])');
-                    group.style.display = visiblePermissions.length > 0 ? '' : 'none';
-
-                    // Auto expand groups with matches
-                    const collapse = group.querySelector('.accordion-collapse');
-                    if (searchTerm && visiblePermissions.length > 0) {
-                        collapse.classList.add('show');
-                    } else if (!searchTerm) {
-                        collapse.classList.remove('show');
+                    const nameEl = item.querySelector('.permission-name');
+                    const codeEl = item.querySelector('code');
+                    const name = nameEl ? nameEl.textContent.toLowerCase() : '';
+                    const code = codeEl ? codeEl.textContent.toLowerCase() : '';
+                    const isVisible = !searchTerm || name.includes(searchTerm) || code.includes(searchTerm);
+                    const col = item.closest('.col-md-6');
+                    if (col) {
+                        col.style.display = isVisible ? '' : 'none';
                     }
                 });
+
+                // Handle categories and panes
+                const modulePanes = form.querySelectorAll('.module-permission-pane');
+                let firstVisibleTab = null;
+                let visiblePanesCount = 0;
+                const activeNavItem = form.querySelector('.category-nav-item.active');
+                let activeTabHasMatches = false;
+
+                modulePanes.forEach(pane => {
+                    const visiblePermissions = pane.querySelectorAll('.col-md-6:not([style*="display: none"])');
+                    const hasVisible = visiblePermissions.length > 0;
+                    const moduleKey = pane.dataset.module;
+                    const navItem = form.querySelector(`.category-nav-item[data-tab-module="${moduleKey}"]`);
+                    if (navItem) {
+                        navItem.style.display = hasVisible ? '' : 'none';
+                        if (navItem.classList.contains('active') && hasVisible) {
+                            activeTabHasMatches = true;
+                        }
+                    }
+                    if (hasVisible) {
+                        visiblePanesCount++;
+                        if (!firstVisibleTab && navItem) {
+                            firstVisibleTab = navItem;
+                        }
+                    }
+                });
+
+                if (searchTerm && !activeTabHasMatches && firstVisibleTab) {
+                    firstVisibleTab.click();
+                }
+
+                // Show/hide no permissions found
+                const noPermissionsFound = document.getElementById('addNoPermissionsFound');
+                if (noPermissionsFound) {
+                    if (!searchTerm) {
+                        noPermissionsFound.classList.add('d-none');
+                    } else {
+                        noPermissionsFound.classList.toggle('d-none', visiblePanesCount > 0);
+                    }
+                }
             });
         }
 
@@ -1638,6 +1761,7 @@ class RoleManagement {
             clearSearchBtn.addEventListener('click', () => {
                 if (searchInput) {
                     searchInput.value = '';
+                    clearSearchBtn.style.display = 'none';
                     searchInput.dispatchEvent(new Event('input'));
                 }
             });
@@ -1810,16 +1934,18 @@ class RoleManagement {
         const activeFilter = activeFilterOption ? activeFilterOption.dataset.filter : 'all';
 
         const permissionColElements = form.querySelectorAll('.col-md-6[data-group]');
-        const accordionItems = form.querySelectorAll('.accordion-item');
 
         permissionColElements.forEach(col => {
             const checkbox = col.querySelector('.permission-checkbox');
             const isChecked = checkbox ? checkbox.checked : false;
-            const name = col.querySelector('.permission-name').textContent.toLowerCase();
+            const nameEl = col.querySelector('.permission-name');
+            const name = nameEl ? nameEl.textContent.toLowerCase() : '';
+            const codeEl = col.querySelector('code');
+            const code = codeEl ? codeEl.textContent.toLowerCase() : '';
             const groupAttr = col.dataset.group;
 
-            // Check Search Term
-            const matchesSearch = name.includes(searchTerm);
+            // Check Search Term against both label and code name
+            const matchesSearch = !searchTerm || name.includes(searchTerm) || code.includes(searchTerm);
 
             // Check Filter option
             let matchesFilter = false;
@@ -1837,29 +1963,47 @@ class RoleManagement {
             col.style.display = isVisible ? '' : 'none';
         });
 
-        // Hide empty accordion groups
-        let visibleGroupsCount = 0;
-        accordionItems.forEach(group => {
-            const visiblePermissions = group.querySelectorAll('.col-md-6[data-group]:not([style*="display: none"])');
-            const hasVisiblePermissions = visiblePermissions.length > 0;
-            group.style.display = hasVisiblePermissions ? '' : 'none';
-            if (hasVisiblePermissions) visibleGroupsCount++;
+        // Update category nav items and module panes
+        let visiblePanesCount = 0;
+        let firstVisibleTab = null;
+        let activeTabHasMatches = false;
 
-            // Auto expand groups with matches
-            const collapse = group.querySelector('.accordion-collapse');
-            if (collapse) {
-                if ((searchTerm || activeFilter !== 'all') && hasVisiblePermissions) {
-                    collapse.classList.add('show');
-                } else if (!searchTerm && activeFilter === 'all') {
-                    collapse.classList.remove('show');
+        const modulePanes = form.querySelectorAll('.module-permission-pane');
+        modulePanes.forEach(pane => {
+            const visiblePermissions = pane.querySelectorAll('.col-md-6[data-group]:not([style*="display: none"])');
+            const hasVisiblePermissions = visiblePermissions.length > 0;
+            const moduleKey = pane.dataset.module;
+            const navItem = form.querySelector(`.category-nav-item[data-tab-module="${moduleKey}"]`);
+
+            if (navItem) {
+                navItem.style.display = hasVisiblePermissions ? '' : 'none';
+                if (navItem.classList.contains('active') && hasVisiblePermissions) {
+                    activeTabHasMatches = true;
+                }
+            }
+
+            if (hasVisiblePermissions) {
+                visiblePanesCount++;
+                if (!firstVisibleTab && navItem) {
+                    firstVisibleTab = navItem;
                 }
             }
         });
 
+        // If currently selected category has 0 matches and search is active, auto switch to first matching category
+        if (searchTerm && !activeTabHasMatches && firstVisibleTab) {
+            firstVisibleTab.click();
+        }
+
         // Show/hide no permissions found message
         const noPermissionsFound = document.getElementById('noPermissionsFound');
         if (noPermissionsFound) {
-            noPermissionsFound.classList.toggle('d-none', visibleGroupsCount > 0);
+            const hasActiveSearchOrFilter = Boolean(searchTerm) || activeFilter !== 'all';
+            if (!hasActiveSearchOrFilter) {
+                noPermissionsFound.classList.add('d-none');
+            } else {
+                noPermissionsFound.classList.toggle('d-none', visiblePanesCount > 0);
+            }
         }
     }
 

@@ -780,8 +780,8 @@ document.addEventListener('DOMContentLoaded', function () {
                     center: '',
                     right: 'title'
                 },
-                editable: true, // Enable drag and drop
-                eventResourceEditable: true, // Allow dragging between resources (staff)
+                editable: !window.bookingPermissions || !!window.bookingPermissions.canEdit, // Enable drag and drop
+                eventResourceEditable: !window.bookingPermissions || !!window.bookingPermissions.canEdit, // Allow dragging between resources (staff)
                 resources: function (fetchInfo, successCallback, failureCallback) {
                     // Get the current date from the calendar if it exists, otherwise use today
                     const currentDate = calendar ? calendar.getDate().toISOString().split('T')[0] : new Date().toISOString().split('T')[0];
@@ -866,7 +866,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     startTime: settings.working_hours_start,
                     endTime: settings.working_hours_end,
                 },
-                selectable: true,
+                selectable: !window.bookingPermissions || !!window.bookingPermissions.canCreate,
                 selectMirror: true,
                 dayMaxEvents: true,
                 nowIndicator: true, // Show current time indicator
@@ -1154,24 +1154,30 @@ document.addEventListener('DOMContentLoaded', function () {
                         const saleId = props.pos_sale_id;
                         const salonSlug = getSalonSlug();
                         const isPaid = paymentStatus.toLowerCase() === 'paid';
+                        const canCreateSale = !window.bookingPermissions || !!window.bookingPermissions.canCreateSale;
+                        const canViewSale = !window.bookingPermissions || !!window.bookingPermissions.canViewSale;
 
                         if (saleId && isPaid) {
-                            // Sale exists and is paid -> View Sale
-                            raiseSaleBtn.innerHTML = '<i class="fas fa-receipt me-1"></i> View Sale';
-                            raiseSaleBtn.classList.remove('btn-success', 'btn-primary');
-                            raiseSaleBtn.classList.add('btn-info');
-                            raiseSaleBtn.onclick = function () {
-                                window.location.href = `/${salonSlug}/admin/pos/sales/${saleId}`;
-                            };
-                            raiseSaleBtn.classList.remove('d-none');
+                            if (!canViewSale) {
+                                raiseSaleBtn.classList.add('d-none');
+                            } else {
+                                // Sale exists and is paid -> View Sale
+                                raiseSaleBtn.innerHTML = '<i class="fas fa-receipt me-1"></i> View Sale';
+                                raiseSaleBtn.classList.remove('btn-success', 'btn-primary');
+                                raiseSaleBtn.classList.add('btn-info');
+                                raiseSaleBtn.onclick = function () {
+                                    window.location.href = `/${salonSlug}/admin/pos/sales/${saleId}`;
+                                };
+                                raiseSaleBtn.classList.remove('d-none');
+                            }
                         } else {
                             // No sale OR sale exists but is NOT paid -> Raise Sale
                             raiseSaleBtn.innerHTML = '<i class="fas fa-cash-register me-1"></i> Raise Sale';
                             raiseSaleBtn.classList.remove('btn-info', 'btn-primary');
                             raiseSaleBtn.classList.add('btn-success');
 
-                            if (isPaid && !saleId) {
-                                // If paid but no sale ID, hide to prevent duplicate
+                            if ((isPaid && !saleId) || !canCreateSale) {
+                                // If paid without sale ID or user lacks pos.create_sale, hide button
                                 raiseSaleBtn.classList.add('d-none');
                             } else {
                                 raiseSaleBtn.onclick = function () {
@@ -1261,9 +1267,9 @@ document.addEventListener('DOMContentLoaded', function () {
                                         payment_method: booking.extendedProps.payment_method
                                     },
                                     className: booking.className || `fc-event-${booking.extendedProps.status}`,
-                                    editable: !['completed', 'staff_completed', 'cancelled'].includes(booking.extendedProps.status),
-                                    startEditable: !['completed', 'staff_completed', 'cancelled'].includes(booking.extendedProps.status),
-                                    durationEditable: !['completed', 'staff_completed', 'cancelled'].includes(booking.extendedProps.status)
+                                    editable: (!window.bookingPermissions || !!window.bookingPermissions.canEdit) && !['completed', 'staff_completed', 'cancelled'].includes(booking.extendedProps.status),
+                                    startEditable: (!window.bookingPermissions || !!window.bookingPermissions.canEdit) && !['completed', 'staff_completed', 'cancelled'].includes(booking.extendedProps.status),
+                                    durationEditable: (!window.bookingPermissions || !!window.bookingPermissions.canEdit) && !['completed', 'staff_completed', 'cancelled'].includes(booking.extendedProps.status)
                                 }));
 
                                 // Add background event for past times

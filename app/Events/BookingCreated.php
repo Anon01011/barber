@@ -43,9 +43,9 @@ class BookingCreated implements ShouldBroadcast
     {
         return [
             'id' => $this->booking->id,
-            'customer_name' => $this->booking->customer->name,
-            'service_name' => $this->booking->service->name,
-            'start_time' => $this->booking->start_time->toDateTimeString(),
+            'customer_name' => $this->booking->customer?->name ?? 'Guest',
+            'service_name' => $this->booking->service?->name ?? 'Service',
+            'start_time' => $this->booking->start_time?->toDateTimeString(),
             'status' => $this->booking->status,
             'staff_assignment_status' => $this->booking->staff_assignment_status,
         ];

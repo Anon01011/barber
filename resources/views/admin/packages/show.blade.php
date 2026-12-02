@@ -54,9 +54,11 @@
             </div>
         </div>
         <div class="d-flex gap-2">
-            <a href="{{ route('admin.packages.edit', $package) }}" class="btn btn-primary px-3 shadow-sm">
-                <i class="fas fa-edit me-1"></i> Edit Package
-            </a>
+            @can('packages.edit')
+                <a href="{{ route('admin.packages.edit', $package) }}" class="btn btn-primary px-3 shadow-sm">
+                    <i class="fas fa-edit me-1"></i> Edit Package
+                </a>
+            @endcan
             <a href="{{ route('admin.packages.index') }}" class="btn btn-light border px-3">
                 <i class="fas fa-arrow-left me-1"></i> Back to List
             </a>
@@ -293,12 +295,16 @@
                 <div class="card-body p-4">
                     <h2 class="h6 mb-3 fw-bold text-dark">Quick Actions</h2>
                     <div class="d-grid gap-2">
-                        <a href="{{ route('admin.packages.edit', $package) }}" class="btn btn-primary shadow-sm">
-                            <i class="fas fa-edit me-1"></i> Edit Package
-                        </a>
-                        <a href="{{ route('admin.packages.create') }}" class="btn btn-outline-success">
-                            <i class="fas fa-plus me-1"></i> Create New Package
-                        </a>
+                        @can('packages.edit')
+                            <a href="{{ route('admin.packages.edit', $package) }}" class="btn btn-primary shadow-sm">
+                                <i class="fas fa-edit me-1"></i> Edit Package
+                            </a>
+                        @endcan
+                        @can('packages.create')
+                            <a href="{{ route('admin.packages.create') }}" class="btn btn-outline-success">
+                                <i class="fas fa-plus me-1"></i> Create New Package
+                            </a>
+                        @endcan
                         <a href="{{ route('admin.packages.index') }}" class="btn btn-light border text-muted">
                             <i class="fas fa-list me-1"></i> View All Packages
                         </a>

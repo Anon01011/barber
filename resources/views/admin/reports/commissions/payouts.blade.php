@@ -108,11 +108,13 @@
             <div class="card-header py-3 d-flex justify-content-between align-items-center">
                 <h6 class="m-0 font-weight-bold text-info">Ready for Payout</h6>
 
-                <div class="d-flex gap-2">
-                    <button type="button" class="btn btn-success btn-sm" onclick="submitBulkAction()">
-                        <i class="fas fa-wallet me-1"></i> Mark Selected as Paid
-                    </button>
-                </div>
+                @can('commissions.manage')
+                    <div class="d-flex gap-2">
+                        <button type="button" class="btn btn-success btn-sm" onclick="submitBulkAction()">
+                            <i class="fas fa-wallet me-1"></i> Mark Selected as Paid
+                        </button>
+                    </div>
+                @endcan
             </div>
             <div class="card-body">
                 <form id="bulkActionForm" method="POST" action="{{ route('admin.reports.commissions.bulk-pay') }}">
@@ -185,14 +187,18 @@
                                             @endif
                                         </td>
                                         <td>
-                                            <form action="{{ route('admin.reports.commissions.revert', $commission->id) }}"
-                                                method="POST" class="d-inline"
-                                                onsubmit="return confirm('Are you sure you want to revert this commission to pending?');">
-                                                @csrf
-                                                <button type="submit" class="btn btn-sm btn-warning" title="Revert to Pending">
-                                                    <i class="fas fa-undo"></i>
-                                                </button>
-                                            </form>
+                                            @can('commissions.manage')
+                                                <form action="{{ route('admin.reports.commissions.revert', $commission->id) }}"
+                                                    method="POST" class="d-inline"
+                                                    onsubmit="return confirm('Are you sure you want to revert this commission to pending?');">
+                                                    @csrf
+                                                    <button type="submit" class="btn btn-sm btn-warning" title="Revert to Pending">
+                                                        <i class="fas fa-undo"></i>
+                                                    </button>
+                                                </form>
+                                            @else
+                                                <span class="text-muted small">View Only</span>
+                                            @endcan
                                         </td>
                                     </tr>
                                 @empty

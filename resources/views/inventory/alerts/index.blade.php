@@ -8,9 +8,11 @@
             <div class="col-12">
                 <div class="d-flex justify-content-between align-items-center">
                     <h1 class="h3 mb-0">Stock Alerts</h1>
-                    <button type="button" class="btn btn-primary rounded-3 px-3 shadow-sm" data-bs-toggle="modal" data-bs-target="#confirmGenerateAlertsModal">
-                        <i class="fas fa-sync me-1.5"></i> Generate Alerts
-                    </button>
+                    @can('inventory.manage_stock')
+                        <button type="button" class="btn btn-primary rounded-3 px-3 shadow-sm" data-bs-toggle="modal" data-bs-target="#confirmGenerateAlertsModal">
+                            <i class="fas fa-sync me-1.5"></i> Generate Alerts
+                        </button>
+                    @endcan
                 </div>
             </div>
         </div>
@@ -185,14 +187,16 @@
                                     </td>
                                     <td class="text-end">
                                         @if(!$alert->is_resolved)
-                                            <form action="{{ route('admin.inventory.alerts.resolve', $alert) }}" method="POST"
-                                                class="d-inline">
-                                                @csrf
-                                                @method('PATCH')
-                                                <button type="submit" class="btn btn-sm btn-success" title="Resolve">
-                                                    <i class="fas fa-check"></i>
-                                                </button>
-                                            </form>
+                                            @can('inventory.manage_stock')
+                                                <form action="{{ route('admin.inventory.alerts.resolve', $alert) }}" method="POST"
+                                                    class="d-inline">
+                                                    @csrf
+                                                    @method('PATCH')
+                                                    <button type="submit" class="btn btn-sm btn-success" title="Resolve">
+                                                        <i class="fas fa-check"></i>
+                                                    </button>
+                                                </form>
+                                            @endcan
                                         @endif
                                         @if($alert->inventoryItem)
                                             <a href="{{ route('admin.inventory.index', ['edit_item' => $alert->inventory_item_id]) }}"

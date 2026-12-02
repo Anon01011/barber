@@ -35,6 +35,11 @@ class CustomerDataHelper
             return false;
         }
 
+        // Roles/Users with explicit view_unmasked_customer_data permission see unmasked data
+        if ($user->can('view_unmasked_customer_data')) {
+            return false;
+        }
+
         // Determine the correct salon ID for settings lookup:
         // Prefer the currently-bound salon context over the user's own salon_id
         // so that impersonation sessions use the impersonated salon's settings.

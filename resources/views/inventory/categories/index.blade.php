@@ -8,12 +8,16 @@
                 <div class="card-header d-flex justify-content-between align-items-center">
                     <h3 class="card-title">Inventory Categories</h3>
                     <div class="d-flex gap-2">
-                        <a href="{{ route('admin.inventory.index') }}" class="btn btn-success">
-                            <i class="fas fa-box"></i> Add Product
-                        </a>
-                        <a href="#" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#createCategoryModal">
-                            <i class="fas fa-plus"></i> Add New Category
-                        </a>
+                        @can('inventory.create')
+                            <a href="{{ route('admin.inventory.index') }}" class="btn btn-success">
+                                <i class="fas fa-box"></i> Add Product
+                            </a>
+                        @endcan
+                        @can('inventory.categories.create')
+                            <a href="#" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#createCategoryModal">
+                                <i class="fas fa-plus"></i> Add New Category
+                            </a>
+                        @endcan
                     </div>
                 </div>
                 <!-- /.card-header -->
@@ -69,16 +73,20 @@
                                             </span>
                                         </td>
                                         <td>
-                                            <button class="btn btn-sm btn-info" data-bs-toggle="modal" data-bs-target="#editCategoryModal{{ $category->id }}">
-                                                <i class="fas fa-edit"></i>
-                                            </button>
-                                            <form action="{{ route('admin.inventory.categories.destroy', $category->id) }}" method="POST" class="d-inline" onsubmit="return confirm('Are you sure you want to delete this category?')">
-                                                @csrf
-                                                @method('DELETE')
-                                                <button type="submit" class="btn btn-sm btn-danger">
-                                                    <i class="fas fa-trash"></i>
+                                            @can('inventory.categories.edit')
+                                                <button class="btn btn-sm btn-info" data-bs-toggle="modal" data-bs-target="#editCategoryModal{{ $category->id }}">
+                                                    <i class="fas fa-edit"></i>
                                                 </button>
-                                            </form>
+                                            @endcan
+                                            @can('inventory.categories.delete')
+                                                <form action="{{ route('admin.inventory.categories.destroy', $category->id) }}" method="POST" class="d-inline" onsubmit="return confirm('Are you sure you want to delete this category?')">
+                                                    @csrf
+                                                    @method('DELETE')
+                                                    <button type="submit" class="btn btn-sm btn-danger">
+                                                        <i class="fas fa-trash"></i>
+                                                    </button>
+                                                </form>
+                                            @endcan
                                         </td>
                                     </tr>
                                 @empty

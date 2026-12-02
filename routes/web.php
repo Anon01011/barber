@@ -295,10 +295,10 @@ Route::prefix('{salon_slug}')->middleware([\App\Http\Middleware\CheckSalonSlug::
 
 
 
-        // Salon Admin Routes (Restricted strictly to staff/admins — customers forbidden)
-        Route::prefix('admin')->name('admin.')->middleware(['subscription', 'restrict.admin.writes', 'role:super_admin|salon_admin|manager|employee|staff|pos_staff|inventory_staff'])->group(function () {
-            // Salon Data Backup (Export / Import / Email) - Restricted strictly to salon_admin & super_admin
-            Route::middleware(['role:salon_admin|super_admin'])->group(function () {
+        // Salon Admin Routes (Restricted strictly to staff/admins/custom roles — pure customers forbidden)
+        Route::prefix('admin')->name('admin.')->middleware(['subscription', 'restrict.admin.writes', 'staff.access'])->group(function () {
+            // Salon Data Backup (Export / Import / Email) - Allowed for salon_admin, super_admin, or system.manage_backups permission
+            Route::middleware(['role_or_permission:super_admin|salon_admin|system.manage_backups'])->group(function () {
                 Route::get('/backup', [App\Http\Controllers\Admin\SalonBackupController::class, 'index'])->name('backup.index');
                 Route::post('/backup/export', [App\Http\Controllers\Admin\SalonBackupController::class, 'export'])->name('backup.export');
                 Route::post('/backup/email', [App\Http\Controllers\Admin\SalonBackupController::class, 'sendToEmail'])->name('backup.email');
@@ -306,8 +306,8 @@ Route::prefix('{salon_slug}')->middleware([\App\Http\Middleware\CheckSalonSlug::
             });
 
             // Recent bookings
-            Route::get('/bookings/recent', [BookingController::class, 'getRecentBookings'])->name('bookings.recent');
-            Route::get('/bookings/employee/{employeeId}', [BookingController::class, 'getEmployeeBookings'])->name('bookings.employee');
+            Route::get('/bookings/recent', [BookingController::class, 'getRecentBookings'])->name('bookings.recent')->middleware('permission:bookings.view');
+            Route::get('/bookings/employee/{employeeId}', [BookingController::class, 'getEmployeeBookings'])->name('bookings.employee')->middleware('permission:bookings.view');
 
             // POS Routes
             Route::middleware(['plan_feature:POS System', 'module:pos'])->group(function () {
@@ -360,12 +360,12 @@ Route::prefix('{salon_slug}')->middleware([\App\Http\Middleware\CheckSalonSlug::
 
                     // Refund/Void - requires specific permissions
                     Route::post('/sales/{sale}/refund', [POSController::class, 'processRefund'])->name('sales.refund')->middleware('permission:pos.process_refunds');
-                    Route::match(['post', 'put'], '/sales/{sale}/void', [POSController::class, 'voidSale'])->name('sales.void')->middleware('permission:pos.delete_sale');
+                    Route::match(['post', 'put'], '/sales/{sale}/void', [POSController::class, 'voidSale'])->name('sales.void')->middleware('permission:pos.delete_sale|finance.manage_transactions');
 
                     // Reports - requires reports permission
-                    Route::get('/reports/daily-sales', [POSController::class, 'dailySalesReport'])->name('reports.daily-sales')->middleware('permission:pos.view_reports');
-                    Route::get('/reports/product-sales', [POSController::class, 'productSalesReport'])->name('reports.product-sales')->middleware('permission:pos.view_reports');
-                    Route::get('/reports/service-sales', [POSController::class, 'serviceSalesReport'])->name('reports.service-sales')->middleware('permission:pos.view_reports');
+                    Route::get('/reports/daily-sales', [POSController::class, 'dailySalesReport'])->name('reports.daily-sales')->middleware('permission:pos.view_reports|finance.view_reports');
+                    Route::get('/reports/product-sales', [POSController::class, 'productSalesReport'])->name('reports.product-sales')->middleware('permission:pos.view_reports|finance.view_reports');
+                    Route::get('/reports/service-sales', [POSController::class, 'serviceSalesReport'])->name('reports.service-sales')->middleware('permission:pos.view_reports|finance.view_reports');
 
                     // Settings - requires manage settings permission
                     Route::get('/settings', [POSController::class, 'settings'])->name('settings')->middleware('permission:salon.manage_settings');
@@ -376,7 +376,7 @@ Route::prefix('{salon_slug}')->middleware([\App\Http\Middleware\CheckSalonSlug::
             });
 
             // Branch Management
-            Route::middleware(['plan_feature:Multi-Branch Support', 'module:branches'])->group(function () {
+            Route::middleware(['plan_feature:Multi-Branch Support', 'module:branches', 'permission:salon.manage_branches'])->group(function () {
                 Route::post('branches/switch', [BranchController::class, 'switchBranch'])->name('branches.switch');
                 Route::resource('branches', BranchController::class);
             });
@@ -393,7 +393,13 @@ Route::prefix('{salon_slug}')->middleware([\App\Http\Middleware\CheckSalonSlug::
                 Route::post('/customers', [CustomerController::class, 'store'])->name('customers.store')->middleware('permission:customers.create');
                 Route::get('/customers/{customer}', [CustomerController::class, 'show'])->name('customers.show');
                 Route::get('/customers/{customer}/details', [CustomerController::class, 'showDetails'])->name('customers.details');
+                Route::get('/customers/{customer}/unmask', [CustomerController::class, 'unmaskData'])
+                    ->name('customers.unmask')
+                    ->middleware('permission:view_unmasked_customer_data');
                 Route::get('/customers/{customer}/bill-activity', [CustomerController::class, 'getBillActivity'])->name('customers.bill-activity');
+                Route::post('/customers/{customer}/adjust-loyalty-points', [CustomerController::class, 'adjustLoyaltyPoints'])
+                    ->name('customers.adjust-loyalty-points')
+                    ->middleware(['plan_feature:Loyalty Program', 'module:loyalty', 'permission:customers.manage_loyalty|marketing.manage_loyalty']);
                 Route::put('/customers/{customer}', [CustomerController::class, 'update'])->name('customers.update')->middleware('permission:customers.edit');
                 Route::put('/customers/{customer}/update-notes', [CustomerController::class, 'updateNotes'])->name('customers.update-notes')->middleware('permission:customers.edit');
                 Route::post('/customers/{customer}/toggle-status', [CustomerController::class, 'toggleStatus'])->name('customers.toggle-status')->middleware('permission:customers.edit');
@@ -401,42 +407,42 @@ Route::prefix('{salon_slug}')->middleware([\App\Http\Middleware\CheckSalonSlug::
             });
 
             // Bookings
-            Route::middleware(['plan_feature:Booking System', 'module:appointments', 'permission:bookings.view'])->group(function () {
+            Route::middleware(['plan_feature:Booking System', 'module:appointments'])->group(function () {
                 // Available slots (Must be before bookings/{booking})
-                Route::get('/bookings/available-slots', [BookingController::class, 'getAvailableSlots'])->name('bookings.available-slots');
+                Route::get('/bookings/available-slots', [BookingController::class, 'getAvailableSlots'])->name('bookings.available-slots')->middleware('permission:bookings.view|bookings.create|bookings.edit');
 
-                // Booking management routes - permission middleware handles access control
-                Route::get('/bookings/ongoing', [BookingController::class, 'ongoing'])->name('bookings.ongoing');
-                Route::get('/bookings/{booking}/receipt', [BookingController::class, 'receipt'])->name('bookings.receipt');
-                Route::get('/bookings', [BookingController::class, 'index'])->name('bookings.index');
+                // Booking management routes - granular per-route permission middleware
+                Route::get('/bookings/ongoing', [BookingController::class, 'ongoing'])->name('bookings.ongoing')->middleware('permission:bookings.view');
+                Route::get('/bookings/{booking}/receipt', [BookingController::class, 'receipt'])->name('bookings.receipt')->middleware('permission:bookings.view');
+                Route::get('/bookings', [BookingController::class, 'index'])->name('bookings.index')->middleware('permission:bookings.view');
                 Route::get('/bookings/settings', [BookingController::class, 'settings'])->name('bookings.settings')->middleware('permission:salon.manage_settings');
                 Route::post('/bookings/settings', [BookingController::class, 'updateSettings'])->name('bookings.settings.update')->middleware('permission:salon.manage_settings');
                 Route::get('/bookings/stats', [BookingController::class, 'stats'])->name('bookings.stats')->middleware('permission:bookings.view_stats');
                 Route::get('/bookings/create', [BookingController::class, 'create'])->name('bookings.create')->middleware('permission:bookings.create');
                 Route::post('/bookings', [BookingController::class, 'store'])->name('bookings.store')->middleware('permission:bookings.create');
-                Route::get('/bookings/{booking}', [BookingController::class, 'show'])->name('bookings.show');
+                Route::get('/bookings/{booking}', [BookingController::class, 'show'])->name('bookings.show')->middleware('permission:bookings.view');
                 Route::get('/bookings/{booking}/edit', [BookingController::class, 'edit'])->name('bookings.edit')->middleware('permission:bookings.edit');
                 Route::put('/bookings/{booking}', [BookingController::class, 'update'])->name('bookings.update')->middleware('permission:bookings.edit');
                 Route::post('/bookings/{booking}/assign', [BookingController::class, 'assign'])->name('bookings.assign')->middleware('permission:bookings.edit');
-                Route::post('/bookings/{booking}/complete-payment', [BookingController::class, 'completeWithPayment'])->name('bookings.complete-payment')->middleware('permission:bookings.edit');
-                Route::put('/bookings/{booking}/status', [BookingController::class, 'updateStatus'])->name('bookings.status.update')->middleware('permission:bookings.edit');
+                Route::post('/bookings/{booking}/complete-payment', [BookingController::class, 'completeWithPayment'])->name('bookings.complete-payment')->middleware('permission:bookings.edit|bookings.manage_status');
+                Route::put('/bookings/{booking}/status', [BookingController::class, 'updateStatus'])->name('bookings.status.update')->middleware('permission:bookings.edit|bookings.manage_status');
                 Route::delete('/bookings/{booking}', [BookingController::class, 'destroy'])->name('bookings.destroy')->middleware('permission:bookings.delete');
 
                 // Guest Booking Management
                 Route::get('/guest-booking', [\App\Http\Controllers\Admin\GuestBookingController::class, 'index'])->name('guest-booking.index')->middleware('permission:bookings.manage_guest');
 
                 // API Routes for Bookings
-                Route::get('/api/bookings', [BookingController::class, 'getBookings'])->name('bookings.list');
-                Route::get('/api/bookings/{id}', [BookingController::class, 'show'])->name('bookings.api.show');
-                Route::get('/api/customers', [BookingController::class, 'getCustomers'])->name('bookings.customers');
-                Route::get('/api/services', [BookingController::class, 'getServices'])->name('bookings.services');
-                Route::get('/api/packages', [BookingController::class, 'getPackages'])->name('bookings.packages');
-                Route::get('/api/staff', [BookingController::class, 'getStaff'])->name('bookings.staff');
-                Route::get('/api/staff/{user}/details', [BookingController::class, 'getStaffDetails'])->name('bookings.staff.details');
-                Route::get('/api/appointment-settings', [BookingController::class, 'getAppointmentSettings'])->name('bookings.appointment-settings');
-                Route::get('/api/available-time-slots', [BookingController::class, 'getAvailableTimeSlots'])->name('bookings.available-time-slots');
-                Route::get('/api/customers/{customer}/package-balances', [BookingController::class, 'getCustomerPackageBalances'])->name('bookings.customer-package-balances');
-                Route::get('/api/customers/{customer}/package-service-limits', [BookingController::class, 'getCustomerPackageServiceLimits'])->name('bookings.customer-package-service-limits');
+                Route::get('/api/bookings', [BookingController::class, 'getBookings'])->name('bookings.list')->middleware('permission:bookings.view');
+                Route::get('/api/bookings/{id}', [BookingController::class, 'show'])->name('bookings.api.show')->middleware('permission:bookings.view');
+                Route::get('/api/customers', [BookingController::class, 'getCustomers'])->name('bookings.customers')->middleware('permission:bookings.view|bookings.create|bookings.edit');
+                Route::get('/api/services', [BookingController::class, 'getServices'])->name('bookings.services')->middleware('permission:bookings.view|bookings.create|bookings.edit');
+                Route::get('/api/packages', [BookingController::class, 'getPackages'])->name('bookings.packages')->middleware('permission:bookings.view|bookings.create|bookings.edit');
+                Route::get('/api/staff', [BookingController::class, 'getStaff'])->name('bookings.staff')->middleware('permission:bookings.view|bookings.create|bookings.edit');
+                Route::get('/api/staff/{user}/details', [BookingController::class, 'getStaffDetails'])->name('bookings.staff.details')->middleware('permission:bookings.view|bookings.create|bookings.edit');
+                Route::get('/api/appointment-settings', [BookingController::class, 'getAppointmentSettings'])->name('bookings.appointment-settings')->middleware('permission:bookings.view|bookings.create|bookings.edit');
+                Route::get('/api/available-time-slots', [BookingController::class, 'getAvailableTimeSlots'])->name('bookings.available-time-slots')->middleware('permission:bookings.view|bookings.create|bookings.edit');
+                Route::get('/api/customers/{customer}/package-balances', [BookingController::class, 'getCustomerPackageBalances'])->name('bookings.customer-package-balances')->middleware('permission:bookings.view|bookings.create|bookings.edit');
+                Route::get('/api/customers/{customer}/package-service-limits', [BookingController::class, 'getCustomerPackageServiceLimits'])->name('bookings.customer-package-service-limits')->middleware('permission:bookings.view|bookings.create|bookings.edit');
 
                 // Appointments
                 // Appointments (Commented out due to missing Controller)
@@ -461,14 +467,19 @@ Route::prefix('{salon_slug}')->middleware([\App\Http\Middleware\CheckSalonSlug::
             // Services
             Route::middleware(['plan_feature:Service Management', 'module:services'])->group(function () {
                 // Service Import/Export
-                Route::get('services/categories/import/template', [\App\Http\Controllers\Admin\ServiceImportExportController::class, 'downloadTemplate'])->name('services.categories.import-template');
+                Route::get('services/categories/import/template', [\App\Http\Controllers\Admin\ServiceImportExportController::class, 'downloadTemplate'])->name('services.categories.import-template')->middleware('permission:services.view|services.create');
                 Route::post('services/categories/import', [\App\Http\Controllers\Admin\ServiceImportExportController::class, 'import'])->name('services.categories.import')->middleware('permission:services.create');
                 Route::get('services/categories/export', [\App\Http\Controllers\Admin\ServiceImportExportController::class, 'export'])->name('services.categories.export')->middleware('permission:services.view');
 
-                Route::post('services/categories/{category}/bulk-staff', [\App\Http\Controllers\Admin\ServiceCategoryController::class, 'bulkStaffAssignment'])->name('services.categories.bulk-staff')->middleware('permission:services.edit');
+                Route::post('services/categories/{category}/bulk-staff', [\App\Http\Controllers\Admin\ServiceCategoryController::class, 'bulkStaffAssignment'])->name('services.categories.bulk-staff')->middleware('permission:services.edit|services.assign_staff');
 
-                Route::resource('services/categories', \App\Http\Controllers\Admin\ServiceCategoryController::class)
-                    ->names(['index' => 'services.categories.index', 'create' => 'services.categories.create', 'store' => 'services.categories.store', 'show' => 'services.categories.show', 'edit' => 'services.categories.edit', 'update' => 'services.categories.update', 'destroy' => 'services.categories.destroy']);
+                Route::get('services/categories', [\App\Http\Controllers\Admin\ServiceCategoryController::class, 'index'])->name('services.categories.index')->middleware('permission:services.view|services.manage_categories');
+                Route::get('services/categories/create', [\App\Http\Controllers\Admin\ServiceCategoryController::class, 'create'])->name('services.categories.create')->middleware('permission:services.create|services.manage_categories');
+                Route::post('services/categories', [\App\Http\Controllers\Admin\ServiceCategoryController::class, 'store'])->name('services.categories.store')->middleware('permission:services.create|services.manage_categories');
+                Route::get('services/categories/{category}', [\App\Http\Controllers\Admin\ServiceCategoryController::class, 'show'])->name('services.categories.show')->middleware('permission:services.view|services.manage_categories');
+                Route::get('services/categories/{category}/edit', [\App\Http\Controllers\Admin\ServiceCategoryController::class, 'edit'])->name('services.categories.edit')->middleware('permission:services.edit|services.manage_categories');
+                Route::match(['put', 'patch'], 'services/categories/{category}', [\App\Http\Controllers\Admin\ServiceCategoryController::class, 'update'])->name('services.categories.update')->middleware('permission:services.edit|services.manage_categories');
+                Route::delete('services/categories/{category}', [\App\Http\Controllers\Admin\ServiceCategoryController::class, 'destroy'])->name('services.categories.destroy')->middleware('permission:services.delete|services.manage_categories');
 
                 // Packages
                 Route::middleware(['plan_feature:Packages', 'module:packages'])->group(function () {
@@ -577,6 +588,9 @@ Route::prefix('{salon_slug}')->middleware([\App\Http\Middleware\CheckSalonSlug::
                 Route::post('staff', [StaffController::class, 'store'])
                     ->name('staff.store')
                     ->middleware('permission:staff.create');
+                Route::get('staff/check-availability', [StaffController::class, 'checkAvailability'])
+                    ->name('staff.check-availability')
+                    ->middleware('permission:staff.view');
                 Route::get('staff/{staff}', [StaffController::class, 'show'])
                     ->name('staff.show')
                     ->middleware('permission:staff.view');
@@ -625,13 +639,17 @@ Route::prefix('{salon_slug}')->middleware([\App\Http\Middleware\CheckSalonSlug::
             });
 
             // AI Copilot & Autonomous Workflows
-            Route::middleware(['plan_feature:AI Insights & Automation', 'module:ai', 'role:super_admin|salon_admin|manager'])->prefix('ai')->name('ai.')->group(function () {
+            Route::middleware(['plan_feature:AI Insights & Automation', 'module:ai', 'permission:ai.view'])->prefix('ai')->name('ai.')->group(function () {
                 Route::get('/hub', [\App\Http\Controllers\Admin\AiAutomationController::class, 'index'])->name('hub');
                 Route::post('/copilot', [\App\Http\Controllers\Admin\AiAutomationController::class, 'chat'])->name('copilot');
                 Route::post('/automation', [\App\Http\Controllers\Admin\AiAutomationController::class, 'runAutomation'])->name('automation');
                 Route::post('/consultation', [\App\Http\Controllers\Admin\AiAutomationController::class, 'consultation'])->name('consultation');
                 Route::post('/assistant/chat', [\App\Http\Controllers\Admin\AiAutomationController::class, 'customerAssistant'])->name('assistant.chat');
-                Route::post('/marketing/generate', [\App\Http\Controllers\Admin\AiAutomationController::class, 'generateMarketing'])->name('marketing.generate');
+                Route::post('/marketing/generate', [\App\Http\Controllers\Admin\AiAutomationController::class, 'generateMarketing'])->name('marketing.generate')->middleware('permission:marketing.create_campaigns|ai.copilot');
+                Route::get('/staff-briefing', [\App\Http\Controllers\Admin\AiAutomationController::class, 'staffBriefing'])->name('staff.briefing');
+                Route::post('/post-care-guide', [\App\Http\Controllers\Admin\AiAutomationController::class, 'postCareGuide'])->name('postcare.guide');
+                Route::match(['get', 'post'], '/formula-memory', [\App\Http\Controllers\Admin\AiAutomationController::class, 'formulaMemory'])->name('formula.memory');
+                Route::post('/chairside-upsell', [\App\Http\Controllers\Admin\AiAutomationController::class, 'chairsideUpsell'])->name('chairside.upsell');
             });
 
             // Reports
@@ -639,10 +657,10 @@ Route::prefix('{salon_slug}')->middleware([\App\Http\Middleware\CheckSalonSlug::
                 Route::prefix('reports')->name('reports.')->group(function () {
                     Route::get('/ai-insights', [\App\Http\Controllers\Admin\AiReportController::class, 'index'])
                         ->name('ai-insights')
-                        ->middleware('permission:reports.view');
+                        ->middleware('permission:ai.view');
                     Route::get('/ai-insights/data', [\App\Http\Controllers\Admin\AiReportController::class, 'getForecastData'])
                         ->name('ai-insights.data')
-                        ->middleware('permission:reports.view');
+                        ->middleware('permission:ai.view');
                     Route::get('/', [\App\Http\Controllers\Admin\ReportController::class, 'index'])
                         ->name('index')
                         ->middleware('permission:reports.view');
@@ -660,7 +678,7 @@ Route::prefix('{salon_slug}')->middleware([\App\Http\Middleware\CheckSalonSlug::
                         ->middleware('permission:reports.customers');
                     Route::get('/inventory', [\App\Http\Controllers\Admin\ReportController::class, 'inventory'])
                         ->name('inventory')
-                        ->middleware('permission:reports.view');
+                        ->middleware('permission:inventory.view_reports');
                     Route::get('/transaction-details/{type}/{id}', [\App\Http\Controllers\Admin\ReportController::class, 'transactionDetails'])
                         ->name('transaction-details')
                         ->middleware('permission:reports.view');
@@ -668,7 +686,7 @@ Route::prefix('{salon_slug}')->middleware([\App\Http\Middleware\CheckSalonSlug::
                     // Report Exports
                     Route::get('/sales/export', [\App\Http\Controllers\Admin\ReportController::class, 'exportSales'])
                         ->name('sales.export')
-                        ->middleware('permission:reports.sales');
+                        ->middleware('permission:reports.sales|finance.export_reports');
                     Route::get('/appointments/export', [\App\Http\Controllers\Admin\ReportController::class, 'exportAppointments'])
                         ->name('appointments.export')
                         ->middleware('permission:reports.appointments');
@@ -686,7 +704,7 @@ Route::prefix('{salon_slug}')->middleware([\App\Http\Middleware\CheckSalonSlug::
                         ->middleware('permission:reports.customers');
                     Route::get('/inventory/export', [\App\Http\Controllers\Admin\ReportController::class, 'exportInventory'])
                         ->name('inventory.export')
-                        ->middleware('permission:reports.view');
+                        ->middleware('permission:inventory.view_reports');
                     Route::get('/transaction/{type}/{id}', [\App\Http\Controllers\Admin\ReportController::class, 'transactionDetails'])
                         ->name('transaction')
                         ->middleware('permission:reports.view');
@@ -706,19 +724,22 @@ Route::prefix('{salon_slug}')->middleware([\App\Http\Middleware\CheckSalonSlug::
 
 
 
-            // Salon Settings (SaaS)
-            Route::middleware(['auth', 'verified', 'role:salon_admin|manager', 'check_branch'])->group(function () {
-                // Mail Settings
-                Route::get('/settings/mail', [App\Http\Controllers\SaaS\SalonSettingsController::class, 'editMail'])->name('saas.settings.mail');
-                Route::put('/settings/mail', [App\Http\Controllers\SaaS\SalonSettingsController::class, 'updateMail'])->name('saas.settings.mail.update');
-                Route::post('/settings/mail/test', [App\Http\Controllers\SaaS\SalonSettingsController::class, 'testMail'])->name('saas.settings.mail.test');
-                Route::post('/settings/clear-cache', [App\Http\Controllers\SaaS\SalonSettingsController::class, 'clearCache'])->name('saas.settings.clear-cache');
+            // Mail Settings & Email Templates - Gated by Email Notifications plan feature & granular permissions (supports custom roles)
+            Route::middleware(['auth', 'verified', 'check_branch', 'plan_feature:Email Notifications', 'module:marketing'])->group(function () {
+                Route::get('/settings/mail', [App\Http\Controllers\SaaS\SalonSettingsController::class, 'editMail'])->name('saas.settings.mail')->middleware('permission:salon.manage_email_settings');
+                Route::put('/settings/mail', [App\Http\Controllers\SaaS\SalonSettingsController::class, 'updateMail'])->name('saas.settings.mail.update')->middleware('permission:salon.manage_email_settings');
+                Route::post('/settings/mail/test', [App\Http\Controllers\SaaS\SalonSettingsController::class, 'testMail'])->name('saas.settings.mail.test')->middleware('permission:salon.manage_email_settings');
+                Route::post('/settings/clear-cache', [App\Http\Controllers\SaaS\SalonSettingsController::class, 'clearCache'])->name('saas.settings.clear-cache')->middleware('permission:salon.manage_settings');
 
                 // Email Templates
-                Route::get('/settings/email-templates', [App\Http\Controllers\SaaS\SalonSettingsController::class, 'emailTemplates'])->name('saas.settings.email-templates');
-                Route::get('/settings/email-templates/{type}', [App\Http\Controllers\SaaS\SalonSettingsController::class, 'editEmailTemplate'])->name('saas.settings.email-templates.edit');
-                Route::put('/settings/email-templates/{type}', [App\Http\Controllers\SaaS\SalonSettingsController::class, 'updateEmailTemplate'])->name('saas.settings.email-templates.update');
-                Route::delete('/settings/email-templates/{type}', [App\Http\Controllers\SaaS\SalonSettingsController::class, 'deleteEmailTemplate'])->name('saas.settings.email-templates.delete');
+                Route::get('/settings/email-templates', [App\Http\Controllers\SaaS\SalonSettingsController::class, 'emailTemplates'])->name('saas.settings.email-templates')->middleware('permission:salon.manage_email_templates');
+                Route::get('/settings/email-templates/{type}', [App\Http\Controllers\SaaS\SalonSettingsController::class, 'editEmailTemplate'])->name('saas.settings.email-templates.edit')->middleware('permission:salon.manage_email_templates');
+                Route::put('/settings/email-templates/{type}', [App\Http\Controllers\SaaS\SalonSettingsController::class, 'updateEmailTemplate'])->name('saas.settings.email-templates.update')->middleware('permission:salon.manage_email_templates');
+                Route::delete('/settings/email-templates/{type}', [App\Http\Controllers\SaaS\SalonSettingsController::class, 'deleteEmailTemplate'])->name('saas.settings.email-templates.delete')->middleware('permission:salon.manage_email_templates');
+            });
+
+            // Salon Billing & Subscription (SaaS) - Restricted to Salon Admin & Manager
+            Route::middleware(['auth', 'verified', 'role:salon_admin|manager', 'check_branch'])->group(function () {
 
                 // Subscription Management
                 Route::get('/subscription', [App\Http\Controllers\SaaS\SubscriptionController::class, 'index'])->name('saas.subscription.index');
@@ -742,13 +763,13 @@ Route::prefix('{salon_slug}')->middleware([\App\Http\Middleware\CheckSalonSlug::
             });
 
             // SMS Setup Wizard
-            Route::middleware(['module:sms'])->group(function () {
+            Route::middleware(['plan_feature:SMS Notifications', 'module:sms', 'permission:salon.manage_settings'])->group(function () {
                 Route::get('/settings/sms-setup', [SmsSetupController::class, 'index'])->name('settings.sms-setup');
                 Route::post('/settings/sms-setup/test', [SmsSetupController::class, 'testSms'])->name('settings.sms-setup.test');
             });
 
             // WhatsApp Setup Wizard
-            Route::middleware(['module:whatsapp'])->group(function () {
+            Route::middleware(['plan_feature:WhatsApp Notifications', 'module:whatsapp', 'permission:salon.manage_settings'])->group(function () {
                 Route::get('/settings/whatsapp-setup', [WhatsappSetupController::class, 'index'])->name('settings.whatsapp-setup');
                 Route::post('/settings/whatsapp-setup/test', [WhatsappSetupController::class, 'testWhatsapp'])->name('settings.whatsapp-setup.test');
             });
@@ -808,19 +829,21 @@ Route::prefix('{salon_slug}')->middleware([\App\Http\Middleware\CheckSalonSlug::
     // Employee Routes (Group 2)
     Route::prefix('employee')->name('employee.')->middleware(['subscription', 'role:employee|salon_admin|manager|super_admin'])->group(function () {
         Route::get('/dashboard', [App\Http\Controllers\Staff\ScheduleController::class, 'index'])->name('dashboard');
-        Route::get('/appointments', [App\Http\Controllers\Staff\ScheduleController::class, 'appointments'])->name('appointments.index');
-        Route::get('/appointments/today', [App\Http\Controllers\Staff\ScheduleController::class, 'today'])->name('appointments.today');
-        Route::get('/appointments/upcoming', [App\Http\Controllers\Staff\ScheduleController::class, 'upcoming'])->name('appointments.upcoming');
-        Route::get('/appointments/completed', [App\Http\Controllers\Staff\ScheduleController::class, 'completed'])->name('appointments.completed');
-        Route::get('/bookings', [App\Http\Controllers\Admin\BookingController::class, 'index'])->middleware('permission:bookings.view')->name('employee.bookings.index');
-        Route::get('/bookings/{booking}', [App\Http\Controllers\Admin\BookingController::class, 'show'])->middleware('permission:bookings.view')->name('employee.bookings.show');
-        Route::get('/appointments/{id}', [App\Http\Controllers\Employee\AppointmentController::class, 'show'])->name('appointments.show');
-        Route::get('/appointments/{id}/check-slot', [App\Http\Controllers\Employee\AppointmentController::class, 'checkSlot'])->name('appointments.check-slot');
-        Route::post('/appointments/{id}/accept', [App\Http\Controllers\Employee\AppointmentController::class, 'accept'])->name('appointments.accept');
-        Route::post('/appointments/{id}/reject', [App\Http\Controllers\Employee\AppointmentController::class, 'reject'])->name('appointments.reject');
-        Route::post('/appointments/{id}/complete', [App\Http\Controllers\Employee\AppointmentController::class, 'complete'])->name('appointments.complete');
-        Route::post('/appointments/{id}/complete-payment', [App\Http\Controllers\Employee\AppointmentController::class, 'completeWithPayment'])->name('appointments.complete-payment');
-        Route::get('/earnings', [App\Http\Controllers\Staff\ScheduleController::class, 'earnings'])->name('earnings');
+        Route::middleware(['permission:bookings.view'])->group(function () {
+            Route::get('/appointments', [App\Http\Controllers\Staff\ScheduleController::class, 'appointments'])->name('appointments.index');
+            Route::get('/appointments/today', [App\Http\Controllers\Staff\ScheduleController::class, 'today'])->name('appointments.today');
+            Route::get('/appointments/upcoming', [App\Http\Controllers\Staff\ScheduleController::class, 'upcoming'])->name('appointments.upcoming');
+            Route::get('/appointments/completed', [App\Http\Controllers\Staff\ScheduleController::class, 'completed'])->name('appointments.completed');
+            Route::get('/bookings', [App\Http\Controllers\Admin\BookingController::class, 'index'])->name('employee.bookings.index');
+            Route::get('/bookings/{booking}', [App\Http\Controllers\Admin\BookingController::class, 'show'])->name('employee.bookings.show');
+            Route::get('/appointments/{id}', [App\Http\Controllers\Employee\AppointmentController::class, 'show'])->name('appointments.show');
+            Route::get('/appointments/{id}/check-slot', [App\Http\Controllers\Employee\AppointmentController::class, 'checkSlot'])->name('appointments.check-slot');
+            Route::post('/appointments/{id}/accept', [App\Http\Controllers\Employee\AppointmentController::class, 'accept'])->name('appointments.accept');
+            Route::post('/appointments/{id}/reject', [App\Http\Controllers\Employee\AppointmentController::class, 'reject'])->name('appointments.reject');
+            Route::post('/appointments/{id}/complete', [App\Http\Controllers\Employee\AppointmentController::class, 'complete'])->name('appointments.complete');
+            Route::post('/appointments/{id}/complete-payment', [App\Http\Controllers\Employee\AppointmentController::class, 'completeWithPayment'])->name('appointments.complete-payment');
+            Route::get('/earnings', [App\Http\Controllers\Staff\ScheduleController::class, 'earnings'])->name('earnings');
+        });
         Route::get('/profile', [App\Http\Controllers\Staff\ProfileController::class, 'edit'])->name('employee.profile.edit');
         Route::patch('/profile', [App\Http\Controllers\Staff\ProfileController::class, 'update'])->name('employee.profile.update');
         Route::delete('/profile', [App\Http\Controllers\Staff\ProfileController::class, 'destroy'])->name('employee.profile.destroy');

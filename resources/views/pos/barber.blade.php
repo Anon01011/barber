@@ -4,32 +4,175 @@
 
 @push('styles')
     @php
-        $themeColor = app(\App\Services\SettingsService::class)->getThemeColor();
-        $colorMap = [
-            'pink' => '#e83e8c',
-            'blue' => '#0d6efd',
-            'purple' => '#6f42c1',
-            'green' => '#198754',
-            'barber' => '#B45309'
-        ];
-        $colorRgbMap = [
-            'pink' => '232, 62, 140',
-            'blue' => '13, 110, 253',
-            'purple' => '111, 66, 193',
-            'green' => '25, 135, 84',
-            'barber' => '180, 83, 9'
-        ];
-        $themeHex = $colorMap[$themeColor] ?? '#0d6efd';
-        $themeRgb = $colorRgbMap[$themeColor] ?? '13, 110, 253';
+        $settingsService = app(\App\Services\SettingsService::class);
+        $activePalette = $settingsService->getThemePalette($salonId ?? null);
+        $themePrimary = $activePalette['primary'] ?? '#0b0f17';
+        $themeAccent = $activePalette['accent'] ?? '#c5a880';
+        $themeAccentHover = $activePalette['accent_hover'] ?? '#b38e5d';
+        $themeAccentLight = $activePalette['accent_light'] ?? 'rgba(197, 168, 128, 0.15)';
+        $themeTextOnAccent = $activePalette['text_on_accent'] ?? '#0b0f17';
+        $themeTextOnPrimary = $activePalette['text_on_primary'] ?? '#ffffff';
+        $themeBorder = $activePalette['border'] ?? '#1f293d';
+        $themeSurface = $activePalette['surface'] ?? '#111724';
+        $themeSidebar = $activePalette['sidebar'] ?? '#0b0f17';
+
+        // Calculate RGB components for theme accent
+        $hex = ltrim($themeAccent, '#');
+        if (strlen($hex) == 3) {
+            $r = hexdec(substr($hex, 0, 1) . substr($hex, 0, 1));
+            $g = hexdec(substr($hex, 1, 1) . substr($hex, 1, 1));
+            $b = hexdec(substr($hex, 2, 1) . substr($hex, 2, 1));
+        } else {
+            $r = hexdec(substr($hex, 0, 2));
+            $g = hexdec(substr($hex, 2, 2));
+            $b = hexdec(substr($hex, 4, 2));
+        }
+        $themeRgb = "$r, $g, $b";
     @endphp
     <!-- Modern Barber POS External Stylesheet -->
     <link rel="stylesheet" href="{{ asset('css/pos-barber.css') }}?v={{ file_exists(public_path('css/pos-barber.css')) ? filemtime(public_path('css/pos-barber.css')) : time() }}">
     <style>
         :root {
-            --theme-color: {{ $themeHex }} !important;
+            --theme-primary: {{ $themePrimary }} !important;
+            --theme-accent: {{ $themeAccent }} !important;
+            --theme-accent-hover: {{ $themeAccentHover }} !important;
+            --theme-accent-light: {{ $themeAccentLight }} !important;
+            --theme-text-on-accent: #ffffff !important;
+            --theme-text-on-primary: {{ $themeTextOnPrimary }} !important;
+            --theme-border: {{ $themeBorder }} !important;
+            --theme-surface: {{ $themeSurface }} !important;
+            --theme-sidebar: {{ $themeSidebar }} !important;
+            --theme-color: {{ $themeAccent }} !important;
             --theme-color-rgb: {{ $themeRgb }} !important;
-            --theme-color-light: rgba({{ $themeRgb }}, 0.08) !important;
-            --theme-color-hover: rgba({{ $themeRgb }}, 0.15) !important;
+            --theme-color-light: {{ $themeAccentLight }} !important;
+            --theme-color-hover: rgba({{ $themeRgb }}, 0.18) !important;
+        }
+
+        /* Ensure all active/selected items, buttons and pills with theme background display crisp white text */
+        .pos-item-card.is-selected,
+        .pos-item-card.selected {
+            background: var(--theme-color, #c5a880) !important;
+            border-color: var(--theme-color, #c5a880) !important;
+            color: #ffffff !important;
+        }
+        /* Force white on ALL children — overrides Bootstrap .text-muted !important etc */
+        .pos-item-card.is-selected *,
+        .pos-item-card.selected *,
+        .pos-item-card.is-selected:hover *,
+        .pos-item-card.selected:hover * {
+            color: #ffffff !important;
+            --bs-text-opacity: 1;
+        }
+        /* Explicitly neutralise Bootstrap utility colour classes on selected cards */
+        .pos-item-card.is-selected .text-muted,
+        .pos-item-card.selected .text-muted,
+        .pos-item-card.is-selected .text-dark,
+        .pos-item-card.selected .text-dark,
+        .pos-item-card.is-selected .text-secondary,
+        .pos-item-card.selected .text-secondary,
+        .pos-item-card.is-selected .text-body,
+        .pos-item-card.selected .text-body {
+            color: rgba(255,255,255,0.92) !important;
+            --bs-text-opacity: 1;
+        }
+        .pos-nav-pill.active,
+        .pos-nav-pill.active * {
+            color: #ffffff !important;
+        }
+        .pos-charge-btn,
+        .pos-charge-btn * {
+            color: #ffffff !important;
+        }
+        .pos-segment-btn.active,
+        .pos-segment-btn.active * {
+            color: #ffffff !important;
+        }
+        .pos-tip-pill.active {
+            color: #ffffff !important;
+        }
+
+        /* Sleek Compact Selected Customer Card in Order Panel */
+        .pos-order-header {
+            padding: 5px 8px !important;
+            border-bottom: 1px solid #e2e8f0 !important;
+        }
+        .pos-order-title {
+            font-size: 0.9rem !important;
+            font-weight: 700 !important;
+        }
+        .pos-selected-customer-card {
+            background: #f8fafc !important;
+            border: 1px solid #e2e8f0 !important;
+            border-radius: 6px !important;
+            padding: 4px 8px !important;
+            margin-top: 3px !important;
+            display: flex !important;
+            align-items: center !important;
+            justify-content: space-between !important;
+            gap: 6px !important;
+            min-height: 32px !important;
+            box-sizing: border-box !important;
+            transition: all 0.2s ease !important;
+        }
+        .pos-selected-customer-card:hover {
+            border-color: #cbd5e1 !important;
+            background: #ffffff !important;
+            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04) !important;
+        }
+        .pos-customer-avatar-icon {
+            width: 24px !important;
+            height: 24px !important;
+            min-width: 24px !important;
+            border-radius: 50% !important;
+            background: rgba({{ $themeRgb }}, 0.15) !important;
+            color: var(--theme-color, #c5a880) !important;
+            display: flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            font-size: 0.68rem !important;
+            flex-shrink: 0 !important;
+        }
+        .pos-clear-cust-btn {
+            width: 20px !important;
+            height: 20px !important;
+            min-width: 20px !important;
+            border-radius: 50% !important;
+            background: #f1f5f9 !important;
+            color: #94a3b8 !important;
+            border: 1px solid #e2e8f0 !important;
+            display: inline-flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            padding: 0 !important;
+            font-size: 0.65rem !important;
+            cursor: pointer !important;
+            transition: all 0.2s ease !important;
+        }
+        .pos-clear-cust-btn:hover {
+            background: #fee2e2 !important;
+            border-color: #fca5a5 !important;
+            color: #ef4444 !important;
+            transform: scale(1.05) !important;
+        }
+        .pos-btn-new-cust {
+            background: rgba({{ $themeRgb }}, 0.1) !important;
+            color: var(--theme-color, #c5a880) !important;
+            border: 1px solid rgba({{ $themeRgb }}, 0.3) !important;
+            font-size: 0.7rem !important;
+            font-weight: 600 !important;
+            padding: 2px 8px !important;
+            border-radius: 20px !important;
+            transition: all 0.2s ease !important;
+            display: inline-flex !important;
+            align-items: center !important;
+            gap: 3px !important;
+            height: 24px !important;
+        }
+        .pos-btn-new-cust:hover {
+            background: var(--theme-color, #c5a880) !important;
+            color: #ffffff !important;
+            border-color: var(--theme-color, #c5a880) !important;
+            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1) !important;
         }
 
         /* POS Barber Appointment Cards Styling */
@@ -332,7 +475,7 @@
         <!-- Main Workspace Row -->
         <div class="row g-2 pos-main-row flex-grow-1" style="min-height: 0; margin-top: 0;">
             <!-- Left Column: Catalog & Grid Area -->
-            <div class="col-12 col-lg-8 col-xl-8 col-xxl-9 pos-catalog-column">
+            <div class="col-12 pos-catalog-column" style="flex: 0 0 70%; max-width: 70%;">
                 <div class="pos-catalog-card">
                     <!-- Catalog Subheader: Search + Category Filter + Active Staff Filter Pill -->
                     <div class="pos-catalog-header">
@@ -667,23 +810,45 @@
             </div>
 
             <!-- Right Column: "Your order" Panel -->
-            <div class="col-12 col-lg-4 col-xl-4 col-xxl-3 pos-cart-column">
+            <div class="col-12 pos-cart-column" style="flex: 0 0 30%; max-width: 30%;">
                 <div class="pos-order-panel">
                     <!-- Order Header -->
-                    <div class="pos-order-header">
-                        <div class="d-flex justify-content-between align-items-center mb-1">
-                            <span class="pos-order-title">
-                                <i class="fas fa-receipt text-primary me-1"></i>Your order
-                            </span>
-                            <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2 fw-semibold" style="font-size: 0.75rem; border-radius: 6px;" data-bs-toggle="modal" data-bs-target="#addCustomerModal">
+                    <div class="pos-order-header py-1 px-2 border-bottom">
+                        <input type="hidden" id="customerId" value="">
+                        <input type="hidden" id="existingSaleId" value="">
+                        <input type="hidden" id="booking_id" value="">
+
+                        <div class="d-flex justify-content-between align-items-center gap-1" style="min-height: 28px;">
+                            <div class="d-flex align-items-center gap-2 min-w-0 flex-grow-1">
+                                <span class="pos-order-title flex-shrink-0" style="font-size: 0.88rem; font-weight: 700; white-space: nowrap;">
+                                    <i class="fas fa-receipt text-primary me-1"></i>Your order
+                                </span>
+
+                                <!-- Inline Selected Customer Pill directly next to "Your order" -->
+                                <div id="customerDisplay" class="d-none align-items-center gap-1 bg-light border border-secondary-subtle rounded-pill px-2 py-0 min-w-0 shadow-sm" style="height: 25px; max-width: calc(100% - 90px);">
+                                    <i class="fas fa-user-circle text-primary flex-shrink-0" style="font-size: 0.8rem;"></i>
+                                    <span class="fw-bold text-dark text-truncate" style="font-size: 0.75rem;" id="customerName"></span>
+                                    <span id="membershipInfo" class="d-none flex-shrink-0">
+                                        <span class="badge bg-success text-white" style="font-size: 0.52rem; padding: 1px 3px;" title="VIP"><i class="fas fa-star"></i><span id="membershipName" class="d-none"></span></span>
+                                    </span>
+                                    <span id="customerPhone" class="d-none"></span>
+                                    <span id="customerEmail" class="d-none"></span>
+                                    <button type="button" class="btn btn-sm btn-link p-0 text-decoration-none ms-1 flex-shrink-0" id="clearCustomerBtn" title="Remove customer" style="line-height: 1; border: none; background: transparent;">
+                                        <i class="fas fa-times-circle text-danger" style="font-size: 0.82rem;"></i>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- + New Customer Button -->
+                            <button type="button" class="btn btn-sm pos-btn-new-cust flex-shrink-0" data-bs-toggle="modal" data-bs-target="#addCustomerModal" title="Register New Customer" style="padding: 2px 8px; font-size: 0.72rem; border-radius: 20px;">
                                 <i class="fas fa-user-plus me-1"></i>New
                             </button>
                         </div>
 
-                        <!-- Customer Selection -->
-                        <div id="customerSearchSection" class="pos-customer-box">
+                        <!-- Customer Selection Dropdown (Only when walk-in / no customer selected) -->
+                        <div id="customerSearchSection" class="pos-customer-box p-0 mt-1">
                             <div class="position-relative">
-                                <select class="form-select form-select-sm" id="customerSelect">
+                                <select class="form-select form-select-sm" id="customerSelect" style="font-size: 0.78rem; height: 28px; padding: 2px 8px;">
                                     <option value="">Walk-in Customer</option>
                                     @foreach($customers as $customer)
                                         <option value="{{ $customer['id'] }}" data-name="{{ $customer['name'] }}"
@@ -694,31 +859,6 @@
                                 </select>
                             </div>
                         </div>
-
-                        <input type="hidden" id="customerId" value="">
-                        <input type="hidden" id="existingSaleId" value="">
-                        <input type="hidden" id="booking_id" value="">
-
-                        <!-- Customer Info Display Card (compact) -->
-                        <div id="customerDisplay" class="mt-1 px-2 py-1 bg-light rounded-2 border d-none">
-                            <div class="d-flex justify-content-between align-items-start">
-                                <div>
-                                    <div class="fw-bold text-dark" style="font-size: 0.8rem;" id="customerName"></div>
-                                    <div class="text-muted" style="font-size: 0.675rem;" id="customerPhone"></div>
-                                    <div class="text-muted" style="font-size: 0.675rem;" id="customerEmail"></div>
-                                    <div id="membershipInfo" class="mt-1 d-none">
-                                        <span class="badge bg-success text-white" style="font-size: 0.6rem;">
-                                            <i class="fas fa-star me-1"></i><span id="membershipName"></span>
-                                        </span>
-                                    </div>
-                                </div>
-                                <div class="d-flex gap-1">
-                                    <button class="btn btn-sm btn-outline-danger py-0 px-1" id="clearCustomerBtn" style="font-size: 0.7rem; border-radius: 4px;" title="Clear Customer">
-                                        <i class="fas fa-times"></i>
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
                     </div>
 
                     <!-- Scrollable Order Items Container (Grouped by Barber) -->
@@ -726,6 +866,7 @@
                         <div id="orderCardsContainer">
                             <!-- Dynamic Barber and Item cards rendered here by JS -->
                         </div>
+
 
                         <!-- Empty Placeholder (Modern Clean State) -->
                         <div id="emptyOrderPlaceholder" class="pos-empty-order-placeholder">
@@ -750,9 +891,12 @@
 
                     <!-- Order Summary & Checkout Footer -->
                     <div class="pos-order-summary">
-                        <!-- Selected Cart Items Breakdown -->
-                        <div id="cartItemsSummaryList" style="max-height: 160px; overflow-y: auto; margin-bottom: 6px;"></div>
-
+                        @if($aiOffPeakActive ?? false)
+                            <div class="alert alert-warning py-1 px-2 mb-1 rounded d-flex align-items-center justify-content-between" style="font-size: 0.72rem;">
+                                <span><i class="fas fa-bolt text-warning me-1"></i><strong>AI Off-Peak:</strong> 15% Morning Discount Active</span>
+                                <span class="badge bg-warning text-dark">9-11 AM</span>
+                            </div>
+                        @endif
                         <!-- Subtotal Line -->
                         <div class="pos-summary-line">
                             <span class="text-lbl">Subtotal</span>
@@ -934,7 +1078,7 @@
 
     <!-- Mobile Floating Sticky Checkout Bar (Visible only on mobile when items in cart) -->
     <div id="posMobileStickyBar" class="pos-mobile-sticky-checkout" style="display: none;">
-        <button type="button" class="btn btn-primary w-100 py-2 px-3 d-flex justify-content-between align-items-center fw-bold rounded-3 shadow-lg" id="btnStickyCheckout" style="background: #0D6EFD; color: #fff; border: none; font-size: 0.95rem;">
+        <button type="button" class="btn btn-primary w-100 py-2 px-3 d-flex justify-content-between align-items-center fw-bold rounded-3 shadow-lg" id="btnStickyCheckout" style="background: linear-gradient(135deg, var(--theme-accent, #c5a880) 0%, var(--theme-accent-hover, #b38e5d) 100%); color: var(--theme-text-on-accent, #fff); border: 1px solid var(--theme-accent, #c5a880); font-size: 0.95rem;">
             <span class="d-flex align-items-center">
                 <span class="badge bg-white text-primary rounded-pill me-2 px-2 py-1" id="mobileStickyItemCount">0 Items</span>
                 <span id="mobileStickyTotal">0.00</span>
@@ -3219,30 +3363,6 @@
                     } else {
                         $('#cartCogsRow').addClass('d-none');
                     }
-
-                    // Render selected items list in billing summary
-                    let summaryItemsHtml = '';
-                    if (cart.length > 0) {
-                        summaryItemsHtml = '<div class="d-flex justify-content-between align-items-center mb-1 pb-1 border-bottom">' +
-                            '<span class="text-uppercase fw-bold text-muted" style="font-size: 0.65rem;">Selected Items (' + cart.length + ')</span>' +
-                            '<span class="text-muted" style="font-size: 0.65rem;">Qty &middot; Price</span>' +
-                        '</div>';
-                        cart.forEach(item => {
-                            const iconClass = item.type === 'service' ? 'fa-cut text-primary' : (item.type === 'package' ? 'fa-gift text-warning' : 'fa-box text-success');
-                            const qty = parseFloat(item.quantity) || 1;
-                            const lineTotal = (parseFloat(item.price) || 0) * qty - (parseFloat(item.discount_amount) || 0);
-                            summaryItemsHtml += '<div class="d-flex justify-content-between align-items-center py-1 border-bottom border-light" style="font-size: 0.78rem;">' +
-                                '<div class="text-truncate me-2" style="max-width: 175px;" title="' + (item.name || '') + '">' +
-                                    '<i class="fas ' + iconClass + ' me-1" style="font-size: 0.70rem;"></i>' +
-                                    '<span class="fw-semibold text-dark">' + (item.name || 'Item') + '</span>' +
-                                    '<span class="badge bg-light text-dark border ms-1 px-1" style="font-size: 0.65rem;">&times;' + qty + '</span>' +
-                                '</div>' +
-                                '<div class="fw-bold text-dark text-nowrap">' + formatCurrency(lineTotal) + '</div>' +
-                            '</div>';
-                        });
-                        summaryItemsHtml += '<div class="mb-1"></div>';
-                    }
-                    $('#cartItemsSummaryList').html(summaryItemsHtml);
 
                     // Always show discount row so user can enter a discount
                     $('#cartDiscountRow').show();

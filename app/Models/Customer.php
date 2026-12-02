@@ -118,6 +118,29 @@ class Customer extends Model
     }
 
     /**
+     * Get the route key for the model (uses customer_id instead of raw DB id).
+     */
+    public function getRouteKeyName(): string
+    {
+        return !empty($this->customer_id) ? 'customer_id' : 'id';
+    }
+
+    /**
+     * Retrieve the model for a bound value (supports both customer_id and numeric id).
+     */
+    public function resolveRouteBinding($value, $field = null)
+    {
+        if (is_numeric($value)) {
+            $customer = $this->where('id', $value)->first();
+            if ($customer) {
+                return $customer;
+            }
+        }
+
+        return $this->where('customer_id', $value)->first() ?? abort(404);
+    }
+
+    /**
      * Get full name accessor
      */
     public function getFullNameAttribute(): string

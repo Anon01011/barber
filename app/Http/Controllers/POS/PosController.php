@@ -273,6 +273,11 @@ class PosController extends Controller
         $posReceiptArabic = $settings->get('pos_receipt_arabic', true, $salonId);
         $posReceiptArabicButton = $settings->get('pos_receipt_arabic_button', true, $salonId);
 
+        $offPeakPricingEnabled = (bool) $settings->get('enable_ai_dynamic_yield_pricing', false, $salonId);
+        $currentHour = (int) now()->hour;
+        $isOffPeakHours = ($currentHour >= 9 && $currentHour < 11);
+        $aiOffPeakActive = $offPeakPricingEnabled && $isOffPeakHours;
+
         $viewParam = request()->query('view');
         $isEmployee = auth()->check() && auth()->user()->hasRole('employee');
         if ($isEmployee || $viewParam === 'barber' || ($salon && (method_exists($salon, 'isBarber') ? $salon->isBarber() : $salon->business_type === 'barber'))) {
@@ -281,7 +286,7 @@ class PosController extends Controller
             $viewName = 'pos.index';
         }
 
-        return view($viewName, compact('services', 'categories', 'todayBookings', 'products', 'packages', 'memberships', 'customers', 'customersJson', 'staff', 'salonId', 'taxEnabled', 'taxEnabledPos', 'taxEnabledServices', 'taxRate', 'taxName', 'salonData', 'currencySymbol', 'acceptCash', 'acceptCard', 'acceptOnline', 'tipEnabled', 'posReceiptArabic', 'posReceiptArabicButton', 'bookingDate', 'inventoryEnabled'));
+        return view($viewName, compact('services', 'categories', 'todayBookings', 'products', 'packages', 'memberships', 'customers', 'customersJson', 'staff', 'salonId', 'taxEnabled', 'taxEnabledPos', 'taxEnabledServices', 'taxRate', 'taxName', 'salonData', 'currencySymbol', 'acceptCash', 'acceptCard', 'acceptOnline', 'tipEnabled', 'posReceiptArabic', 'posReceiptArabicButton', 'bookingDate', 'inventoryEnabled', 'aiOffPeakActive', 'offPeakPricingEnabled'));
     }
 
     /**

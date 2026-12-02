@@ -233,11 +233,24 @@ class Role extends SpatieRole
     }
 
     /**
-     * Check if the role is active.
+     * Check if the role is active, supporting both boolean (1/0) and string ('active'/'inactive') DB values.
      */
     public function isActive(): bool
     {
-        return $this->status;
+        $raw = $this->attributes['status'] ?? null;
+        if ($raw === null) {
+            return true;
+        }
+        if (is_string($raw)) {
+            $normalized = strtolower(trim($raw));
+            if (in_array($normalized, ['0', 'false', 'inactive', 'disabled'], true)) {
+                return false;
+            }
+            if (in_array($normalized, ['1', 'true', 'active', 'enabled'], true)) {
+                return true;
+            }
+        }
+        return (bool) $raw;
     }
 
     /**

@@ -535,6 +535,8 @@ class CustomerController extends Controller
                 'total_visits' => $totalVisits,
                 'last_visit' => $lastVisit,
                 'preferred_service' => $preferredService ?? 'None',
+                'loyalty_points' => (int) ($customer->loyalty_points ?? 0),
+                'is_vip' => ($customer->loyalty_points ?? 0) >= 1000,
                 'currency_symbol' => currency_symbol(),
                 'upcoming_bookings' => $upcomingBookings->map($mapBooking),
                 'past_bookings' => $pastBookings->map($mapBooking),
@@ -792,12 +794,20 @@ class CustomerController extends Controller
 
             $customer->update($data);
 
+            if (!$request->wantsJson() && !$request->ajax()) {
+                return back()->with('success', 'Customer notes updated successfully.');
+            }
+
             return response()->json([
                 'status' => 'success',
                 'message' => 'Customer notes updated successfully',
                 'customer' => $customer->only(['id', 'name', 'notes', 'medical_notes'])
             ]);
         } catch (\Exception $e) {
+            if (!$request->wantsJson() && !$request->ajax()) {
+                return back()->with('error', 'Failed to update customer notes: ' . $e->getMessage());
+            }
+
             return response()->json([
                 'status' => 'error',
                 'message' => 'Failed to update customer notes',
@@ -1359,7 +1369,8 @@ class CustomerController extends Controller
                 'bookings_change' => $bookingsChange ?? 0,
                 'spent_change' => $spentChange ?? 0,
                 'favorite_service' => $favoriteServiceName,
-                'unpaid_balance' => $unpaidBalance ?? 0
+                'unpaid_balance' => $unpaidBalance ?? 0,
+                'loyalty_points' => (int) ($customer->loyalty_points ?? 0),
             ];
 
         } catch (\Exception $e) {
@@ -1432,7 +1443,113 @@ class CustomerController extends Controller
             ];
         }
 
-        return view('admin.customers.details', compact('customer', 'stats', 'packageData'));
+        $loyaltyTransactions = $customer->loyaltyTransactions()
+            ->with(['creator', 'posSale', 'booking'])
+            ->latest()
+            ->get();
+
+        // Load reviews with sorting and pagination via booking relationship
+        $reviewSort = request('review_sort', 'newest');
+        $ratingsQuery = $customer->ratings()
+            ->with(['service', 'staff', 'booking']);
+
+        if ($reviewSort === 'oldest') {
+            $ratingsQuery->oldest();
+        } elseif ($reviewSort === 'highest') {
+            $ratingsQuery->orderBy('ratings.rating', 'desc')->latest();
+        } elseif ($reviewSort === 'lowest') {
+            $ratingsQuery->orderBy('ratings.rating', 'asc')->latest();
+        } else {
+            $ratingsQuery->latest();
+        }
+
+        $ratings = $ratingsQuery->paginate(10, ['*'], 'reviews_page')->withQueryString();
+        $averageRating = round((float) ($customer->ratings()->avg('ratings.rating') ?: 0), 1);
+        $totalReviewsCount = $customer->ratings()->count('ratings.id');
+
+        // AI Client Intelligence (Cadence, churn radar, predicted next visit, 1-tap rebooking)
+        try {
+            $aiAssistantEngine = app(\App\Services\AI\AiCustomerAssistantEngine::class);
+            $aiIntelligence = $aiAssistantEngine->getClientAiIntelligence($customer, $customer->salon);
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning("AI Intelligence generation error for customer {$customer->id}: " . $e->getMessage());
+            $aiIntelligence = null;
+        }
+
+        return view('admin.customers.details', compact(
+            'customer',
+            'stats',
+            'packageData',
+            'loyaltyTransactions',
+            'ratings',
+            'reviewSort',
+            'averageRating',
+            'totalReviewsCount',
+            'aiIntelligence'
+        ));
+    }
+
+    /**
+     * Adjust customer's loyalty points manually with required description/reason.
+     */
+    public function adjustLoyaltyPoints(Request $request, Customer $customer)
+    {
+        $user = auth()->user();
+        if ($customer->salon_id !== $user->salon_id && !$user->hasRole('super_admin')) {
+            abort(403, 'Unauthorized access to customer from another salon.');
+        }
+
+        if (!$user->can('customers.edit') && !$user->hasAnyRole(['salon_admin', 'super_admin'])) {
+            abort(403, 'You do not have permission to adjust loyalty points.');
+        }
+
+        $validated = $request->validate([
+            'points' => ['required', 'integer', 'not_in:0'],
+            'reason' => ['required', 'string', 'max:255'],
+            'type'   => ['nullable', 'string', 'in:manual_adjustment,bonus,refund_reversal'],
+        ]);
+
+        try {
+            $loyaltyService = app(\App\Services\LoyaltyService::class);
+            $tx = $loyaltyService->awardBonusPoints(
+                $customer,
+                (int) $validated['points'],
+                $validated['reason'],
+                $validated['type'] ?? 'manual_adjustment',
+                $customer->salon,
+                auth()->id()
+            );
+
+            if ($request->wantsJson() || $request->ajax()) {
+                return response()->json([
+                    'success' => true,
+                    'message' => 'Loyalty points adjusted successfully.',
+                    'balance' => $customer->loyalty_points,
+                    'transaction' => $tx,
+                ]);
+            }
+
+            return back()->with('success', 'Loyalty points updated successfully.');
+        } catch (\InvalidArgumentException $e) {
+            $msg = $e->getMessage();
+            if ($request->wantsJson() || $request->ajax()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => $msg,
+                ], 422);
+            }
+            return back()->with('error', $msg);
+        } catch (\Throwable $e) {
+            Log::error('Loyalty adjustment error for customer ' . $customer->id . ': ' . $e->getMessage());
+            $clientMsg = 'Unable to adjust loyalty points due to a server error. Please try again.';
+            if ($request->wantsJson() || $request->ajax()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => $clientMsg,
+                ], 422);
+            }
+            return back()->with('error', $clientMsg);
+        }
     }
 
     /**
@@ -1596,5 +1713,41 @@ class CustomerController extends Controller
                 'error' => $e->getMessage()
             ], 500);
         }
+    }
+
+    /**
+     * Get unmasked customer data (phone and email)
+     * Strictly protected by permission: view_unmasked_customer_data
+     */
+    public function unmaskData(Customer $customer)
+    {
+        $user = auth()->user();
+        if (!$user || (!$user->isSuperAdmin() && !$user->can('view_unmasked_customer_data') && !$user->hasRole('salon_admin'))) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Unauthorized. Missing view_unmasked_customer_data permission.'
+            ], 403);
+        }
+
+        // Verify salon tenant isolation
+        if (!$user->isSuperAdmin() && $customer->salon_id !== $user->salon_id) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Unauthorized action.'
+            ], 403);
+        }
+
+        return response()->json([
+            'status' => 'success',
+            'data' => [
+                'id' => $customer->id,
+                'name' => $customer->name,
+                'phone' => $customer->phone ?? 'N/A',
+                'email' => $customer->email ?? 'N/A',
+                'secondary_number' => $customer->secondary_number,
+                'country_code' => $customer->country_code ?? '+91',
+                'formatted_phone' => $customer->formatted_phone_with_code,
+            ]
+        ]);
     }
 }

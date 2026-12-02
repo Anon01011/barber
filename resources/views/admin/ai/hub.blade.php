@@ -1,630 +1,1277 @@
 @extends('layouts.app')
 
-@section('title', 'AI Copilot & Automation Command Center - ' . ($salon->name ?? 'Salon'))
+@section('title', 'AI Command Center — ' . ($salon->name ?? 'Salon'))
 
 @push('styles')
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
 <style>
-    .ai-hero-header {
-        background: linear-gradient(135deg, #1e1b4b 0%, #312e81 50%, #4338ca 100%);
-        border-radius: 20px;
-        padding: 24px 30px;
-        color: #ffffff;
-        box-shadow: 0 10px 30px rgba(49, 46, 129, 0.15);
-    }
-    .nav-tabs-ai {
-        border-bottom: 2px solid #e2e8f0;
-        gap: 8px;
-    }
-    .nav-tabs-ai .nav-link {
-        color: #475569;
-        font-weight: 600;
-        font-size: 0.95rem;
-        padding: 12px 20px;
-        border-radius: 12px 12px 0 0;
-        border: none;
-        border-bottom: 3px solid transparent;
-        transition: all 0.2s ease;
-    }
-    .nav-tabs-ai .nav-link:hover {
-        color: #4f46e5;
-        background: rgba(99, 102, 241, 0.05);
-    }
-    .nav-tabs-ai .nav-link.active {
-        color: #4f46e5;
-        background: #ffffff;
-        border-bottom-color: #4f46e5;
-    }
-    .ai-copilot-card {
-        background: #0f172a;
-        color: #ffffff;
-        border-radius: 20px;
-        border: 1px solid #1e293b;
-        box-shadow: 0 20px 40px rgba(15, 23, 42, 0.25);
-    }
-    .chat-box {
-        height: 440px;
-        overflow-y: auto;
-        padding: 20px;
-        background: rgba(15, 23, 42, 0.85);
-        border-radius: 14px;
-        border: 1px solid #1e293b;
-    }
-    .chat-box::-webkit-scrollbar {
-        width: 6px;
-    }
-    .chat-box::-webkit-scrollbar-thumb {
-        background: #334155;
-        border-radius: 10px;
-    }
-    .msg-user {
-        background: linear-gradient(135deg, #4f46e5, #6366f1);
-        color: #ffffff;
-        border-radius: 16px 16px 4px 16px;
-        padding: 14px 20px;
-        max-width: 82%;
-        margin-left: auto;
-        margin-bottom: 16px;
-        font-size: 0.94rem;
-        box-shadow: 0 6px 16px rgba(79, 70, 229, 0.35);
-        line-height: 1.5;
-    }
-    .msg-ai {
-        background: #1e293b;
-        color: #f8fafc;
-        border-radius: 16px 16px 16px 4px;
-        padding: 18px 22px;
-        max-width: 90%;
-        margin-right: auto;
-        margin-bottom: 16px;
-        border: 1px solid #334155;
-        font-size: 0.94rem;
-        line-height: 1.65;
-        box-shadow: 0 6px 18px rgba(0,0,0,0.3);
-    }
-    .action-btn-pill {
-        background: rgba(99, 102, 241, 0.14);
-        color: #c7d2fe;
-        border: 1px solid rgba(99, 102, 241, 0.3);
-        padding: 7px 15px;
-        border-radius: 30px;
-        font-size: 0.82rem;
-        font-weight: 500;
-        cursor: pointer;
-        transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-    }
-    .action-btn-pill:hover {
-        background: #4f46e5;
-        color: #ffffff;
-        border-color: #4f46e5;
-        transform: translateY(-2px);
-        box-shadow: 0 4px 12px rgba(79, 70, 229, 0.4);
-    }
-    .auto-workflow-card {
-        border: 1px solid #e2e8f0;
-        border-radius: 16px;
-        padding: 20px;
-        background: #ffffff;
-        transition: all 0.25s ease;
-        box-shadow: 0 2px 8px rgba(0,0,0,0.02);
-    }
-    .auto-workflow-card:hover {
-        transform: translateY(-3px);
-        box-shadow: 0 12px 24px rgba(0,0,0,0.06);
-        border-color: #cbd5e1;
-    }
-    .badge-ai-active {
-        background: rgba(16, 185, 129, 0.18);
-        color: #10b981;
-        border: 1px solid rgba(16, 185, 129, 0.35);
-        font-weight: 600;
-        padding: 5px 14px;
-        border-radius: 30px;
-        font-size: 0.78rem;
-    }
-    #copilotInput {
-        background-color: #0f172a !important;
-        color: #ffffff !important;
-        border: 1px solid #334155 !important;
-        font-size: 0.96rem !important;
-        border-top-left-radius: 12px !important;
-        border-bottom-left-radius: 12px !important;
-    }
-    #copilotInput:focus {
-        background-color: #1e293b !important;
-        color: #ffffff !important;
-        border-color: #6366f1 !important;
-        box-shadow: 0 0 0 0.25rem rgba(99, 102, 241, 0.25) !important;
-    }
-    .send-btn-gradient {
-        background: linear-gradient(135deg, #4f46e5, #7c3aed);
-        border: none;
-        color: white;
-        font-weight: 600;
-        border-top-right-radius: 12px !important;
-        border-bottom-right-radius: 12px !important;
-        padding-left: 24px;
-        padding-right: 24px;
-    }
-    .consultation-box {
-        background: #f8fafc;
-        border: 1px solid #e2e8f0;
-        border-radius: 16px;
-        padding: 24px;
-    }
-    .preview-card {
-        background: #0f172a;
-        color: #ffffff;
-        border-radius: 16px;
-        padding: 20px;
-    }
+/* ═══════════════════════════════════════════════════════
+   AI HUB — COMPACT SAAS DESIGN SYSTEM
+   ═══════════════════════════════════════════════════════ */
+:root {
+    --ai-indigo:   #4f46e5;
+    --ai-violet:   #7c3aed;
+    --ai-cyan:     #06b6d4;
+    --ai-emerald:  #10b981;
+    --ai-amber:    #f59e0b;
+    --ai-rose:     #f43f5e;
+    --ai-dark:     #0f172a;
+    --ai-dark2:    #1e293b;
+    --ai-dark3:    #334155;
+    --ai-muted:    #94a3b8;
+    --ai-border:   rgba(99,102,241,0.18);
+}
+
+/* ── Page shell ───────────────────────────────────────── */
+.ai-page-wrap { background: #f1f5f9; min-height: 100vh; }
+
+/* ── Top KPI strip ────────────────────────────────────── */
+.ai-kpi-strip {
+    display: grid;
+    grid-template-columns: repeat(4,1fr);
+    gap: 10px;
+    margin-bottom: 12px;
+}
+@media(max-width:900px){ .ai-kpi-strip{ grid-template-columns:repeat(2,1fr); } }
+.ai-kpi-tile {
+    background: #fff;
+    border-radius: 12px;
+    padding: 12px 16px;
+    border: 1px solid #e2e8f0;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    transition: box-shadow .2s;
+}
+.ai-kpi-tile:hover{ box-shadow: 0 4px 16px rgba(79,70,229,.08); }
+.ai-kpi-icon {
+    width: 38px; height: 38px; border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1rem; flex-shrink: 0;
+}
+.ai-kpi-label { font-size: .7rem; font-weight: 600; color: var(--ai-muted); letter-spacing: .04em; text-transform: uppercase; }
+.ai-kpi-value { font-size: 1.2rem; font-weight: 800; line-height: 1; color: #1e293b; }
+.ai-kpi-sub   { font-size: .7rem; color: var(--ai-muted); margin-top: 2px; }
+
+/* ── Hero banner ──────────────────────────────────────── */
+.ai-hero {
+    background: linear-gradient(135deg, #1e1b4b 0%, #312e81 55%, #4338ca 100%);
+    border-radius: 14px;
+    padding: 14px 20px;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+.ai-hero-title { font-size: 1.1rem; font-weight: 800; color: #fff; margin: 0; display: flex; align-items: center; gap: 8px; }
+.ai-hero-sub   { font-size: .78rem; color: rgba(255,255,255,.75); margin: 2px 0 0; }
+.ai-hero-badge { background: rgba(245,158,11,.2); color: #fcd34d; border: 1px solid rgba(245,158,11,.4); border-radius: 20px; padding: 3px 10px; font-size: .68rem; font-weight: 700; letter-spacing:.05em; }
+.ai-hero-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.ai-hero-btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: rgba(255,255,255,.12); color: #fff;
+    border: 1px solid rgba(255,255,255,.2); border-radius: 8px;
+    padding: 6px 14px; font-size: .78rem; font-weight: 600;
+    text-decoration: none; cursor: pointer; transition: background .2s;
+    white-space: nowrap;
+}
+.ai-hero-btn:hover{ background: rgba(255,255,255,.22); color: #fff; }
+.ai-hero-btn.primary{ background: rgba(99,102,241,.6); border-color: rgba(99,102,241,.8); }
+.ai-hero-btn.primary:hover{ background: var(--ai-indigo); }
+
+/* ── Tab nav ──────────────────────────────────────────── */
+.ai-tabs {
+    display: flex; gap: 4px;
+    background: #fff; border-radius: 12px 12px 0 0;
+    border: 1px solid #e2e8f0; border-bottom: none;
+    padding: 6px 10px 0;
+    overflow-x: auto;
+}
+.ai-tab-btn {
+    display: flex; align-items: center; gap: 6px;
+    padding: 7px 14px;
+    border: none; background: none;
+    color: #64748b; font-size: .78rem; font-weight: 600;
+    border-radius: 8px 8px 0 0;
+    border-bottom: 3px solid transparent;
+    cursor: pointer; white-space: nowrap;
+    transition: all .15s;
+}
+.ai-tab-btn:hover{ color: var(--ai-indigo); background: rgba(99,102,241,.05); }
+.ai-tab-btn.active{ color: var(--ai-indigo); border-bottom-color: var(--ai-indigo); background: rgba(99,102,241,.06); }
+.ai-tab-icon { font-size: .85rem; }
+
+/* ── Tab content wrapper ──────────────────────────────── */
+.ai-tab-content {
+    background: #fff; border-radius: 0 0 14px 14px;
+    border: 1px solid #e2e8f0; border-top: none;
+    padding: 16px;
+}
+.ai-pane { display: none; }
+.ai-pane.active { display: block; }
+
+/* ══════════════════════════════════════════════════════
+   TAB 1 — AI COPILOT
+   ══════════════════════════════════════════════════════ */
+.copilot-layout { display: grid; grid-template-columns: 1fr 320px; gap: 14px; }
+@media(max-width:900px){ .copilot-layout{ grid-template-columns:1fr; } }
+
+.chat-wrap {
+    background: var(--ai-dark); border-radius: 12px;
+    display: flex; flex-direction: column; overflow: hidden;
+    border: 1px solid var(--ai-dark3);
+    height: 480px;
+}
+.chat-header {
+    padding: 10px 16px; background: rgba(255,255,255,.04);
+    border-bottom: 1px solid var(--ai-dark3);
+    display: flex; align-items: center; gap: 10px;
+}
+.chat-header-avatar {
+    width: 30px; height: 30px; border-radius: 50%;
+    background: linear-gradient(135deg,var(--ai-indigo),var(--ai-violet));
+    display: flex; align-items: center; justify-content: center;
+    font-size: .9rem;
+}
+.chat-header-name { font-size: .82rem; font-weight: 700; color: #fff; }
+.chat-header-status { font-size: .68rem; color: var(--ai-emerald); display: flex; align-items: center; gap: 4px; }
+.chat-header-status::before { content:''; width:6px; height:6px; border-radius:50%; background:var(--ai-emerald); display:inline-block; }
+
+.chat-messages {
+    flex: 1; overflow-y: auto; padding: 14px;
+    display: flex; flex-direction: column; gap: 10px;
+    min-height: 0;
+}
+.chat-messages::-webkit-scrollbar { width: 4px; }
+.chat-messages::-webkit-scrollbar-thumb { background: var(--ai-dark3); border-radius: 4px; }
+
+.msg-user {
+    background: linear-gradient(135deg,var(--ai-indigo),var(--ai-violet));
+    color: #fff; border-radius: 14px 14px 2px 14px;
+    padding: 10px 14px; max-width: 80%; margin-left: auto;
+    font-size: .84rem; line-height: 1.5;
+    box-shadow: 0 4px 12px rgba(79,70,229,.35);
+}
+.msg-ai {
+    background: var(--ai-dark2); color: #f1f5f9;
+    border-radius: 14px 14px 14px 2px;
+    padding: 12px 16px; max-width: 92%; margin-right: auto;
+    border: 1px solid var(--ai-dark3);
+    font-size: .84rem; line-height: 1.65;
+}
+
+/* thinking chain */
+.think-toggle {
+    display: inline-flex; align-items: center; gap: 7px;
+    background: rgba(99,102,241,.1); border: 1px solid rgba(99,102,241,.25);
+    color: #a5b4fc; border-radius: 7px; padding: 5px 12px;
+    font-size: .74rem; font-weight: 600; cursor: pointer;
+    width: 100%; margin-bottom: 8px; transition: background .2s;
+}
+.think-toggle:hover{ background: rgba(99,102,241,.18); }
+.think-badge { margin-left: auto; background: rgba(99,102,241,.3); color: #c7d2fe; border-radius: 20px; padding: 1px 8px; font-size: .68rem; }
+.think-caret { font-size: .65rem; transition: transform .2s; }
+.think-caret.open { transform: rotate(180deg); }
+
+.think-steps {
+    display: none; flex-direction: column; gap: 0;
+    border: 1px solid rgba(99,102,241,.18); border-top: none;
+    border-radius: 0 0 7px 7px;
+    background: rgba(10,10,30,.5); padding: 6px 0;
+    margin-bottom: 8px;
+}
+.think-steps.show { display: flex; }
+.think-step {
+    display: flex; gap: 10px; align-items: flex-start;
+    padding: 6px 12px; border-bottom: 1px solid rgba(99,102,241,.07);
+    opacity: 0; transform: translateY(5px);
+    transition: opacity .3s ease, transform .3s ease;
+}
+.think-step:last-child { border-bottom: none; }
+.think-step.visible { opacity: 1; transform: none; }
+.think-step-num {
+    min-width: 20px; height: 20px; border-radius: 50%;
+    background: linear-gradient(135deg,var(--ai-indigo),var(--ai-violet));
+    color: #fff; font-size: .64rem; font-weight: 700;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0; margin-top: 1px;
+}
+.think-step-phase { font-size: .7rem; font-weight: 700; color: #a5b4fc; margin-bottom: 1px; }
+.think-step-detail { font-size: .68rem; color: #94a3b8; line-height: 1.4; }
+
+/* action chips */
+.chat-action-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.chat-action-chip {
+    background: rgba(99,102,241,.12); color: #c7d2fe;
+    border: 1px solid rgba(99,102,241,.28);
+    padding: 4px 12px; border-radius: 20px;
+    font-size: .72rem; font-weight: 500; cursor: pointer;
+    transition: all .2s;
+}
+.chat-action-chip:hover { background: var(--ai-indigo); color: #fff; border-color: var(--ai-indigo); transform: translateY(-1px); }
+
+/* chat input */
+.chat-input-row {
+    padding: 10px 12px;
+    border-top: 1px solid var(--ai-dark3);
+    display: flex; gap: 8px; align-items: center;
+}
+.chat-input {
+    flex: 1; background: rgba(255,255,255,.07) !important;
+    color: #fff !important; border: 1px solid var(--ai-dark3) !important;
+    border-radius: 8px !important; font-size: .84rem !important;
+    padding: 8px 12px !important; resize: none; min-height: 40px;
+    max-height: 100px; overflow-y: auto;
+}
+.chat-input:focus { border-color: var(--ai-indigo) !important; box-shadow: 0 0 0 3px rgba(99,102,241,.2) !important; outline: none !important; }
+.chat-input::placeholder { color: rgba(255,255,255,.35) !important; }
+.chat-send-btn {
+    background: linear-gradient(135deg,var(--ai-indigo),var(--ai-violet));
+    border: none; color: #fff; border-radius: 8px;
+    padding: 8px 16px; font-size: .82rem; font-weight: 600;
+    cursor: pointer; white-space: nowrap;
+    transition: opacity .2s;
+}
+.chat-send-btn:hover { opacity: .88; }
+.chat-send-btn:disabled { opacity: .5; cursor: not-allowed; }
+
+/* quick prompts sidebar */
+.copilot-sidebar { display: flex; flex-direction: column; gap: 12px; }
+.sidebar-card {
+    background: #f8fafc; border: 1px solid #e2e8f0;
+    border-radius: 12px; padding: 12px;
+}
+.sidebar-card-title {
+    font-size: .72rem; font-weight: 700; color: var(--ai-muted);
+    text-transform: uppercase; letter-spacing: .05em; margin-bottom: 8px;
+}
+.prompt-chip {
+    display: block; width: 100%;
+    background: #fff; border: 1px solid #e2e8f0;
+    border-radius: 8px; padding: 7px 10px;
+    font-size: .76rem; color: #374151; text-align: left;
+    cursor: pointer; margin-bottom: 6px;
+    transition: all .15s;
+}
+.prompt-chip:last-child { margin-bottom: 0; }
+.prompt-chip:hover { border-color: var(--ai-indigo); color: var(--ai-indigo); background: rgba(99,102,241,.04); }
+.prompt-chip i { margin-right: 6px; font-size: .78rem; }
+
+/* insight card */
+.ai-insight-card {
+    background: #fff; border-radius: 10px;
+    border: 1px solid #e2e8f0; padding: 10px 12px;
+    margin-bottom: 8px; display: flex; gap: 10px; align-items: flex-start;
+}
+.ai-insight-card:last-child { margin-bottom: 0; }
+.ai-insight-icon { font-size: 1.1rem; flex-shrink: 0; margin-top: 1px; }
+.ai-insight-title { font-size: .78rem; font-weight: 700; color: #1e293b; margin-bottom: 2px; }
+.ai-insight-desc  { font-size: .72rem; color: #64748b; line-height: 1.4; }
+
+/* ══════════════════════════════════════════════════════
+   TAB 2 — AUTONOMOUS ACTION CENTER
+   ══════════════════════════════════════════════════════ */
+.action-grid { display: grid; grid-template-columns: repeat(auto-fill,minmax(260px,1fr)); gap: 10px; }
+.action-card {
+    background: #fff; border: 1px solid #e2e8f0; border-radius: 12px;
+    padding: 14px 16px; transition: all .2s;
+    display: flex; flex-direction: column; gap: 8px;
+}
+.action-card:hover { border-color: #c7d2fe; box-shadow: 0 6px 18px rgba(99,102,241,.08); transform: translateY(-2px); }
+.action-card-header { display: flex; align-items: flex-start; gap: 10px; }
+.action-card-icon {
+    width: 36px; height: 36px; border-radius: 9px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1rem; flex-shrink: 0;
+}
+.action-card-title { font-size: .82rem; font-weight: 700; color: #1e293b; margin-bottom: 2px; }
+.action-card-desc  { font-size: .72rem; color: #64748b; line-height: 1.4; }
+.action-card-footer { display: flex; justify-content: space-between; align-items: center; margin-top: 2px; }
+.action-status-badge {
+    font-size: .68rem; font-weight: 600; padding: 2px 10px; border-radius: 20px;
+}
+.badge-auto { background: rgba(16,185,129,.12); color: #10b981; border: 1px solid rgba(16,185,129,.3); }
+.badge-manual { background: rgba(245,158,11,.12); color: #d97706; border: 1px solid rgba(245,158,11,.3); }
+.badge-ai { background: rgba(99,102,241,.12); color: var(--ai-indigo); border: 1px solid rgba(99,102,241,.3); }
+.action-btn {
+    padding: 5px 14px; border-radius: 7px; font-size: .74rem; font-weight: 600;
+    border: none; cursor: pointer; transition: all .2s;
+}
+
+/* ══════════════════════════════════════════════════════
+   TAB 3 — PREDICTIVE ANALYTICS
+   ══════════════════════════════════════════════════════ */
+.analytics-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+@media(max-width:768px){ .analytics-grid{ grid-template-columns:1fr; } }
+.analytics-card {
+    background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 14px;
+}
+.analytics-card-title { font-size: .78rem; font-weight: 700; color: #1e293b; display: flex; align-items: center; gap: 7px; margin-bottom: 10px; }
+.risk-row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 6px 0; border-bottom: 1px solid #f1f5f9; font-size: .78rem;
+}
+.risk-row:last-child { border-bottom: none; }
+.risk-name { color: #374151; font-weight: 500; }
+.risk-pct { padding: 2px 10px; border-radius: 20px; font-size: .68rem; font-weight: 700; }
+.risk-high   { background: rgba(244,63,94,.12); color: #f43f5e; }
+.risk-medium { background: rgba(245,158,11,.12); color: #d97706; }
+.risk-low    { background: rgba(16,185,129,.12);  color: #10b981; }
+
+/* ══════════════════════════════════════════════════════
+   TAB 4 — MARKETING STUDIO
+   ══════════════════════════════════════════════════════ */
+.marketing-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+@media(max-width:768px){ .marketing-layout{ grid-template-columns:1fr; } }
+.channel-toggle-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+.channel-toggle {
+    display: flex; align-items: center; gap: 6px;
+    padding: 5px 12px; border-radius: 7px; font-size: .76rem; font-weight: 600;
+    border: 1.5px solid #e2e8f0; cursor: pointer; transition: all .15s;
+    background: #f8fafc; color: #64748b; user-select: none;
+}
+.channel-toggle input { display: none; }
+.channel-toggle.active-ch { border-color: var(--ai-indigo); background: rgba(99,102,241,.08); color: var(--ai-indigo); }
+
+/* Channel toggle buttons */
+.channel-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 14px;
+    border-radius: 8px;
+    font-size: .8rem;
+    font-weight: 600;
+    border: 1.5px solid #cbd5e1;
+    background: #ffffff;
+    color: #475569;
+    cursor: pointer;
+    transition: all .15s ease;
+}
+.channel-btn:hover {
+    border-color: #6366f1;
+    color: #4f46e5;
+}
+.channel-btn.active {
+    border-color: #4f46e5;
+    background: rgba(99, 102, 241, 0.1);
+    color: #4f46e5;
+    box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.15);
+}
+.mkt-preview-tabs {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+.mkt-tab-btn {
+    background: #1e293b;
+    border: 1px solid #334155;
+    border-radius: 6px;
+    font-size: .72rem;
+    font-weight: 600;
+    padding: 4px 10px;
+    color: #94a3b8;
+    cursor: pointer;
+    transition: all .15s;
+}
+.mkt-tab-btn:hover {
+    color: #f8fafc;
+    border-color: #6366f1;
+}
+.mkt-tab-btn.active {
+    background: #4f46e5;
+    border-color: #4f46e5;
+    color: #ffffff;
+}
+
+.mkt-preview {
+    background: var(--ai-dark); border-radius: 12px;
+    padding: 14px; min-height: 200px; position: relative;
+}
+.mkt-preview-label {
+    font-size: .64rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em;
+    color: var(--ai-muted); margin-bottom: 8px;
+}
+.mkt-preview-text { font-size: .82rem; color: #f1f5f9; line-height: 1.65; white-space: pre-wrap; }
+.mkt-copy-btn {
+    position: absolute; top: 10px; right: 10px;
+    background: rgba(99,102,241,.25); border: 1px solid rgba(99,102,241,.4);
+    color: #a5b4fc; border-radius: 6px; padding: 4px 10px;
+    font-size: .7rem; cursor: pointer; transition: all .15s;
+}
+.mkt-copy-btn:hover { background: var(--ai-indigo); color: #fff; }
+
+/* ══════════════════════════════════════════════════════
+   TAB 5 — VISUAL CONSULTATION
+   ══════════════════════════════════════════════════════ */
+.consult-layout { display: grid; grid-template-columns: 340px 1fr; gap: 14px; }
+@media(max-width:900px) { .consult-layout{ grid-template-columns: 1fr; } }
+.consult-form-card {
+    background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 14px;
+}
+.consult-result {
+    background: var(--ai-dark); border-radius: 12px; padding: 16px;
+    min-height: 240px; color: #f1f5f9; overflow-y: auto; max-height: 580px;
+}
+
+/* ══════════════════════════════════════════════════════
+   TAB 6 — STAFF BRIEFING
+   ══════════════════════════════════════════════════════ */
+.briefing-layout { display: grid; grid-template-columns: 280px 1fr; gap: 14px; }
+@media(max-width:768px){ .briefing-layout{ grid-template-columns:1fr; } }
+.briefing-result {
+    background: linear-gradient(135deg,#1e1b4b,#312e81);
+    color: #fff; border-radius: 12px; padding: 16px; min-height: 200px;
+}
+
+/* ══════════════════════════════════════════════════════
+   SHARED UTILITIES
+   ══════════════════════════════════════════════════════ */
+.section-label {
+    font-size: .68rem; font-weight: 700; text-transform: uppercase;
+    letter-spacing: .06em; color: var(--ai-muted); margin-bottom: 8px;
+}
+.text-ai-indigo { color: var(--ai-indigo); }
+.bg-ai-indigo-soft { background: rgba(99,102,241,.08); }
+.spin { animation: spin .8s linear infinite; display: inline-block; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* Typing dots */
+.typing-dots { display:inline-flex; align-items:center; gap:4px; }
+.typing-dots span { width:7px; height:7px; border-radius:50%; background:#6366f1; display:inline-block; animation: tdot 1.1s ease-in-out infinite; }
+.typing-dots span:nth-child(2) { animation-delay:.18s; }
+.typing-dots span:nth-child(3) { animation-delay:.36s; }
+@keyframes tdot { 0%,80%,100%{transform:scale(.6);opacity:.4;} 40%{transform:scale(1);opacity:1;} }
+.form-control, .form-select {
+    font-size: .82rem !important; padding: .4rem .7rem !important;
+    border-radius: 8px !important;
+}
+.empty-state { text-align: center; padding: 32px 16px; }
+.empty-state i { font-size: 2.5rem; color: #cbd5e1; display: block; margin-bottom: 10px; }
+.empty-state p { font-size: .82rem; color: var(--ai-muted); }
 </style>
 @endpush
 
 @section('content')
-<div class="container-fluid py-4">
-    <!-- Hero Header Banner -->
-    <div class="ai-hero-header mb-4 d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+@php
+    $mods = $enabledModules ?? [
+        'inventory'    => $salon->canUseFeature('Inventory Management'),
+        'loyalty'      => $salon->canUseFeature('Loyalty Program'),
+        'whatsapp'     => $salon->canUseFeature('WhatsApp Notifications'),
+        'sms'          => $salon->canUseFeature('SMS Notifications'),
+        'marketing'    => $salon->canUseFeature('Email Notifications'),
+        'appointments' => $salon->canUseFeature('Booking System'),
+        'pos'          => $salon->canUseFeature('Point of Sale (POS)'),
+        'staff'        => $salon->canUseFeature('Staff Management'),
+        'commissions'  => $salon->canUseFeature('Commission Management'),
+        'reports'      => $salon->canUseFeature('Analytics & Reports'),
+        'feedback'     => $salon->canUseFeature('Customer Feedback & Reviews'),
+    ];
+@endphp
+<div class="ai-page-wrap px-3 py-3">
+
+    {{-- ── HERO HEADER ──────────────────────────────────────────────── --}}
+    <div class="ai-hero">
         <div>
-            <h1 class="h3 fw-bold mb-1 d-flex align-items-center gap-2">
-                <i class="fas fa-brain text-warning"></i> AI Command Center & Features Engine
-                <span class="badge bg-warning text-dark ms-2" style="font-size: 0.72rem; vertical-align: middle;">PRO AI</span>
+            <h1 class="ai-hero-title">
+                <i class="fas fa-brain"></i>
+                AI Command Center
+                <span class="ai-hero-badge">PRO AI</span>
             </h1>
-            <p class="mb-0 text-indigo-200" style="font-size: 0.95rem; opacity: 0.9;">
-                Autonomous AI reasoning, visual consultations, predictive analytics & marketing automations for <strong>{{ $salon->name }}</strong>
+            <p class="ai-hero-sub">
+                Autonomous reasoning · Predictive analytics · 1-click automations for
+                <strong style="color:#fff;">{{ $salon->name }}</strong>
+                @if($salon->business_type === 'barber')
+                    <span style="background:rgba(245,158,11,.2);color:#fcd34d;border-radius:4px;padding:1px 7px;font-size:.68rem;margin-left:6px;"><i class="bi bi-scissors me-1"></i> Barbershop</span>
+                @elseif($salon->business_type === 'salon')
+                    <span style="background:rgba(236,72,153,.2);color:#f9a8d4;border-radius:4px;padding:1px 7px;font-size:.68rem;margin-left:6px;"><i class="bi bi-brush me-1"></i> Salon</span>
+                @else
+                    <span style="background:rgba(16,185,129,.2);color:#6ee7b7;border-radius:4px;padding:1px 7px;font-size:.68rem;margin-left:6px;"><i class="bi bi-stars me-1"></i> Hybrid</span>
+                @endif
             </p>
         </div>
-        <div>
-            <a href="{{ route('admin.reports.ai-insights', ['salon_slug' => $salon->slug]) }}" class="btn btn-light rounded-pill px-4 fw-semibold text-indigo-900 shadow-sm">
-                <i class="fas fa-chart-line text-indigo-600 me-2"></i>AI Forecast Report
+        <div class="ai-hero-actions">
+            <a href="{{ route('admin.reports.ai-insights', ['salon_slug' => $salon->slug]) }}" class="ai-hero-btn">
+                <i class="fas fa-chart-line"></i> AI Forecast Report
             </a>
+            <button class="ai-hero-btn primary" onclick="triggerAutomation('morning_briefing')">
+                <i class="fas fa-coffee"></i> Morning Briefing
+            </button>
         </div>
     </div>
 
-    <!-- Multi-Tab Navigation -->
-    <ul class="nav nav-tabs nav-tabs-ai mb-4" id="aiTab" role="tablist">
-        <li class="nav-item" role="presentation">
-            <button class="nav-link active" id="copilot-tab" data-bs-toggle="tab" data-bs-target="#copilot-pane" type="button" role="tab"><i class="fas fa-robot me-2 text-indigo-500"></i>AI Business Copilot</button>
-        </li>
-        <li class="nav-item" role="presentation">
-            <button class="nav-link" id="consultation-tab" data-bs-toggle="tab" data-bs-target="#consultation-pane" type="button" role="tab"><i class="fas fa-scissors me-2 text-pink-500"></i>Hair & Beauty Consultations</button>
-        </li>
-        <li class="nav-item" role="presentation">
-            <button class="nav-link" id="predictive-tab" data-bs-toggle="tab" data-bs-target="#predictive-pane" type="button" role="tab"><i class="fas fa-chart-line me-2 text-blue-500"></i>Predictive Operations</button>
-        </li>
-        <li class="nav-item" role="presentation">
-            <button class="nav-link" id="marketing-tab" data-bs-toggle="tab" data-bs-target="#marketing-pane" type="button" role="tab"><i class="fas fa-bullhorn me-2 text-amber-500"></i>Marketing & Growth</button>
-        </li>
-        <li class="nav-item" role="presentation">
-            <button class="nav-link" id="assistant-tab" data-bs-toggle="tab" data-bs-target="#assistant-pane" type="button" role="tab"><i class="fab fa-whatsapp me-2 text-emerald-500"></i>WhatsApp Assistant</button>
-        </li>
-    </ul>
-
-    <div class="tab-content" id="aiTabContent">
-        <!-- TAB 1: AI BUSINESS COPILOT -->
-        <div class="tab-pane fade show active" id="copilot-pane" role="tabpanel">
-            <div class="row g-4">
-                <div class="col-lg-7">
-                    <div class="card ai-copilot-card h-100 border-0">
-                        <div class="card-header bg-transparent border-bottom border-slate-800 pt-4 px-4 pb-3 d-flex justify-content-between align-items-center">
-                            <div class="d-flex align-items-center">
-                                <div class="bg-indigo-600 text-white rounded-circle p-2 me-3 d-flex align-items-center justify-content-center shadow" style="width: 44px; height: 44px; background: #4f46e5;">
-                                    <i class="fas fa-robot fa-lg"></i>
-                                </div>
-                                <div>
-                                    <h5 class="fw-bold mb-0 text-white">Salon AI Business Copilot</h5>
-                                    <small class="text-slate-400">Ask natural questions: "Why was revenue lower this month?"</small>
-                                </div>
-                            </div>
-                            <span class="badge-ai-active"><i class="fas fa-circle me-1 small"></i> System Active</span>
-                        </div>
-
-                        <div class="card-body px-4 py-4 d-flex flex-column">
-                            <div id="chatBox" class="chat-box mb-3 flex-grow-1">
-                                <div class="msg-ai">
-                                    <div class="fw-bold text-white mb-2"><i class="fas fa-robot text-indigo-400 me-2" style="color: #818cf8;"></i>Salon Copilot Assistant</div>
-                                    <div>Hello! I am your AI Salon Copilot. Ask me anything or select a quick query:</div>
-                                    <div class="mt-3 d-flex flex-wrap gap-2">
-                                        <button type="button" class="action-btn-pill" onclick="sendQuickQuery('Why was revenue lower this month?')">
-                                            <i class="fas fa-search-dollar me-1"></i> Root Cause: Revenue Drop?
-                                        </button>
-                                        <button type="button" class="action-btn-pill" onclick="sendQuickQuery('Who is my top performing staff?')">
-                                            <i class="fas fa-award me-1"></i> Top Staff Leaderboard
-                                        </button>
-                                        <button type="button" class="action-btn-pill" onclick="sendQuickQuery('How much revenue did we make today?')">
-                                            <i class="fas fa-wallet me-1"></i> Revenue MTD
-                                        </button>
-                                        <button type="button" class="action-btn-pill" onclick="sendQuickQuery('Which items are low in stock?')">
-                                            <i class="fas fa-boxes me-1"></i> Stock Alerts
-                                        </button>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <form id="copilotForm" onsubmit="handleCopilotSubmit(event)" class="mt-auto">
-                                <div class="input-group">
-                                    <input type="text" id="copilotInput" class="form-control" placeholder="Ask AI Copilot e.g. Why was revenue lower this month?..." autocomplete="off">
-                                    <button class="btn send-btn-gradient" type="submit" id="sendBtn">
-                                        <i class="fas fa-paper-plane me-1"></i> Ask AI
-                                    </button>
-                                </div>
-                            </form>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="col-lg-5">
-                    <div class="card border-0 shadow-sm rounded-4 h-100 p-4 bg-white">
-                        <h5 class="fw-bold text-dark mb-3"><i class="fas fa-bolt text-warning me-2"></i>1-Click Autonomous Actions</h5>
-                        <p class="text-muted small mb-4">Trigger instant AI interventions based on real database analytics.</p>
-                        
-                        <div class="d-flex flex-column gap-3">
-                            <div class="auto-workflow-card">
-                                <div class="d-flex justify-content-between align-items-center">
-                                    <div>
-                                        <h6 class="fw-bold mb-1 text-dark">Run Churn Re-Engagement</h6>
-                                        <small class="text-muted">Target 90+ day inactive clients with 20% off offer.</small>
-                                    </div>
-                                    <button class="btn btn-outline-primary btn-sm rounded-pill" onclick="triggerAutomation('run_churn_campaign')">Execute</button>
-                                </div>
-                            </div>
-
-                            <div class="auto-workflow-card">
-                                <div class="d-flex justify-content-between align-items-center">
-                                    <div>
-                                        <h6 class="fw-bold mb-1 text-dark">Generate Inventory PO</h6>
-                                        <small class="text-muted">Create draft purchase order for stockouts.</small>
-                                    </div>
-                                    <button class="btn btn-outline-success btn-sm rounded-pill" onclick="triggerAutomation('generate_po')">Draft PO</button>
-                                </div>
-                            </div>
-
-                            <div class="auto-workflow-card">
-                                <div class="d-flex justify-content-between align-items-center">
-                                    <div>
-                                        <h6 class="fw-bold mb-1 text-dark">Trigger No-Show Confirmations</h6>
-                                        <small class="text-muted">Send WhatsApp verifications to high-risk bookings.</small>
-                                    </div>
-                                    <button class="btn btn-outline-warning text-dark btn-sm rounded-pill" onclick="triggerAutomation('trigger_noshow_confirmations')">Send Confirmations</button>
-                                </div>
-                            </div>
-
-                            <div class="auto-workflow-card">
-                                <div class="d-flex justify-content-between align-items-center">
-                                    <div>
-                                        <h6 class="fw-bold mb-1 text-dark">Activate Off-Peak Discount</h6>
-                                        <small class="text-muted">Fill slow 9 AM - 11 AM weekday slots with 15% discount.</small>
-                                    </div>
-                                    <button class="btn btn-outline-info btn-sm rounded-pill" onclick="triggerAutomation('run_offpeak_discount')">Activate</button>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
+    {{-- ── KPI STRIP ────────────────────────────────────────────────── --}}
+    @php
+        $churnPct = $aiData['churn_risk']['churn_rate_percentage'] ?? 0;
+        $retentionPct = max(0, round(100 - $churnPct, 1));
+        $churnRiskCount = $aiData['churn_risk']['high_risk_count'] ?? 0;
+        $predictedRev = $aiData['forecast']['projected_30day_revenue'] ?? 0;
+        $avgOccupancy = $aiData['staff_yield']['avg_salon_occupancy'] ?? 0;
+    @endphp
+    <div class="ai-kpi-strip">
+        <div class="ai-kpi-tile">
+            <div class="ai-kpi-icon" style="background:rgba(99,102,241,.1);color:var(--ai-indigo);">
+                <i class="fas fa-percentage"></i>
+            </div>
+            <div>
+                <div class="ai-kpi-label">Retention Rate</div>
+                <div class="ai-kpi-value">{{ $retentionPct }}%</div>
+                <div class="ai-kpi-sub">{{ $aiData['churn_risk']['total_customers_evaluated'] ?? 0 }} clients evaluated</div>
             </div>
         </div>
+        <div class="ai-kpi-tile">
+            <div class="ai-kpi-icon" style="background:rgba(244,63,94,.1);color:var(--ai-rose);">
+                <i class="fas fa-user-slash"></i>
+            </div>
+            <div>
+                <div class="ai-kpi-label">Churn Risk</div>
+                <div class="ai-kpi-value" style="color:var(--ai-rose);">{{ $churnRiskCount }}</div>
+                <div class="ai-kpi-sub">clients flagged (&gt;45d idle)</div>
+            </div>
+        </div>
+        <div class="ai-kpi-tile">
+            <div class="ai-kpi-icon" style="background:rgba(16,185,129,.1);color:var(--ai-emerald);">
+                <i class="fas fa-chart-line"></i>
+            </div>
+            <div>
+                <div class="ai-kpi-label">Predicted Revenue</div>
+                <div class="ai-kpi-value" style="color:var(--ai-emerald);">{{ format_currency($predictedRev) }}</div>
+                <div class="ai-kpi-sub">30-day forecast</div>
+            </div>
+        </div>
+        <div class="ai-kpi-tile">
+            <div class="ai-kpi-icon" style="background:rgba(245,158,11,.1);color:var(--ai-amber);">
+                <i class="fas fa-chair"></i>
+            </div>
+            <div>
+                <div class="ai-kpi-label">Staff Occupancy</div>
+                <div class="ai-kpi-value" style="color:var(--ai-amber);">{{ $avgOccupancy }}%</div>
+                <div class="ai-kpi-sub">{{ $aiData['staff_yield']['total_staff'] ?? 0 }} active staff</div>
+            </div>
+        </div>
+    </div>
 
-        <!-- TAB 2: AI VISUAL CONSULTATIONS -->
-        <div class="tab-pane fade" id="consultation-pane" role="tabpanel">
-            <div class="row g-4">
-                <div class="col-lg-6">
-                    <div class="consultation-box shadow-sm">
-                        <h5 class="fw-bold text-dark mb-3"><i class="fas fa-scissors text-pink-500 me-2"></i>AI Hair & Beauty Consultation Engine</h5>
-                        <p class="text-muted small">Face shape analysis, haircut recommendation, hair color matching & skincare consultation.</p>
-                        
-                        <form id="consultationForm" onsubmit="runAiConsultation(event)">
-                            <div class="row g-3 mb-3">
-                                <div class="col-md-6">
-                                    <label class="form-label fw-semibold text-secondary small">Consultation Type</label>
-                                    <select class="form-select" id="consultType" onchange="toggleConsultFields()">
-                                        <option value="hair">Hairstyle & Cut Recommendation</option>
-                                        <option value="hair_color">Hair Color & Shade Recommendation</option>
-                                        <option value="skin_beauty">Skin & Beauty Consultation</option>
-                                    </select>
-                                </div>
-                                <div class="col-md-6">
-                                    <label class="form-label fw-semibold text-secondary small">Face Shape / Skin Type</label>
-                                    <select class="form-select" id="faceShapeInput">
-                                        <option value="oval">Oval (Versatile)</option>
-                                        <option value="round">Round (Soft Angles)</option>
-                                        <option value="square">Square (Defined Jawline)</option>
-                                        <option value="heart">Heart (Wider Forehead)</option>
-                                        <option value="diamond">Diamond (High Cheekbones)</option>
-                                    </select>
-                                </div>
-                            </div>
+    {{-- ── TABS ─────────────────────────────────────────────────────── --}}
+    <div class="ai-tabs" id="aiTabBar">
+        <button class="ai-tab-btn active" data-pane="pane-copilot">
+            <i class="fas fa-robot ai-tab-icon text-indigo-500"></i> AI Copilot
+        </button>
+        <button class="ai-tab-btn" data-pane="pane-actions">
+            <i class="fas fa-bolt ai-tab-icon" style="color:var(--ai-amber);"></i> Automations
+        </button>
+        <button class="ai-tab-btn" data-pane="pane-analytics">
+            <i class="fas fa-chart-network ai-tab-icon" style="color:var(--ai-cyan);"></i> Predictive Radar
+        </button>
+        <button class="ai-tab-btn" data-pane="pane-marketing">
+            <i class="fas fa-megaphone ai-tab-icon" style="color:var(--ai-rose);"></i> Marketing Studio
+        </button>
+        @if($salon->business_type !== 'barber')
+        <button class="ai-tab-btn" data-pane="pane-consultation">
+            <i class="fas fa-magic ai-tab-icon" style="color:#a855f7;"></i> Visual Consultation
+        </button>
+        @else
+        <button class="ai-tab-btn" data-pane="pane-consultation">
+            <i class="fas fa-scissors ai-tab-icon" style="color:#a855f7;"></i> Grooming Consultation
+        </button>
+        @endif
+        <button class="ai-tab-btn" data-pane="pane-briefing">
+            <i class="fas fa-coffee ai-tab-icon" style="color:var(--ai-emerald);"></i> Shift Briefing
+        </button>
+    </div>
 
-                            <div class="row g-3 mb-4">
-                                <div class="col-md-6">
-                                    <label class="form-label fw-semibold text-secondary small">Occasion / Event</label>
-                                    <select class="form-select" id="occasionInput">
-                                        <option value="daily">Daily Casual Wear</option>
-                                        <option value="wedding">Wedding / Bridal</option>
-                                        <option value="party">Party / Gala Evening</option>
-                                        <option value="corporate">Corporate / Executive</option>
-                                    </select>
-                                </div>
-                                <div class="col-md-6">
-                                    <label class="form-label fw-semibold text-secondary small">Primary Skin Concern / Goal</label>
-                                    <select class="form-select" id="concernInput">
-                                        <option value="dullness">Dullness & Radiance Glow</option>
-                                        <option value="dehydration">Dehydration & Dryness</option>
-                                        <option value="pigmentation">Pigmentation & Dark Spots</option>
-                                        <option value="acne_prone">Acne-Prone / Breakouts</option>
-                                        <option value="severe_acne">Severe Inflammation (Dermatologist Check)</option>
-                                    </select>
-                                </div>
-                            </div>
+    <div class="ai-tab-content">
 
-                            <button type="submit" class="btn btn-pink text-white w-100 rounded-pill fw-semibold py-2" style="background: linear-gradient(135deg, #ec4899, #d946ef);">
-                                <i class="fas fa-wand-magic-sparkles me-2"></i>Generate AI Recommendations
-                            </button>
-                        </form>
-                    </div>
-                </div>
+        {{-- ══════════════════════════════════════════════════════════
+             PANE 1: AI BUSINESS COPILOT
+        ══════════════════════════════════════════════════════════ --}}
+        <div class="ai-pane active" id="pane-copilot">
+            <div class="copilot-layout">
 
-                <div class="col-lg-6">
-                    <div class="preview-card h-100 shadow-sm d-flex flex-column justify-content-between">
+                {{-- LEFT: Chat stream --}}
+                <div class="chat-wrap">
+                    <div class="chat-header">
+                        <div class="chat-header-avatar"><i class="bi bi-robot fs-5 text-indigo-400"></i></div>
                         <div>
-                            <h5 class="fw-bold text-white mb-3"><i class="fas fa-sparkles text-warning me-2"></i>AI Recommendations & Service Match</h5>
-                            <div id="consultationResultBox">
-                                <div class="text-center text-slate-400 py-5">
-                                    <i class="fas fa-user-sparkles fa-3x mb-3 opacity-50"></i>
-                                    <p>Select consultation parameters and click <strong>Generate AI Recommendations</strong> to receive instant recommendations.</p>
-                                </div>
-                            </div>
+                            <div class="chat-header-name">{{ $salon->name }} AI Copilot</div>
+                            <div class="chat-header-status"><span style="color:#10b981;">&#9679;</span> Online &middot; Live data &middot; Smart reasoning</div>
                         </div>
-                        <div class="mt-4 pt-3 border-top border-slate-800 text-slate-400 small d-flex justify-content-between">
-                            <span><i class="fas fa-shield-alt text-emerald-400 me-1"></i> Medical Disclaimer Active</span>
-                            <span>Real Database Matching</span>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- TAB 3: PREDICTIVE OPERATIONS -->
-        <div class="tab-pane fade" id="predictive-pane" role="tabpanel">
-            <div class="row g-4">
-                <!-- No Show Prediction -->
-                <div class="col-md-6 col-lg-4">
-                    <div class="card border-0 shadow-sm rounded-4 h-100 p-4 bg-white">
-                        <div class="d-flex justify-content-between align-items-center mb-3">
-                            <h6 class="fw-bold text-dark mb-0"><i class="fas fa-user-slash text-danger me-2"></i>AI No-Show Risk Detector</h6>
-                        </div>
-                        <p class="text-muted small">Evaluates booking lead times & client history to prevent empty slots.</p>
-                        
-                        <div class="bg-light rounded-3 p-3 mb-3">
-                            <div class="d-flex justify-content-between text-muted small mb-1">
-                                <span>Total Analyzed:</span>
-                                <strong>{{ $aiData['no_show_risk']['summary']['total_analyzed'] ?? 0 }} bookings</strong>
-                            </div>
-                            <div class="d-flex justify-content-between text-muted small mb-1">
-                                <span>High Risk Bookings:</span>
-                                <strong class="text-danger">{{ $aiData['no_show_risk']['summary']['high_risk_count'] ?? 0 }}</strong>
-                            </div>
-                            <div class="d-flex justify-content-between text-muted small">
-                                <span>Est. Loss Reduction:</span>
-                                <strong class="text-success">{{ $aiData['no_show_risk']['summary']['no_show_rate_reduction_estimate'] ?? '38%' }}</strong>
-                            </div>
-                        </div>
-
-                        <button class="btn btn-outline-danger w-100 rounded-pill btn-sm fw-semibold" onclick="triggerAutomation('trigger_noshow_confirmations')">
-                            <i class="fab fa-whatsapp me-1"></i> Send WhatsApp Verifications
-                        </button>
-                    </div>
-                </div>
-
-                <!-- Seasonal & Event Demand Surges -->
-                <div class="col-md-6 col-lg-4">
-                    <div class="card border-0 shadow-sm rounded-4 h-100 p-4 bg-white">
-                        <div class="d-flex justify-content-between align-items-center mb-3">
-                            <h6 class="fw-bold text-dark mb-0"><i class="fas fa-calendar-alt text-warning me-2"></i>AI Demand Surge Predictor</h6>
-                        </div>
-                        <p class="text-muted small">Predicts upcoming festive, wedding & holiday service spikes.</p>
-                        
-                        <div class="d-flex flex-column gap-2 mb-3">
-                            @foreach($aiData['demand_surges']['predicted_surges'] ?? [] as $surge)
-                                <div class="border rounded p-2 bg-slate-50">
-                                    <div class="fw-bold text-dark small">{{ $surge['category'] }}</div>
-                                    <div class="text-success small font-weight-bold">{{ $surge['surge_percentage'] }}</div>
-                                    <small class="text-muted">{{ $surge['reason'] }}</small>
-                                </div>
-                            @endforeach
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Inventory Reorder Prediction -->
-                <div class="col-md-6 col-lg-4">
-                    <div class="card border-0 shadow-sm rounded-4 h-100 p-4 bg-white">
-                        <div class="d-flex justify-content-between align-items-center mb-3">
-                            <h6 class="fw-bold text-dark mb-0"><i class="fas fa-boxes text-info me-2"></i>AI Inventory Depletion</h6>
-                        </div>
-                        <p class="text-muted small">Calculates product depletion rates & auto-reorders.</p>
-                        
-                        <div class="bg-light rounded-3 p-3 mb-3">
-                            <div class="d-flex justify-content-between text-muted small mb-1">
-                                <span>Low Stock Items:</span>
-                                <strong class="text-warning">{{ count($aiData['inventory_forecast'] ?? []) }} items</strong>
-                            </div>
-                            <div class="d-flex justify-content-between text-muted small">
-                                <span>Reorder Recommendation:</span>
-                                <strong class="text-dark">Auto Purchase Order</strong>
-                            </div>
-                        </div>
-
-                        <button class="btn btn-outline-info w-100 rounded-pill btn-sm fw-semibold" onclick="triggerAutomation('generate_po')">
-                            <i class="fas fa-file-invoice me-1"></i> Generate Draft PO
-                        </button>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- TAB 4: MARKETING & GROWTH -->
-        <div class="tab-pane fade" id="marketing-pane" role="tabpanel">
-            <div class="row g-4">
-                <div class="col-lg-6">
-                    <div class="card border-0 shadow-sm rounded-4 p-4 bg-white">
-                        <h5 class="fw-bold text-dark mb-3"><i class="fas fa-bullhorn text-amber-500 me-2"></i>AI Multi-Channel Campaign Generator</h5>
-                        <p class="text-muted small">Automatically generates high-converting WhatsApp, SMS, Email & Instagram copy.</p>
-                        
-                        <form id="marketingForm" onsubmit="generateCampaign(event)">
-                            <div class="row g-3 mb-3">
-                                <div class="col-md-6">
-                                    <label class="form-label fw-semibold text-secondary small">Campaign Theme</label>
-                                    <select class="form-select" id="campaignType">
-                                        <option value="festival">Festive & Holiday Special</option>
-                                        <option value="birthday">Birthday & Anniversary Offer</option>
-                                        <option value="winback">Customer Winback (Inactive 90 Days)</option>
-                                        <option value="weekend">Weekend Pampering Refresh</option>
-                                    </select>
-                                </div>
-                                <div class="col-md-6">
-                                    <label class="form-label fw-semibold text-secondary small">Discount / Offer Value</label>
-                                    <input type="text" class="form-control" id="discountInput" value="20% OFF">
-                                </div>
-                            </div>
-                            <button type="submit" class="btn btn-amber text-dark fw-semibold w-100 rounded-pill py-2" style="background-color: #f59e0b;">
-                                <i class="fas fa-sparkles me-2"></i>Generate Campaign Copy
+                        <div class="ms-auto d-flex align-items-center gap-2">
+                            <button onclick="clearCopilotChat()" title="Clear conversation" style="background:transparent;border:none;color:#94a3b8;font-size:.82rem;cursor:pointer;padding:3px 7px;border-radius:6px;transition:background .15s;" onmouseover="this.style.background='rgba(255,255,255,.08)'" onmouseout="this.style.background='transparent'">
+                                <i class="bi bi-trash3"></i>
                             </button>
-                        </form>
-
-                        <div id="campaignResultBox" class="mt-4 d-none">
-                            <div class="d-flex justify-content-between align-items-center mb-2">
-                                <h6 class="fw-bold text-dark mb-0"><i class="fab fa-whatsapp text-success me-1"></i> Generated WhatsApp Copy:</h6>
-                                <span class="badge bg-indigo-600 text-white rounded-pill" id="variationBadge">VAR-1</span>
-                            </div>
-                            <div class="p-3 bg-light rounded border text-secondary small mb-3" id="whatsappCopy"></div>
-
-                            <h6 class="fw-bold text-dark mb-2"><i class="fas fa-envelope text-primary me-1"></i> Generated Email Newsletter Copy:</h6>
-                            <div class="p-3 bg-light rounded border text-secondary small mb-3">
-                                <div><strong>Subject:</strong> <span id="emailSubjectCopy"></span></div>
-                                <hr class="my-2">
-                                <div id="emailBodyCopy"></div>
-                            </div>
-
-                            <h6 class="fw-bold text-dark mb-2"><i class="fab fa-instagram text-danger me-1"></i> Generated Instagram Caption:</h6>
-                            <div class="p-3 bg-light rounded border text-secondary small" id="instaCopy"></div>
+                            <span style="font-size:.68rem;background:rgba(16,185,129,.15);color:#10b981;border-radius:20px;padding:2px 9px;border:1px solid rgba(16,185,129,.3);">
+                                <i class="bi bi-database-fill" style="font-size:.6rem;"></i> DB-Live
+                            </span>
                         </div>
+                    </div>
+
+                    <div class="chat-messages" id="chatMessages">
+                        <div class="msg-ai" id="welcomeMsg">
+                            <div style="display:flex;align-items:center;gap:7px;margin-bottom:7px;">
+                                <i class="bi bi-cpu-fill text-indigo-400 me-1"></i>
+                                <strong style="font-size:.8rem;">{{ $salon->name }} AI Copilot ready</strong>
+                            </div>
+                            <div style="font-size:.82rem;line-height:1.6;" id="welcomeGreeting">
+                                Hello! I'm your AI business assistant for <strong>{{ $salon->name }}</strong>. I'm connected to your live data — appointments, revenue, clients, staff, and inventory. Ask me anything about your business.
+                            </div>
+                            <div class="chat-action-chips" style="margin-top:10px;">
+                                <span class="chat-action-chip" onclick="quickPrompt('Give me a full revenue breakdown for today vs yesterday')"><i class="bi bi-graph-up-arrow text-success me-1"></i> Today vs yesterday</span>
+                                <span class="chat-action-chip" onclick="quickPrompt('Which clients have not visited in 60 days or more?')"><i class="bi bi-person-x text-danger me-1"></i> Lapsed clients</span>
+                                <span class="chat-action-chip" onclick="quickPrompt('What is the average ticket size this week?')"><i class="bi bi-receipt text-info me-1"></i> Avg ticket</span>
+                                <span class="chat-action-chip" onclick="quickPrompt('Show staff utilization and idle time report')"><i class="bi bi-person-badge text-warning me-1"></i> Staff report</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="chat-input-row">
+                        <textarea class="chat-input" id="copilotInput" rows="1"
+                            placeholder="Ask anything about your business…"
+                            onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendCopilotMessage();}"></textarea>
+                        <button class="chat-send-btn" id="chatSendBtn" onclick="sendCopilotMessage()" title="Send message">
+                            <i class="bi bi-send-fill"></i>
+                        </button>
                     </div>
                 </div>
 
-                <div class="col-lg-6">
-                    <div class="card border-0 shadow-sm rounded-4 p-4 bg-white mb-4">
-                        <h5 class="fw-bold text-dark mb-3"><i class="fas fa-users-cog text-indigo-600 me-2"></i>AI RFM Customer Segmentation</h5>
-                        <p class="text-muted small">Dynamically classifies client database into targeted spending cohorts.</p>
-                        
-                        <div class="row g-3 text-center">
-                            <div class="col-6 col-md-3">
-                                <div class="p-3 bg-indigo-50 text-indigo-900 rounded-3">
-                                    <h4 class="fw-bold mb-0 text-indigo-600">{{ $aiData['customer_segmentation']['segments']['vip_champions'] ?? 0 }}</h4>
-                                    <small class="fw-semibold">VIP Champions</small>
-                                </div>
-                            </div>
-                            <div class="col-6 col-md-3">
-                                <div class="p-3 bg-emerald-50 text-emerald-900 rounded-3">
-                                    <h4 class="fw-bold mb-0 text-emerald-600">{{ $aiData['customer_segmentation']['segments']['regular_loyalists'] ?? 0 }}</h4>
-                                    <small class="fw-semibold">Regulars</small>
-                                </div>
-                            </div>
-                            <div class="col-6 col-md-3">
-                                <div class="p-3 bg-blue-50 text-blue-900 rounded-3">
-                                    <h4 class="fw-bold mb-0 text-blue-600">{{ $aiData['customer_segmentation']['segments']['new_clients'] ?? 0 }}</h4>
-                                    <small class="fw-semibold">New Clients</small>
-                                </div>
-                            </div>
-                            <div class="col-6 col-md-3">
-                                <div class="p-3 bg-rose-50 text-rose-900 rounded-3">
-                                    <h4 class="fw-bold mb-0 text-rose-600">{{ $aiData['customer_segmentation']['segments']['at_risk_inactive'] ?? 0 }}</h4>
-                                    <small class="fw-semibold">At-Risk</small>
-                                </div>
-                            </div>
-                        </div>
+                {{-- RIGHT: Sidebar --}}
+                <div class="copilot-sidebar">
+                    <div class="sidebar-card">
+                        <div class="sidebar-card-title">Quick Prompts</div>
+                        <button class="prompt-chip" onclick="quickPrompt('What is today\'s appointment schedule and revenue forecast?')">
+                            <i class="fas fa-calendar-day text-indigo-400"></i>Today's schedule & forecast
+                        </button>
+                        <button class="prompt-chip" onclick="quickPrompt('Which clients are at risk of churning this month?')">
+                            <i class="fas fa-user-slash" style="color:var(--ai-rose);"></i>Churn risk clients
+                        </button>
+                        @if($mods['inventory'])
+                        <button class="prompt-chip" onclick="quickPrompt('Show me inventory items running low this week')">
+                            <i class="fas fa-box-open" style="color:var(--ai-amber);"></i>Low inventory alert
+                        </button>
+                        @endif
+                        @if($mods['staff'])
+                        <button class="prompt-chip" onclick="quickPrompt('Which staff member had highest revenue this month?')">
+                            <i class="fas fa-trophy" style="color:var(--ai-amber);"></i>Top staff performer
+                        </button>
+                        @endif
+                        <button class="prompt-chip" onclick="quickPrompt('What are the most popular services this month?')">
+                            <i class="fas fa-star" style="color:var(--ai-indigo);"></i>Popular services
+                        </button>
+                        @if($salon->business_type === 'barber')
+                        <button class="prompt-chip" onclick="quickPrompt('Who should handle the next walk-in client?')">
+                            <i class="fas fa-chair" style="color:var(--ai-cyan);"></i>Walk-in chair rotation
+                        </button>
+                        @endif
                     </div>
 
-                    <!-- Birthday & Anniversary Milestone Tracker -->
-                    <div class="card border-0 shadow-sm rounded-4 p-4 bg-white">
-                        <div class="d-flex justify-content-between align-items-center mb-3">
-                            <h5 class="fw-bold text-dark mb-0"><i class="fas fa-gift text-pink-500 me-2"></i>Upcoming Birthday Offers</h5>
+                    @if(count($aiData['executive_summary'] ?? []) > 0)
+                    <div class="sidebar-card">
+                        <div class="sidebar-card-title">Live AI Insights</div>
+                        @foreach($aiData['executive_summary'] ?? [] as $idx => $bullet)
+                        <div class="ai-insight-card">
+                            <div class="ai-insight-icon">
+                                @if($idx === 0) <i class="bi bi-cash-stack text-success"></i>
+                                @elseif($idx === 1) <i class="bi bi-exclamation-triangle text-danger"></i>
+                                @elseif($idx === 2) <i class="bi bi-calendar2-week text-primary"></i>
+                                @else <i class="bi bi-box-seam text-warning"></i>
+                                @endif
+                            </div>
+                            <div class="ai-insight-desc" style="color:#334155;font-size:.73rem;">
+                                {!! preg_replace('/\*\*(.*?)\*\*/', '<strong style="color:#0f172a;">$1</strong>', e($bullet)) !!}
+                            </div>
                         </div>
-                        <p class="text-muted small mb-3">Automated detection of client birthdays & anniversary dates in next 7 days.</p>
-                        
-                        <div class="d-flex justify-content-between align-items-center p-3 bg-light rounded-3 mb-3">
+                        @endforeach
+                    </div>
+                    @endif
+                </div>
+            </div>
+        </div>
+
+        {{-- ══════════════════════════════════════════════════════════
+             PANE 2: AUTONOMOUS ACTION CENTER
+        ══════════════════════════════════════════════════════════ --}}
+        <div class="ai-pane" id="pane-actions">
+            <div class="section-label mb-3"><i class="fas fa-bolt me-1"></i> 1-Click Autonomous AI Automations</div>
+            <div class="action-grid">
+
+                @if($mods['appointments'])
+                <div class="action-card">
+                    <div class="action-card-header">
+                        <div class="action-card-icon" style="background:rgba(99,102,241,.1);color:var(--ai-indigo);"><i class="bi bi-calendar2-plus"></i></div>
+                        <div>
+                            <div class="action-card-title">48-Hour Slow Slot Filler</div>
+                            <div class="action-card-desc">Detects empty chair windows in next 48h and auto-sends WhatsApp offers to relevant clients.</div>
+                        </div>
+                    </div>
+                    <div class="action-card-footer">
+                        <span class="action-status-badge badge-auto">Auto WhatsApp</span>
+                        <button class="action-btn" style="background:var(--ai-indigo);color:#fff;" onclick="triggerAutomation('fill_slow_slots')">
+                            <i class="fas fa-play me-1"></i> Run Now
+                        </button>
+                    </div>
+                </div>
+
+                <div class="action-card">
+                    <div class="action-card-header">
+                        <div class="action-card-icon" style="background:rgba(244,63,94,.1);color:var(--ai-rose);"><i class="bi bi-shield-check"></i></div>
+                        <div>
+                            <div class="action-card-title">Smart No-Show Shield</div>
+                            <div class="action-card-desc">Scores bookings by no-show risk (0–100%) and auto-sends 24h confirmation nudges.</div>
+                        </div>
+                    </div>
+                    <div class="action-card-footer">
+                        <span class="action-status-badge badge-auto">Risk Scoring</span>
+                        <button class="action-btn" style="background:var(--ai-rose);color:#fff;" onclick="triggerAutomation('trigger_noshow_confirmations')">
+                            <i class="fas fa-shield-alt me-1"></i> Activate
+                        </button>
+                    </div>
+                </div>
+                @endif
+
+                <div class="action-card">
+                    <div class="action-card-header">
+                        <div class="action-card-icon" style="background:rgba(245,158,11,.1);color:var(--ai-amber);"><i class="bi bi-arrow-repeat"></i></div>
+                        <div>
+                            <div class="action-card-title">Churn Recovery Campaign</div>
+                            <div class="action-card-desc">Re-engages lapsed clients who haven't visited in 45+ days with personalized offers.</div>
+                        </div>
+                    </div>
+                    <div class="action-card-footer">
+                        <span class="action-status-badge badge-manual">{{ $churnRiskCount }} at-risk</span>
+                        <button class="action-btn" style="background:var(--ai-amber);color:#fff;" onclick="triggerAutomation('run_churn_campaign')">
+                            <i class="fas fa-envelope me-1"></i> Launch
+                        </button>
+                    </div>
+                </div>
+
+                @if($mods['inventory'])
+                <div class="action-card">
+                    <div class="action-card-header">
+                        <div class="action-card-icon" style="background:rgba(6,182,212,.1);color:var(--ai-cyan);"><i class="bi bi-box-seam"></i></div>
+                        <div>
+                            <div class="action-card-title">Burn-Rate Auto-PO Generator</div>
+                            <div class="action-card-desc">Calculates stock depletion velocity and auto-drafts supplier purchase orders before stockout.</div>
+                        </div>
+                    </div>
+                    <div class="action-card-footer">
+                        <span class="action-status-badge badge-ai">Velocity-Based</span>
+                        <button class="action-btn" style="background:var(--ai-cyan);color:#fff;" onclick="triggerAutomation('generate_po')">
+                            <i class="fas fa-file-invoice me-1"></i> Generate PO
+                        </button>
+                    </div>
+                </div>
+                @endif
+
+                @if($mods['loyalty'])
+                <div class="action-card">
+                    <div class="action-card-header">
+                        <div class="action-card-icon" style="background:rgba(168,85,247,.1);color:#a855f7;"><i class="bi bi-award"></i></div>
+                        <div>
+                            <div class="action-card-title">VIP Loyalty Points Disbursal</div>
+                            <div class="action-card-desc">Awards bonus loyalty points to top-tier clients to boost retention and word-of-mouth.</div>
+                        </div>
+                    </div>
+                    <div class="action-card-footer">
+                        <span class="action-status-badge badge-ai">Loyalty Engine</span>
+                        <button class="action-btn" style="background:#a855f7;color:#fff;" onclick="triggerAutomation('reward_vip_customers')">
+                            <i class="fas fa-crown me-1"></i> Award Points
+                        </button>
+                    </div>
+                </div>
+                @endif
+
+                @if($mods['appointments'])
+                <div class="action-card">
+                    <div class="action-card-header">
+                        <div class="action-card-icon" style="background:rgba(16,185,129,.1);color:var(--ai-emerald);"><i class="bi bi-tag"></i></div>
+                        <div>
+                            <div class="action-card-title">Off-Peak Discount Activation</div>
+                            <div class="action-card-desc">Applies 15% auto-discount to slow 9–11 AM weekday slots to boost occupancy.</div>
+                        </div>
+                    </div>
+                    <div class="action-card-footer">
+                        <span class="action-status-badge badge-manual">Off-Peak</span>
+                        <button class="action-btn" style="background:var(--ai-emerald);color:#fff;" onclick="triggerAutomation('run_offpeak_discount')">
+                            <i class="fas fa-tag me-1"></i> Activate
+                        </button>
+                    </div>
+                </div>
+
+                <div class="action-card">
+                    <div class="action-card-header">
+                        <div class="action-card-icon" style="background:rgba(99,102,241,.1);color:var(--ai-indigo);"><i class="bi bi-calendar-check"></i></div>
+                        <div>
+                            <div class="action-card-title">Smart Slot Recommender</div>
+                            <div class="action-card-desc">Suggests optimal re-booking slots based on each client's personal visit cadence.</div>
+                        </div>
+                    </div>
+                    <div class="action-card-footer">
+                        <span class="action-status-badge badge-ai">Cadence AI</span>
+                        <button class="action-btn" style="background:var(--ai-indigo);color:#fff;" onclick="triggerAutomation('recommend_slots')">
+                            <i class="fas fa-calendar-check me-1"></i> Run
+                        </button>
+                    </div>
+                </div>
+                @endif
+
+                <div class="action-card">
+                    <div class="action-card-header">
+                        <div class="action-card-icon" style="background:rgba(245,158,11,.1);color:var(--ai-amber);"><i class="bi bi-bullseye"></i></div>
+                        <div>
+                            <div class="action-card-title">Milestone WhatsApp Campaign</div>
+                            <div class="action-card-desc">Sends congratulatory offers to clients reaching booking or loyalty milestones.</div>
+                        </div>
+                    </div>
+                    <div class="action-card-footer">
+                        <span class="action-status-badge badge-auto">Auto-Trigger</span>
+                        <button class="action-btn" style="background:var(--ai-amber);color:#fff;" onclick="triggerAutomation('send_milestone_offers')">
+                            <i class="fas fa-gift me-1"></i> Send
+                        </button>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        {{-- ══════════════════════════════════════════════════════════
+             PANE 3: PREDICTIVE ANALYTICS RADAR
+        ══════════════════════════════════════════════════════════ --}}
+        <div class="ai-pane" id="pane-analytics">
+            <div class="analytics-grid">
+
+                {{-- No-Show Risk Radar --}}
+                @php
+                    $noShowList = array_merge(
+                        $aiData['no_show_risk']['high_risk_list'] ?? [],
+                        $aiData['no_show_risk']['medium_risk_list'] ?? []
+                    );
+                    $atRiskCustomers = $aiData['churn_risk']['high_risk_customers'] ?? [];
+                    $topServices = $aiData['service_matrix'] ?? [];
+                @endphp
+                <div class="analytics-card">
+                    <div class="analytics-card-title">
+                        <i class="bi bi-shield-check text-danger me-1"></i> No-Show Risk Radar
+                        <span style="font-size:.68rem;background:rgba(244,63,94,.1);color:var(--ai-rose);border-radius:20px;padding:1px 8px;font-weight:600;">
+                            {{ count($noShowList) }} flagged
+                        </span>
+                    </div>
+                    @if(count($noShowList) > 0)
+                        @foreach(array_slice($noShowList, 0, 6) as $booking)
+                        <div class="risk-row">
                             <div>
-                                <span class="fw-bold text-dark">Upcoming Milestones This Week:</span>
-                                <div class="text-muted small">{{ $aiData['milestones']['total_upcoming_milestones'] ?? 0 }} client celebrations</div>
+                                <div class="risk-name">{{ $booking['customer_name'] ?? 'Unknown' }}</div>
+                                <div style="font-size:.68rem;color:var(--ai-muted);">{{ $booking['service_name'] ?? 'Service' }} · {{ $booking['booking_date'] ?? '' }} {{ $booking['start_time'] ?? '' }}</div>
                             </div>
-                            <button class="btn btn-outline-pink btn-sm rounded-pill" onclick="triggerAutomation('send_milestone_offers')">
-                                Dispatch Offers
-                            </button>
+                            <span class="risk-pct {{ ($booking['risk_score'] ?? 0) >= 60 ? 'risk-high' : (($booking['risk_score'] ?? 0) >= 35 ? 'risk-medium' : 'risk-low') }}">
+                                {{ $booking['risk_score'] ?? 0 }}%
+                            </span>
                         </div>
+                        @endforeach
+                        <button class="btn btn-sm mt-3 w-100 fw-semibold" style="background:var(--ai-rose);color:#fff;border-radius:8px;font-size:.76rem;" onclick="triggerAutomation('trigger_noshow_confirmations')">
+                            <i class="fas fa-shield-alt me-1"></i> Send All Confirmations
+                        </button>
+                    @else
+                        <div class="empty-state" style="padding:16px;">
+                            <i class="fas fa-shield-check" style="color:var(--ai-emerald);font-size:2rem;display:block;margin-bottom:8px;"></i>
+                            <p style="font-size:.78rem;color:var(--ai-muted);margin:0;">No high-risk upcoming bookings detected</p>
+                        </div>
+                    @endif
+                </div>
+
+                {{-- Churn Prediction --}}
+                <div class="analytics-card">
+                    <div class="analytics-card-title">
+                        <i class="bi bi-graph-down-arrow text-warning me-1"></i> Churn Prediction
+                        <span class="ms-auto" style="font-size:.68rem;color:var(--ai-muted);">{{ $churnRiskCount }} flagged</span>
+                    </div>
+                    @if(count($atRiskCustomers) > 0)
+                        @foreach(array_slice($atRiskCustomers, 0, 6) as $cr)
+                        <div class="risk-row">
+                            <div>
+                                <div class="risk-name">{{ $cr['name'] ?? 'Unknown' }}</div>
+                                <div style="font-size:.68rem;color:var(--ai-muted);">Idle {{ $cr['days_since_last_visit'] ?? '?' }}d · Spent {{ format_currency($cr['total_spent'] ?? 0) }}</div>
+                            </div>
+                            <span class="risk-pct risk-high">{{ $cr['risk_score'] ?? 75 }}%</span>
+                        </div>
+                        @endforeach
+                        <button class="btn btn-sm mt-3 w-100 fw-semibold" style="background:var(--ai-amber);color:#fff;border-radius:8px;font-size:.76rem;" onclick="triggerAutomation('run_churn_campaign')">
+                            <i class="fas fa-envelope me-1"></i> Launch Recovery Campaign
+                        </button>
+                    @else
+                        <div class="empty-state" style="padding:16px;">
+                            <i class="fas fa-users" style="color:var(--ai-emerald);font-size:2rem;display:block;margin-bottom:8px;"></i>
+                            <p style="font-size:.78rem;color:var(--ai-muted);margin:0;">All clients are actively returning</p>
+                        </div>
+                    @endif
+                </div>
+
+                {{-- Top Services --}}
+                <div class="analytics-card">
+                    <div class="analytics-card-title">
+                        <i class="bi bi-star-fill text-primary me-1"></i> Top Revenue Services
+                    </div>
+                    @forelse($topServices as $i => $svc)
+                    <div class="risk-row">
+                        <div>
+                            <span style="font-size:.68rem;background:rgba(99,102,241,.1);color:var(--ai-indigo);border-radius:4px;padding:1px 6px;margin-right:6px;">
+                                #{{ $i+1 }}
+                            </span>
+                            <span class="risk-name">{{ $svc['name'] ?? 'Service' }}</span>
+                        </div>
+                        <span style="font-size:.74rem;color:var(--ai-muted);">{{ $svc['completed_bookings'] ?? 0 }} bookings · {{ format_currency($svc['total_revenue'] ?? 0) }}</span>
+                    </div>
+                    @empty
+                        <div class="empty-state" style="padding:16px;">
+                            <p style="font-size:.78rem;color:var(--ai-muted);margin:0;">No completed booking data yet</p>
+                        </div>
+                    @endforelse
+                </div>
+
+                {{-- Revenue & Demand --}}
+                <div class="analytics-card">
+                    <div class="analytics-card-title">
+                        <i class="bi bi-bar-chart-line-fill text-success me-1"></i> AI Revenue Intelligence
+                    </div>
+                    <div class="risk-row">
+                        <span class="risk-name">Predicted 30-day Revenue</span>
+                        <strong style="color:var(--ai-emerald);">{{ format_currency($predictedRev) }}</strong>
+                    </div>
+                    <div class="risk-row">
+                        <span class="risk-name">Last 30-day Revenue</span>
+                        <strong>{{ format_currency($aiData['forecast']['last_30_revenue'] ?? 0) }}</strong>
+                    </div>
+                    <div class="risk-row">
+                        <span class="risk-name">Retention Rate</span>
+                        <strong>{{ $retentionPct }}%</strong>
+                    </div>
+                    <div class="risk-row">
+                        <span class="risk-name">Low-Stock Inventory Items</span>
+                        <span class="risk-pct {{ ($aiData['inventory_forecast']['at_risk_items_count'] ?? 0) > 0 ? 'risk-high' : 'risk-low' }}">
+                            {{ $aiData['inventory_forecast']['at_risk_items_count'] ?? 0 }}
+                        </span>
+                    </div>
+                    <div class="mt-3">
+                        <button class="btn btn-sm w-100 fw-semibold" style="background:var(--ai-indigo);color:#fff;border-radius:8px;font-size:.76rem;" onclick="quickPrompt('Give me a full revenue analysis for this month')">
+                            <i class="fas fa-brain me-1"></i> Ask AI for Full Analysis
+                        </button>
                     </div>
                 </div>
+
             </div>
         </div>
 
-        <!-- TAB 5: WHATSAPP ASSISTANT -->
-        <div class="tab-pane fade" id="assistant-pane" role="tabpanel">
-            <div class="row g-4">
-                <div class="col-lg-7">
-                    <div class="card border-0 shadow-sm rounded-4 p-4 bg-white">
-                        <h5 class="fw-bold text-dark mb-3"><i class="fab fa-whatsapp text-emerald-500 me-2"></i>24/7 AI WhatsApp & Booking Assistant</h5>
-                        <p class="text-muted small">Automated answers for salon hours, pricing, availability, and guided customer bookings.</p>
-                        
-                        <div class="chat-box mb-3 bg-light border text-dark" id="assistantChatBox" style="height: 380px;">
-                            <div class="msg-ai bg-emerald-900 text-white">
-                                <div class="fw-bold mb-1"><i class="fab fa-whatsapp me-2 text-emerald-400"></i>Salon WhatsApp Bot</div>
-                                <div>Hello! Ask me anything: "What are your opening hours?", "How much is hair coloring?", or "I need a haircut tomorrow evening".</div>
-                            </div>
-                        </div>
+        {{-- ══════════════════════════════════════════════════════════
+             PANE 4: AI MARKETING STUDIO
+        ══════════════════════════════════════════════════════════ --}}
+        <div class="ai-pane" id="pane-marketing">
+            <div class="marketing-layout">
 
-                        <form onsubmit="handleAssistantSubmit(event)">
-                            <div class="input-group">
-                                <input type="text" id="assistantInput" class="form-control" placeholder="Type WhatsApp message e.g. What are your opening hours?..." autocomplete="off">
-                                <button class="btn btn-success fw-semibold px-4" type="submit">
-                                    <i class="fab fa-whatsapp me-1"></i> Send Message
+                {{-- LEFT: Generator --}}
+                <div>
+                    <div class="section-label mb-2">Campaign Generator</div>
+                    <div class="p-3 rounded-3" style="background:#f8fafc;border:1px solid #e2e8f0;">
+                        <div class="mb-2">
+                            <label class="form-label fw-semibold small text-dark mb-1">Campaign Goal</label>
+                            <select class="form-select" id="mktGoal">
+                                <option value="re_engagement">Re-engage Lapsed Clients</option>
+                                <option value="promotion">Flash Promotion / Discount</option>
+                                <option value="new_service">Announce New Service</option>
+                                <option value="seasonal">Seasonal / Festival Offer</option>
+                                <option value="vip">VIP Exclusive Reward</option>
+                                <option value="referral">Referral Drive</option>
+                            </select>
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label fw-semibold small text-dark mb-1">Target Audience</label>
+                            <select class="form-select" id="mktAudience">
+                                <option value="all">All Clients</option>
+                                <option value="vip">VIP Clients Only</option>
+                                <option value="lapsed">Lapsed (30+ days)</option>
+                                <option value="new">New Clients (1 visit)</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold small text-dark mb-1">Channels</label>
+                            <div class="channel-toggle-row">
+                                @if($mods['whatsapp'])
+                                <button type="button" class="channel-btn active" data-channel="whatsapp" onclick="toggleChannel(this)">
+                                    <i class="bi bi-whatsapp text-success me-1"></i> WhatsApp
+                                </button>
+                                @endif
+                                @if($mods['sms'])
+                                <button type="button" class="channel-btn {{ !$mods['whatsapp'] ? 'active' : '' }}" data-channel="sms" onclick="toggleChannel(this)">
+                                    <i class="bi bi-chat-dots text-info me-1"></i> SMS
+                                </button>
+                                @endif
+                                @if($mods['marketing'])
+                                <button type="button" class="channel-btn {{ !$mods['whatsapp'] && !$mods['sms'] ? 'active' : '' }}" data-channel="email" onclick="toggleChannel(this)">
+                                    <i class="bi bi-envelope text-primary me-1"></i> Email
+                                </button>
+                                @endif
+                                <button type="button" class="channel-btn {{ !$mods['whatsapp'] && !$mods['sms'] && !$mods['marketing'] ? 'active' : '' }}" data-channel="social" onclick="toggleChannel(this)">
+                                    <i class="bi bi-instagram text-danger me-1"></i> Social
                                 </button>
                             </div>
-                        </form>
+                        </div>
+                        @canany(['marketing.create_campaigns', 'ai.copilot'])
+                            <button class="btn w-100 fw-semibold py-2 rounded-3" style="background:linear-gradient(135deg,var(--ai-indigo),var(--ai-violet));color:#fff;font-size:.82rem;" onclick="generateAiMarketing()">
+                                <i class="fas fa-wand-magic-sparkles me-2"></i> Generate AI Campaign Copy
+                            </button>
+                        @endcanany
                     </div>
                 </div>
 
-                <div class="col-lg-5">
-                    <div class="card border-0 shadow-sm rounded-4 p-4 bg-white">
-                        <h5 class="fw-bold text-dark mb-3"><i class="fas fa-sliders-h text-indigo-600 me-2"></i>WhatsApp FAQ Configuration</h5>
-                        <p class="text-muted small">Connected rules automatically synced with tenant database settings.</p>
-                        
-                        <ul class="list-group list-group-flush small">
-                            <li class="list-group-item d-flex justify-content-between align-items-center py-3">
-                                <div>
-                                    <strong class="d-block text-dark">Opening Hours & Location</strong>
-                                    <span class="text-muted">Auto-answers address, phone & operating hours</span>
+                {{-- RIGHT: Preview --}}
+                <div>
+                    <div class="section-label mb-2 d-flex justify-content-between align-items-center flex-wrap gap-2">
+                        <span>Campaign Preview</span>
+                        <div class="mkt-preview-tabs" id="mktPreviewTabs" style="display:none;">
+                            <button type="button" class="mkt-tab-btn active" data-tab="whatsapp" onclick="switchPreviewTab('whatsapp')">
+                                <i class="bi bi-whatsapp text-success me-1"></i> WhatsApp
+                            </button>
+                            <button type="button" class="mkt-tab-btn" data-tab="sms" onclick="switchPreviewTab('sms')">
+                                <i class="bi bi-chat-dots text-info me-1"></i> SMS
+                            </button>
+                            <button type="button" class="mkt-tab-btn" data-tab="email" onclick="switchPreviewTab('email')">
+                                <i class="bi bi-envelope text-primary me-1"></i> Email
+                            </button>
+                            <button type="button" class="mkt-tab-btn" data-tab="social" onclick="switchPreviewTab('social')">
+                                <i class="bi bi-instagram text-danger me-1"></i> Social
+                            </button>
+                        </div>
+                    </div>
+                    <div class="mkt-preview" id="mktPreviewBox">
+                        <button class="mkt-copy-btn" id="mktCopyBtn" onclick="copyMktText()" style="display:none;">
+                            <i class="bi bi-copy me-1"></i> Copy Copywriting
+                        </button>
+                        <div class="mkt-preview-label" id="mktPreviewHeader">AI-Generated Campaign Copy</div>
+                        <div class="mkt-preview-text text-muted" id="mktPreviewText" style="color:#94a3b8;">
+                            Generated copy will appear here with interactive preview cards for WhatsApp, SMS, Email, and Social.
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        {{-- ══════════════════════════════════════════════════════════
+             PANE 5: VISUAL / GROOMING CONSULTATION
+        ══════════════════════════════════════════════════════════ --}}
+        <div class="ai-pane" id="pane-consultation">
+            <div class="consult-layout">
+
+                <div class="consult-form-card">
+                    <div class="section-label mb-2">
+                        @if($salon->business_type === 'barber')<i class="bi bi-scissors text-purple me-1"></i> Grooming Consultation Engine @else<i class="bi bi-brush text-pink me-1"></i> Hair & Beauty Consultation Engine @endif
+                    </div>
+                    <form id="consultationForm" onsubmit="runAiConsultation(event)">
+                        <div class="mb-2">
+                            <label class="form-label fw-semibold small text-dark mb-1">Consultation Type</label>
+                            <select class="form-select" id="consultType" onchange="toggleConsultFields()">
+                                <option value="hair">{{ $salon->business_type === 'barber' ? "Men's Hairstyle, Cut & Fade" : "Hairstyle & Cut Recommendation" }}</option>
+                                @if($salon->business_type !== 'barber')
+                                <option value="hair_color">Hair Color & Shade Recommendation</option>
+                                @endif
+                                <option value="skin_beauty">{{ $salon->business_type === 'barber' ? "Beard Grooming & Skin Care" : "Skin & Beauty Consultation" }}</option>
+                            </select>
+                        </div>
+                        <div class="mb-2" id="faceShapeWrapper">
+                            <label class="form-label fw-semibold small text-dark mb-1">Face Shape</label>
+                            <select class="form-select" id="faceShapeInput">
+                                <option value="oval">Oval (Versatile)</option>
+                                <option value="round">Round (Soft Angles)</option>
+                                <option value="square">Square (Defined Jawline)</option>
+                                <option value="heart">Heart (Wider Forehead)</option>
+                                <option value="diamond">Diamond (High Cheekbones)</option>
+                            </select>
+                        </div>
+                        <div class="mb-2" id="hairTypeWrapper">
+                            <label class="form-label fw-semibold small text-dark mb-1">Hair Texture</label>
+                            <select class="form-select" id="hairTypeInput">
+                                <option value="straight">Straight</option>
+                                <option value="wavy">Wavy</option>
+                                <option value="curly">Curly / Textured</option>
+                                <option value="thick">Thick / Coarse</option>
+                                <option value="thin">Fine / Thinning</option>
+                            </select>
+                        </div>
+                        <div class="mb-2" id="occasionWrapper">
+                            <label class="form-label fw-semibold small text-dark mb-1">Occasion / Event</label>
+                            <select class="form-select" id="occasionInput">
+                                <option value="daily">Daily Casual</option>
+                                <option value="wedding">Wedding / Bridal</option>
+                                <option value="party">Party / Evening</option>
+                                <option value="corporate">Corporate</option>
+                            </select>
+                        </div>
+                        <div class="mb-2" id="concernWrapper" style="display:none;">
+                            <label class="form-label fw-semibold small text-dark mb-1">Primary Skin Concern</label>
+                            <select class="form-select" id="concernInput">
+                                <option value="dullness">Dullness & Radiance</option>
+                                <option value="acne_prone">Acne & Breakouts</option>
+                                <option value="aging">Anti-Aging & Firmness</option>
+                                <option value="sensitivity">Sensitivity & Redness</option>
+                                <option value="pigmentation">Pigmentation & Dark Spots</option>
+                                <option value="dehydration">Deep Hydration</option>
+                            </select>
+                        </div>
+                        <div class="mb-2" id="skinTypeWrapper" style="display:none;">
+                            <label class="form-label fw-semibold small text-dark mb-1">Skin Type</label>
+                            <select class="form-select" id="skinTypeInput">
+                                <option value="combination">Combination</option>
+                                <option value="oily">Oily</option>
+                                <option value="dry">Dry</option>
+                                <option value="sensitive">Sensitive</option>
+                                <option value="normal">Normal</option>
+                            </select>
+                        </div>
+                        @if($salon->business_type !== 'barber')
+                        <div class="mb-2" id="hairColorWrapper" style="display:none;">
+                            <label class="form-label fw-semibold small text-dark mb-1">Current Hair Color</label>
+                            <select class="form-select" id="currentHairColor">
+                                <option value="black">Natural Black</option>
+                                <option value="brown">Dark Brown</option>
+                                <option value="light_brown">Light Brown</option>
+                                <option value="blonde">Blonde</option>
+                                <option value="red">Red / Auburn</option>
+                                <option value="grey">Grey / White</option>
+                            </select>
+                            <label class="form-label fw-semibold small text-dark mt-2 mb-1">Skin Undertone</label>
+                            <select class="form-select" id="skinToneInput">
+                                <option value="warm">Warm</option>
+                                <option value="cool">Cool</option>
+                                <option value="neutral">Neutral</option>
+                            </select>
+                        </div>
+                        @endif
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold small text-dark mb-1">Client Notes (optional)</label>
+                            <textarea class="form-control" id="consultNotes" rows="2" placeholder="Allergies, preferences, past treatments…"></textarea>
+                        </div>
+                        <button type="submit" class="btn w-100 fw-semibold py-2 rounded-3" style="background:linear-gradient(135deg,#7c3aed,#a855f7);color:#fff;font-size:.82rem;">
+                            <i class="fas fa-sparkles me-2"></i> Run AI Consultation
+                        </button>
+                    </form>
+                </div>
+
+                <div class="consult-result" id="consultResult">
+                    <div class="empty-state" style="padding:20px;">
+                        <i class="fas fa-wand-magic-sparkles" style="font-size:2rem;color:rgba(168,85,247,.5);display:block;margin-bottom:10px;"></i>
+                        <p style="font-size:.8rem;color:rgba(255,255,255,.5);">Fill the form and click Run AI Consultation to see personalised recommendations.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        {{-- ══════════════════════════════════════════════════════════
+             PANE 6: STAFF SHIFT BRIEFING
+        ══════════════════════════════════════════════════════════ --}}
+        <div class="ai-pane" id="pane-briefing">
+            <div class="briefing-layout">
+
+                <div class="p-3 rounded-3" style="background:#f8fafc;border:1px solid #e2e8f0;">
+                    <div class="section-label mb-2">Configure Briefing</div>
+                    <div class="mb-2">
+                        <label class="form-label fw-semibold small text-dark mb-1">Staff Member</label>
+                        <select class="form-select" id="briefingStaffSelect">
+                            <option value="{{ auth()->id() }}">{{ auth()->user()->name }} (You)</option>
+                            @foreach(\App\Models\User::where('salon_id', $salon->id)->get() as $stUser)
+                                @if($stUser->id !== auth()->id())
+                                    <option value="{{ $stUser->id }}">{{ $stUser->name }}</option>
+                                @endif
+                            @endforeach
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold small text-dark mb-1">Shift Date</label>
+                        <input type="date" class="form-control" id="briefingDate" value="{{ date('Y-m-d') }}">
+                    </div>
+                    <button class="btn w-100 fw-semibold py-2 rounded-3" style="background:linear-gradient(135deg,#1e1b4b,#4338ca);color:#fff;font-size:.82rem;" onclick="loadStaffBriefing()">
+                        <i class="fas fa-coffee me-2"></i> Generate Shift Briefing
+                    </button>
+                </div>
+
+                <div class="briefing-result" id="briefingResult">
+                    <div class="empty-state" id="briefingEmpty" style="padding:24px;">
+                        <i class="fas fa-headphones-alt" style="font-size:2rem;color:rgba(255,255,255,.25);display:block;margin-bottom:10px;"></i>
+                        <p style="font-size:.8rem;color:rgba(255,255,255,.5);">Select a staff member and date, then generate the AI shift briefing.</p>
+                    </div>
+                    <div id="briefingContent" style="display:none;">
+                        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid rgba(255,255,255,.12);">
+                            <div>
+                                <h6 class="fw-bold text-white mb-0" id="bStaffName">Briefing</h6>
+                                <span style="font-size:.7rem;color:rgba(255,255,255,.6);" id="bShiftDate"></span>
+                            </div>
+                            <div class="text-end">
+                                <div style="font-size:.68rem;color:rgba(255,255,255,.5);">Capacity</div>
+                                <span class="fw-bold fs-5 text-success" id="bCapacityPct">0%</span>
+                            </div>
+                        </div>
+                        <div style="background:rgba(255,255,255,.07);border-radius:8px;padding:10px 12px;margin-bottom:10px;">
+                            <div style="font-size:.68rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:rgba(255,255,255,.5);margin-bottom:5px;">
+                                <i class="fas fa-volume-up me-1" style="color:#fcd34d;"></i>AI Audio Briefing
+                            </div>
+                            <p class="mb-0 small" id="bSpeechText" style="line-height:1.6;font-size:.8rem;color:rgba(255,255,255,.85);"></p>
+                        </div>
+                        <div class="row g-2">
+                            <div class="col-6">
+                                <div style="background:rgba(255,255,255,.07);border-radius:8px;padding:8px 10px;">
+                                    <div style="font-size:.66rem;color:rgba(255,255,255,.5);margin-bottom:4px;"><i class="fas fa-star text-warning me-1"></i>VIP Arrivals</div>
+                                    <div id="bVipList" style="font-size:.74rem;color:rgba(255,255,255,.8);">—</div>
                                 </div>
-                                <span class="badge bg-success">Active</span>
-                            </li>
-                            <li class="list-group-item d-flex justify-content-between align-items-center py-3">
-                                <div>
-                                    <strong class="d-block text-dark">Service Rates & Price List</strong>
-                                    <span class="text-muted">Queries live database service rates</span>
+                            </div>
+                            <div class="col-6">
+                                <div style="background:rgba(255,255,255,.07);border-radius:8px;padding:8px 10px;">
+                                    <div style="font-size:.66rem;color:rgba(255,255,255,.5);margin-bottom:4px;"><i class="fas fa-coins text-warning me-1"></i>Month Commission</div>
+                                    <div class="fw-bold" id="bMonthComm" style="font-size:.88rem;color:#fcd34d;">—</div>
+                                    <div style="font-size:.68rem;color:rgba(255,255,255,.4);">Gap to next tier: <span id="bTierGap">—</span></div>
                                 </div>
-                                <span class="badge bg-success">Active</span>
-                            </li>
-                            <li class="list-group-item d-flex justify-content-between align-items-center py-3">
-                                <div>
-                                    <strong class="d-block text-dark">Stylist Availability</strong>
-                                    <span class="text-muted">Real-time schedule check</span>
-                                </div>
-                                <span class="badge bg-success">Active</span>
-                            </li>
-                            <li class="list-group-item d-flex justify-content-between align-items-center py-3">
-                                <div>
-                                    <strong class="d-block text-dark">Cancellation Policy</strong>
-                                    <span class="text-muted">Explains 2-hour rescheduling terms</span>
-                                </div>
-                                <span class="badge bg-success">Active</span>
-                            </li>
-                        </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>{{-- END ai-tab-content --}}
+</div>{{-- END ai-page-wrap --}}
+
+{{-- Visual Style Preview Lightbox Modal --}}
+<div class="modal fade" id="styleLightboxModal" tabindex="-1" aria-labelledby="styleModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content" style="background:#0f172a;border:1px solid #334155;color:#f8fafc;border-radius:16px;overflow:hidden;box-shadow:0 25px 50px -12px rgba(0,0,0,.6);">
+            <div class="modal-header" style="border-bottom:1px solid #1e293b;padding:14px 20px;">
+                <div class="d-flex align-items-center gap-2">
+                    <span class="badge" id="styleModalCategory" style="background:rgba(99,102,241,.25);color:#a5b4fc;border:1px solid rgba(99,102,241,.4);font-size:.72rem;">Style Preview</span>
+                    <h5 class="modal-title fs-6 fw-bold text-white mb-0" id="styleModalTitle">Hairstyle Consultation</h5>
+                </div>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-0">
+                <div class="row g-0">
+                    <div class="col-md-6" style="background:#020617;display:flex;align-items:center;justify-content:center;min-height:300px;max-height:420px;overflow:hidden;position:relative;">
+                        <img id="styleModalImage" src="" alt="Style Photo" style="width:100%;height:100%;object-fit:cover;display:block;">
+                        <div style="position:absolute;bottom:10px;left:10px;background:rgba(0,0,0,.6);backdrop-filter:blur(4px);padding:4px 10px;border-radius:6px;font-size:.68rem;color:#cbd5e1;">
+                            <i class="bi bi-camera me-1"></i> Visual Style Reference
+                        </div>
+                    </div>
+                    <div class="col-md-6 p-3 d-flex flex-column justify-content-between">
+                        <div>
+                            <div class="text-white-50 small mb-2" id="styleModalBestFor"></div>
+                            <p class="small text-slate-300" id="styleModalDescription" style="line-height:1.6;color:#cbd5e1;font-size:.82rem;margin-bottom:12px;"></p>
+                            
+                            <div class="p-2 rounded-3 mb-3" style="background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);">
+                                <div style="font-size:.68rem;color:#94a3b8;font-weight:700;margin-bottom:2px;"><i class="bi bi-tools text-warning me-1"></i> MAINTENANCE & UPKEEP:</div>
+                                <div style="font-size:.78rem;color:#f1f5f9;" id="styleModalMaintenance"></div>
+                            </div>
+                        </div>
+
+                        <div class="d-flex gap-2 pt-2" style="border-top:1px solid #1e293b;">
+                            <button type="button" class="btn btn-sm btn-outline-secondary flex-grow-1" data-bs-dismiss="modal">Close</button>
+                            <button type="button" class="btn btn-sm btn-primary flex-grow-1" id="styleModalSelectBtn" onclick="selectStyleForChair()">
+                                <i class="bi bi-check2-circle me-1"></i> Select for Client
+                            </button>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -635,230 +1282,937 @@
 
 @push('scripts')
 <script>
-    const salonSlug = "{{ $salon->slug }}";
-    const csrfToken = "{{ csrf_token() }}";
+// ═══════════════════════════════════════════════════════
+// ROUTE TOKENS & CSRF
+// ═══════════════════════════════════════════════════════
+const csrfToken         = '{{ csrf_token() }}';
+const chatUrl           = '{{ route("admin.ai.copilot",           ["salon_slug" => $salon->slug], false) }}';
+const automationUrl     = '{{ route("admin.ai.automation",         ["salon_slug" => $salon->slug], false) }}';
+const marketingUrl      = '{{ route("admin.ai.marketing.generate", ["salon_slug" => $salon->slug], false) }}';
+const consultationUrl   = '{{ route("admin.ai.consultation",       ["salon_slug" => $salon->slug], false) }}';
+const staffBriefingUrl  = '{{ route("admin.ai.staff.briefing",     ["salon_slug" => $salon->slug], false) }}';
 
-    const copilotUrl = "{{ route('admin.ai.copilot', ['salon_slug' => $salon->slug]) }}";
-    const automationUrl = "{{ route('admin.ai.automation', ['salon_slug' => $salon->slug]) }}";
-    const consultationUrl = "{{ route('admin.ai.consultation', ['salon_slug' => $salon->slug]) }}";
-    const marketingUrl = "{{ route('admin.ai.marketing.generate', ['salon_slug' => $salon->slug]) }}";
-    const assistantUrl = "{{ route('admin.ai.assistant.chat', ['salon_slug' => $salon->slug]) }}";
+// ═══════════════════════════════════════════════════════
+// TAB SWITCHING
+// ═══════════════════════════════════════════════════════
+document.querySelectorAll('.ai-tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+        document.querySelectorAll('.ai-tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.ai-pane').forEach(p => p.classList.remove('active'));
+        btn.classList.add('active');
+        const pane = document.getElementById(btn.dataset.pane);
+        if (pane) pane.classList.add('active');
+    });
+});
 
-    function sendQuickQuery(queryText) {
-        document.getElementById('copilotInput').value = queryText;
-        document.getElementById('copilotForm').dispatchEvent(new Event('submit'));
+// Channel toggles for Marketing Studio
+function toggleChannel(btn) {
+    btn.classList.toggle('active');
+    const active = getSelectedChannels();
+    if (active.length === 0) {
+        btn.classList.add('active'); // Keep at least one channel selected
+    }
+}
+function getSelectedChannels() {
+    return Array.from(document.querySelectorAll('.channel-btn.active')).map(b => b.dataset.channel);
+}
+
+// ═══════════════════════════════════════════════════════
+// HELPERS
+// ═══════════════════════════════════════════════════════
+function escapeHtml(t) {
+    return t ? t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;') : '';
+}
+function formatMarkdown(text) {
+    if (!text) return '';
+    let f = escapeHtml(text);
+    f = f.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+    f = f.replace(/\*(.*?)\*/g, '<em>$1</em>');
+    f = f.replace(/\n/g, '<br>');
+    return f;
+}
+function scrollChat() {
+    const box = document.getElementById('chatMessages');
+    if (box) box.scrollTop = box.scrollHeight;
+}
+
+// ═══════════════════════════════════════════════════════
+// THINKING CHAIN
+// ═══════════════════════════════════════════════════════
+function toggleThink(id) {
+    const el = document.getElementById(id);
+    const caret = document.getElementById('caret-' + id);
+    if (!el) return;
+    const isOpen = el.classList.toggle('show');
+    if (caret) caret.classList.toggle('open', isOpen);
+    if (isOpen) {
+        el.querySelectorAll('.think-step').forEach((step, i) => {
+            setTimeout(() => step.classList.add('visible'), i * 80);
+        });
+    }
+}
+
+function buildThinkHtml(steps, msgId) {
+    if (!steps || !steps.length) return '';
+    const thinkId = 'think-' + msgId;
+    let html = `<button class="think-toggle" onclick="toggleThink('${thinkId}')">
+        <span><i class="bi bi-cpu me-1"></i> Thinking Process</span>
+        <span class="think-badge">${steps.length} steps</span>
+        <span class="think-caret" id="caret-${thinkId}">▼</span>
+    </button>
+    <div class="think-steps" id="${thinkId}">`;
+    steps.forEach(s => {
+        html += `<div class="think-step">
+            <div class="think-step-num">${s.step}</div>
+            <div>
+                <div class="think-step-phase">${escapeHtml(s.phase)}</div>
+                <div class="think-step-detail">${escapeHtml(s.detail)}</div>
+            </div>
+        </div>`;
+    });
+    html += `</div>`;
+    return html;
+}
+
+// ═══════════════════════════════════════════════════════
+// COPILOT CHAT
+// ═══════════════════════════════════════════════════════
+let msgCounter = 0;
+let isChatPending = false;
+
+function quickPrompt(text) {
+    if (isChatPending) return;
+    // Switch to copilot tab
+    document.querySelectorAll('.ai-tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.ai-pane').forEach(p => p.classList.remove('active'));
+    document.querySelector('[data-pane="pane-copilot"]').classList.add('active');
+    document.getElementById('pane-copilot').classList.add('active');
+
+    document.getElementById('copilotInput').value = text;
+    sendCopilotMessage();
+}
+
+async function sendCopilotMessage() {
+    if (isChatPending) return;
+
+    const input = document.getElementById('copilotInput');
+    const sendBtn = document.getElementById('chatSendBtn');
+    const message = input.value.trim();
+    if (!message) return;
+
+    const box = document.getElementById('chatMessages');
+
+    // User bubble
+    box.insertAdjacentHTML('beforeend', `<div class="msg-user">${escapeHtml(message)}</div>`);
+    input.value = '';
+    scrollChat();
+    isChatPending = true;
+    sendBtn.disabled = true;
+    sendBtn.innerHTML = '<i class="bi bi-hourglass-split spin"></i>';
+
+    // Typing indicator — animated dots
+    const typingId = 'typing-' + (++msgCounter);
+    box.insertAdjacentHTML('beforeend', `
+        <div class="msg-ai" id="${typingId}" style="display:flex;align-items:center;gap:8px;">
+            <span class="typing-dots"><span></span><span></span><span></span></span>
+            <span style="font-size:.78rem;color:#94a3b8;">AI is thinking…</span>
+        </div>`);
+    scrollChat();
+
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 25000);
+
+    try {
+        const res = await fetch(chatUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrfToken, 'Accept': 'application/json' },
+            body: JSON.stringify({ message }),
+            signal: controller.signal
+        });
+        clearTimeout(timeoutId);
+
+        // Controller returns copilotResponse directly (has 'response', 'thinking_process', 'suggested_actions')
+        const data = await res.json();
+
+        document.getElementById(typingId)?.remove();
+
+        // Handle error type response
+        if (data.type === 'error') {
+            box.insertAdjacentHTML('beforeend', `
+                <div class="msg-ai">
+                    <i class="bi bi-exclamation-triangle text-danger me-1"></i>
+                    <span style="font-size:.82rem;margin-left:6px;">${escapeHtml(data.response || 'AI error occurred.')}</span>
+                </div>`);
+            scrollChat();
+            return;
+        }
+
+        const aiMsgId = 'ai-' + (++msgCounter);
+        let content = '';
+
+        // Thinking chain (array of {step, phase, detail})
+        if (data.thinking_process?.length) {
+            content += buildThinkHtml(data.thinking_process, aiMsgId);
+        }
+
+        // Response body — controller returns 'response' key
+        const responseText = data.response || data.message || 'No response.';
+        content += `<div class="ai-response-body" style="font-size:.84rem;line-height:1.65;">${formatMarkdown(responseText)}</div>`;
+
+        // Copy response button
+        const copyId = 'copy-' + (++msgCounter);
+        content += `<div style="margin-top:7px;">
+            <button id="${copyId}" onclick="copyCopilotResponse('${copyId}', ${JSON.stringify(responseText)})" style="background:transparent;border:1px solid rgba(99,102,241,.3);color:#94a3b8;border-radius:6px;padding:2px 9px;font-size:.7rem;cursor:pointer;transition:all .15s;" onmouseover="this.style.borderColor='rgba(99,102,241,.7)';this.style.color='#c7d2fe'" onmouseout="this.style.borderColor='rgba(99,102,241,.3)';this.style.color='#94a3b8'">
+                <i class="bi bi-clipboard me-1"></i>Copy
+            </button>
+        </div>`;
+
+        // Action chips — controller returns 'suggested_actions' array of {label, action_key}
+        if (data.suggested_actions?.length) {
+            content += '<div class="chat-action-chips" style="margin-top:10px;">';
+            data.suggested_actions.forEach(a => {
+                const key = a.action_key || '';
+                const lbl = escapeHtml(a.label || key || 'Action');
+                const isNav = !!navActionUrls[key];
+                const icon = isNav
+                    ? '<i class="bi bi-box-arrow-up-right me-1" style="font-size:.65rem;"></i>'
+                    : '<i class="bi bi-lightning-charge-fill me-1" style="font-size:.65rem;"></i>';
+                const chipStyle = isNav
+                    ? 'background:rgba(6,182,212,.12);border-color:rgba(6,182,212,.35);color:#67e8f9;'
+                    : '';
+                content += `<span class="chat-action-chip" style="${chipStyle}" onclick="triggerAutomation('${escapeHtml(key)}')" title="${isNav ? 'Open page' : 'Run automation'}">${icon}${lbl}</span>`;
+            });
+            content += '</div>';
+        }
+
+        box.insertAdjacentHTML('beforeend', `<div class="msg-ai" id="${aiMsgId}">${content}</div>`);
+        scrollChat();
+
+        // Auto-open thinking chain after a brief delay
+        if (data.thinking_process?.length) {
+            setTimeout(() => toggleThink('think-' + aiMsgId), 400);
+        }
+
+    } catch (err) {
+        clearTimeout(timeoutId);
+        document.getElementById(typingId)?.remove();
+        const errorText = err.name === 'AbortError' 
+            ? 'AI Copilot request timed out. Please try again.'
+            : 'Failed to reach AI engine. Check your connection.';
+        box.insertAdjacentHTML('beforeend', `
+            <div class="msg-ai">
+                <i class="bi bi-exclamation-triangle text-danger me-1"></i>
+                <span style="font-size:.82rem;margin-left:6px;">${escapeHtml(errorText)}</span>
+            </div>`);
+        scrollChat();
+    } finally {
+        isChatPending = false;
+        sendBtn.disabled = false;
+        sendBtn.innerHTML = '<i class="bi bi-send-fill"></i>';
+    }
+}
+
+// ═══════════════════════════════════════════════════════
+// CLEAR CHAT / COPY RESPONSE / UTILITIES
+// ═══════════════════════════════════════════════════════
+function clearCopilotChat() {
+    const box = document.getElementById('chatMessages');
+    box.innerHTML = `<div class="msg-ai" id="welcomeMsg">
+        <div style="display:flex;align-items:center;gap:7px;margin-bottom:7px;">
+            <i class="bi bi-cpu-fill text-indigo-400 me-1"></i>
+            <strong style="font-size:.8rem;">{{ addslashes($salon->name) }} AI Copilot ready</strong>
+        </div>
+        <div style="font-size:.82rem;line-height:1.6;">
+            Chat cleared. I'm still connected to your live salon data. Ask me anything about your business.
+        </div>
+        <div class="chat-action-chips" style="margin-top:10px;">
+            <span class="chat-action-chip" onclick="quickPrompt('Give me a full revenue breakdown for today vs yesterday')"><i class="bi bi-graph-up-arrow text-success me-1"></i> Today vs yesterday</span>
+            <span class="chat-action-chip" onclick="quickPrompt('Which clients have not visited in 60 days or more?')"><i class="bi bi-person-x text-danger me-1"></i> Lapsed clients</span>
+            <span class="chat-action-chip" onclick="quickPrompt('What is the average ticket size this week?')"><i class="bi bi-receipt text-info me-1"></i> Avg ticket</span>
+            <span class="chat-action-chip" onclick="quickPrompt('Show staff utilization and idle time report')"><i class="bi bi-person-badge text-warning me-1"></i> Staff report</span>
+        </div>
+    </div>`;
+}
+
+function copyCopilotResponse(btnId, text) {
+    navigator.clipboard.writeText(text).then(() => {
+        const btn = document.getElementById(btnId);
+        if (btn) { btn.innerHTML = '<i class="bi bi-clipboard-check me-1"></i>Copied!'; setTimeout(() => { btn.innerHTML = '<i class="bi bi-clipboard me-1"></i>Copy'; }, 2000); }
+    }).catch(() => {
+        const ta = document.createElement('textarea');
+        ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+        document.body.appendChild(ta); ta.select(); document.execCommand('copy');
+        document.body.removeChild(ta);
+    });
+}
+
+// ═══════════════════════════════════════════════════════
+// AUTOMATION TRIGGER
+// ═══════════════════════════════════════════════════════
+// Navigation action URLs — derived from current salon slug so no route() needed
+const _slug = '{{ $salon->slug }}';
+const _base = '/' + _slug + '/admin';
+const navActionUrls = {
+    view_staff_schedule:    _base + '/staff/schedules',
+    view_staff:             _base + '/staff',
+    view_inventory:         _base + '/inventory',
+    view_bookings:          _base + '/bookings',
+    view_customers:         _base + '/customers',
+    open_pos:               _base + '/pos',
+    manage_services:        _base + '/services/categories',
+    view_feedback:          _base + '/feedback',
+    view_reports:           _base + '/reports/revenue',
+};
+
+async function triggerAutomation(action) {
+    // ── Navigation actions: just redirect, no automation call ──
+    if (navActionUrls[action] && navActionUrls[action] !== '#') {
+        window.location.href = navActionUrls[action];
+        return;
     }
 
-    async function handleCopilotSubmit(e) {
-        e.preventDefault();
-        const input = document.getElementById('copilotInput');
-        const query = input.value.trim();
-        if (!query) return;
+    const labels = {
+        fill_slow_slots: '48-Hour Slow Slot Filler',
+        trigger_noshow_confirmations: 'No-Show Shield',
+        run_churn_campaign: 'Churn Recovery Campaign',
+        generate_po: 'Auto-PO Generator',
+        reward_vip_customers: 'VIP Loyalty Points Disbursal',
+        run_offpeak_discount: 'Off-Peak Discount',
+        recommend_slots: 'Smart Slot Recommender',
+        send_milestone_offers: 'Milestone Campaign',
+        morning_briefing: 'Morning Shift Briefing',
+    };
+    const label = labels[action] || (action ? action.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase()) : 'AI Automation');
 
-        const chatBox = document.getElementById('chatBox');
-        chatBox.innerHTML += `<div class="msg-user"><div>${escapeHtml(query)}</div></div>`;
-        input.value = '';
-        chatBox.scrollTop = chatBox.scrollHeight;
+    const result = await Swal.fire({
+        title: `Run: ${label}?`,
+        text: 'This will execute the AI automation for your salon.',
+        icon: 'question',
+        showCancelButton: true,
+        confirmButtonColor: '#4f46e5',
+        confirmButtonText: 'Run Now',
+        cancelButtonText: 'Cancel',
+    });
+    if (!result.isConfirmed) return;
 
-        const loadingId = 'loading-' + Date.now();
-        chatBox.innerHTML += `<div class="msg-ai" id="${loadingId}"><div><i class="fas fa-circle-notch fa-spin text-indigo-400 me-2"></i>AI Copilot analyzing salon database...</div></div>`;
-        chatBox.scrollTop = chatBox.scrollHeight;
+    Swal.fire({ title: `Running ${label}…`, didOpen: () => Swal.showLoading() });
 
-        try {
-            const res = await fetch(copilotUrl, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrfToken },
-                body: JSON.stringify({ message: query })
+    try {
+        const res = await fetch(automationUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrfToken, 'Accept': 'application/json' },
+            body: JSON.stringify({ action })
+        });
+        const data = await res.json();
+
+        // Controller returns {success: true, result: {...}} or {success: false, error: '...'}
+        if (data.success) {
+            const r = data.result;
+            let bodyHtml = '';
+
+            if (!r || (Array.isArray(r) && r.length === 0)) {
+                bodyHtml = `<p style="font-size:.88rem;">Automation ran successfully. No matching records found in the current dataset.</p>`;
+            } else if (Array.isArray(r)) {
+                bodyHtml = `<p style="font-size:.88rem;">Processed ${r.length} record(s) successfully for ${escapeHtml(label)}.</p>`;
+            } else if (r.audio_text_briefing) {
+                // Morning Shift Briefing
+                bodyHtml = `<div style="text-align:left;font-size:.85rem;line-height:1.6;">
+                    <div style="margin-bottom:8px;"><strong>${escapeHtml(r.staff_name || 'Staff')}</strong> · ${escapeHtml(r.date || '')} (${r.capacity_percentage ?? 0}% capacity)</div>
+                    <div style="background:#f8fafc;border-radius:8px;padding:10px;border-left:3px solid #4f46e5;">${escapeHtml(r.audio_text_briefing)}</div>
+                </div>`;
+            } else {
+                const summary = r.message || r.summary || r.status_message || `${label} completed successfully.`;
+                bodyHtml = `<p style="font-size:.88rem;margin-bottom:8px;">${escapeHtml(summary)}</p>`;
+
+                // Show Auto-PO items if returned
+                if (Array.isArray(r.items) && r.items.length > 0) {
+                    bodyHtml += `<div style="text-align:left;max-height:180px;overflow-y:auto;font-size:.76rem;background:#f8fafc;border-radius:8px;padding:8px;">`;
+                    r.items.slice(0, 6).forEach(it => {
+                        bodyHtml += `<div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid #e2e8f0;">
+                            <strong>${escapeHtml(it.item_name || '')}</strong>
+                            <span>Stock: ${it.current_stock} · Order: <strong>+${it.recommended_reorder_qty}</strong> (${it.runway_days}d left)</span>
+                        </div>`;
+                    });
+                    bodyHtml += `</div>`;
+                }
+
+                // Show 48-Hr Slow Slots preview if returned
+                if (r.campaign_preview) {
+                    bodyHtml += `<div style="text-align:left;font-size:.76rem;background:#f8fafc;border-radius:8px;padding:8px;margin-top:8px;">
+                        <div style="font-weight:700;color:#4f46e5;margin-bottom:4px;">Promo Code: ${escapeHtml(r.discount_code || 'AI48FLASH15')}</div>
+                        <div style="color:#475569;white-space:pre-wrap;">${escapeHtml(r.campaign_preview)}</div>
+                    </div>`;
+                }
+            }
+
+            Swal.fire({
+                icon: 'success',
+                title: label,
+                html: bodyHtml,
+                confirmButtonColor: '#4f46e5',
+                width: '540px',
             });
-            const data = await res.json();
-            const loadingElem = document.getElementById(loadingId);
-            
-            let html = `<div>${formatMarkdown(data.response || 'No response returned.')}</div>`;
-            if (data.suggested_actions && data.suggested_actions.length > 0) {
-                html += `<div class="mt-3 d-flex flex-wrap gap-2">`;
-                data.suggested_actions.forEach(act => {
-                    html += `<button class="action-btn-pill" onclick="triggerAutomation('${act.action}')">${escapeHtml(act.label)}</button>`;
+        } else {
+            Swal.fire('Error', data.error || data.message || 'The automation failed.', 'error');
+        }
+    } catch (err) {
+        Swal.fire('Network Error', 'Could not reach the automation engine.', 'error');
+    }
+}
+
+// ═══════════════════════════════════════════════════════
+// AI MARKETING GENERATOR & MULTI-CHANNEL PREVIEWS
+// ═══════════════════════════════════════════════════════
+window.lastCampaignData = null;
+window.activePreviewTab = 'whatsapp';
+
+function switchPreviewTab(tabKey) {
+    window.activePreviewTab = tabKey;
+    document.querySelectorAll('.mkt-tab-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.tab === tabKey);
+    });
+    if (window.lastCampaignData) {
+        renderActiveChannelPreview(window.lastCampaignData, tabKey);
+    }
+}
+
+async function generateAiMarketing() {
+    const goal     = document.getElementById('mktGoal').value;
+    const audience = document.getElementById('mktAudience').value;
+    const channels = getSelectedChannels();
+
+    if (!channels.length) {
+        Swal.fire({
+            icon: 'warning',
+            title: 'Select a Channel',
+            text: 'Please select at least one campaign channel (WhatsApp, SMS, Email, or Social).',
+            confirmButtonColor: '#4f46e5'
+        });
+        return;
+    }
+
+    const preview = document.getElementById('mktPreviewText');
+    const copyBtn = document.getElementById('mktCopyBtn');
+    const tabsRow = document.getElementById('mktPreviewTabs');
+
+    preview.style.color = '#94a3b8';
+    preview.innerHTML = `
+        <div style="text-align:center;padding:36px 20px;">
+            <div class="spinner-border spinner-border-sm text-indigo-400 mb-2" role="status"></div>
+            <div style="font-size:.85rem;color:#cbd5e1;font-weight:600;">Generating AI Campaign Copy…</div>
+            <div style="font-size:.74rem;color:#94a3b8;margin-top:4px;">Crafting domain copy for ${escapeHtml(channels.join(', ').toUpperCase())}</div>
+        </div>
+    `;
+    copyBtn.style.display = 'none';
+
+    try {
+        const res = await fetch(marketingUrl, {
+            method : 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrfToken, 'Accept': 'application/json' },
+            body   : JSON.stringify({ campaign_type: goal, target_audience: audience, channels })
+        });
+        const data = await res.json();
+
+        if (data.success && data.data) {
+            window.lastCampaignData = data.data;
+            if (tabsRow) tabsRow.style.display = 'flex';
+            copyBtn.style.display = 'block';
+
+            const firstActive = channels.find(c => ['whatsapp', 'sms', 'email', 'social'].includes(c)) || 'whatsapp';
+            window.activePreviewTab = firstActive;
+            document.querySelectorAll('.mkt-tab-btn').forEach(b => {
+                b.classList.toggle('active', b.dataset.tab === firstActive);
+            });
+
+            renderActiveChannelPreview(data.data, firstActive);
+        } else {
+            preview.style.color = '#f43f5e';
+            preview.innerHTML = `<div style="padding:20px;text-align:center;"><i class="bi bi-exclamation-circle text-danger me-2"></i> ${escapeHtml(data.error || 'Failed to generate campaign copy.')}</div>`;
+        }
+    } catch (err) {
+        preview.style.color = '#f43f5e';
+        preview.innerHTML = `<div style="padding:20px;text-align:center;"><i class="bi bi-exclamation-triangle text-danger me-2"></i> Network error. Please try again.</div>`;
+    }
+}
+
+function renderActiveChannelPreview(d, activeChannel) {
+    const preview = document.getElementById('mktPreviewText');
+    const headerLabel = document.getElementById('mktPreviewHeader');
+    const copy = d.copywriting || {};
+
+    const goalLabel = (d.campaign_type || document.getElementById('mktGoal').value || '').replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+    const audLabel = (d.target_segment || document.getElementById('mktAudience').value || '').replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+    const discount = d.discount || '';
+
+    let headerHtml = `
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid rgba(255,255,255,.08);">
+            <div style="display:flex;align-items:center;gap:8px;">
+                <span style="font-size:.72rem;font-weight:700;letter-spacing:.05em;color:#a5b4fc;text-transform:uppercase;">${escapeHtml(goalLabel)} · ${escapeHtml(audLabel)}</span>
+            </div>
+            ${discount ? `<span style="font-size:.7rem;background:rgba(245,158,11,.2);color:#fcd34d;border-radius:4px;padding:2px 8px;font-weight:700;"><i class="bi bi-tag-fill me-1"></i> ${escapeHtml(discount)}</span>` : ''}
+        </div>
+    `;
+
+    let cardHtml = '';
+    let copyText = '';
+
+    if (activeChannel === 'whatsapp') {
+        const text = copy.whatsapp || copy.sms || 'Special offer from our salon.';
+        copyText = text;
+        cardHtml = `
+            <div style="background:#0b141a;border:1px solid #1f2c34;border-radius:12px;padding:14px;box-shadow:0 4px 14px rgba(0,0,0,.35);">
+                <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid rgba(255,255,255,.06);">
+                    <div style="width:28px;height:28px;border-radius:50%;background:#25d366;display:flex;align-items:center;justify-content:center;color:#fff;">
+                        <i class="bi bi-whatsapp" style="font-size:.9rem;"></i>
+                    </div>
+                    <div>
+                        <div style="font-size:.76rem;font-weight:700;color:#e9edef;">{{ $salon->name }}</div>
+                        <div style="font-size:.65rem;color:#8696a0;">Official WhatsApp Broadcast</div>
+                    </div>
+                </div>
+                <div style="background:#005c4b;color:#e9edef;border-radius:8px 8px 8px 2px;padding:12px 14px;font-size:.82rem;line-height:1.6;white-space:pre-wrap;box-shadow:0 1px 2px rgba(0,0,0,.2);">
+                    ${formatMarkdown(text)}
+                </div>
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px;font-size:.68rem;color:#8696a0;">
+                    <span><i class="bi bi-check2-all text-info me-1"></i> Formatted for WhatsApp Message</span>
+                    <button type="button" class="btn btn-sm btn-outline-light py-0 px-2" style="font-size:.68rem;border-color:rgba(255,255,255,.2);" onclick="copySpecificText('${escapeHtml(text.replace(/'/g, "\\'"))}')">
+                        <i class="bi bi-clipboard me-1"></i> Copy WhatsApp Message
+                    </button>
+                </div>
+            </div>
+        `;
+    } else if (activeChannel === 'sms') {
+        const text = copy.sms || copy.whatsapp || 'Exclusive salon offer available today!';
+        copyText = text;
+        const charCount = text.length;
+        const segments = Math.ceil(charCount / 160) || 1;
+        cardHtml = `
+            <div style="background:#1e293b;border:1px solid #334155;border-radius:12px;padding:14px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+                    <div style="font-size:.76rem;font-weight:700;color:#93c5fd;"><i class="bi bi-chat-dots-fill me-1"></i> SMS Mobile Copy</div>
+                    <span style="font-size:.68rem;background:rgba(59,130,246,.2);color:#93c5fd;border-radius:4px;padding:2px 8px;">${charCount} chars · ${segments} segment(s)</span>
+                </div>
+                <div style="background:#0f172a;border:1px solid #334155;border-radius:10px;padding:12px 14px;font-size:.82rem;color:#f1f5f9;line-height:1.6;white-space:pre-wrap;">
+                    ${escapeHtml(text)}
+                </div>
+                <div style="display:flex;justify-content:flex-end;margin-top:10px;">
+                    <button type="button" class="btn btn-sm btn-outline-info py-0 px-2" style="font-size:.68rem;" onclick="copySpecificText('${escapeHtml(text.replace(/'/g, "\\'"))}')">
+                        <i class="bi bi-clipboard me-1"></i> Copy SMS Copy
+                    </button>
+                </div>
+            </div>
+        `;
+    } else if (activeChannel === 'email') {
+        const subject = copy.email_subject || `${goalLabel} — Special Invitation from {{ $salon->name }}`;
+        const body = copy.email_body || copy.whatsapp || 'Hi there, we have a special promotion waiting for you.';
+        copyText = `Subject: ${subject}\n\n${body}`;
+        cardHtml = `
+            <div style="background:#1e293b;border:1px solid #334155;border-radius:12px;padding:14px;">
+                <div style="margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid rgba(255,255,255,.08);">
+                    <div style="font-size:.7rem;color:#94a3b8;margin-bottom:3px;">EMAIL SUBJECT:</div>
+                    <div style="font-size:.84rem;font-weight:700;color:#f8fafc;background:#0f172a;padding:7px 10px;border-radius:6px;border:1px solid #334155;">
+                        ${escapeHtml(subject)}
+                    </div>
+                </div>
+                <div style="font-size:.7rem;color:#94a3b8;margin-bottom:4px;">EMAIL BODY:</div>
+                <div style="background:#0f172a;border:1px solid #334155;border-radius:8px;padding:12px 14px;font-size:.81rem;color:#f1f5f9;line-height:1.65;white-space:pre-wrap;max-height:220px;overflow-y:auto;">
+                    ${formatMarkdown(body)}
+                </div>
+                <div style="display:flex;justify-content:flex-end;margin-top:10px;">
+                    <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2" style="font-size:.68rem;" onclick="copySpecificText('${escapeHtml(copyText.replace(/'/g, "\\'"))}')">
+                        <i class="bi bi-clipboard me-1"></i> Copy Email Draft
+                    </button>
+                </div>
+            </div>
+        `;
+    } else if (activeChannel === 'social') {
+        const caption = copy.instagram_caption || copy.whatsapp || 'Fresh style waiting for you!';
+        copyText = caption;
+        cardHtml = `
+            <div style="background:#1e293b;border:1px solid #334155;border-radius:12px;padding:14px;">
+                <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;">
+                    <div style="width:28px;height:28px;border-radius:50%;background:linear-gradient(45deg,#f09433,#e6683c,#dc2743,#cc2366,#bc1888);display:flex;align-items:center;justify-content:center;color:#fff;">
+                        <i class="bi bi-instagram" style="font-size:.85rem;"></i>
+                    </div>
+                    <div>
+                        <div style="font-size:.78rem;font-weight:700;color:#f8fafc;">{{ $salon->name }}</div>
+                        <div style="font-size:.65rem;color:#94a3b8;">Instagram Post / Reel Caption</div>
+                    </div>
+                </div>
+                <div style="background:#0f172a;border:1px solid #334155;border-radius:8px;padding:12px 14px;font-size:.81rem;color:#f1f5f9;line-height:1.65;white-space:pre-wrap;">
+                    ${escapeHtml(caption).replace(/(#\w+)/g, '<span style="color:#60a5fa;font-weight:600;">$1</span>')}
+                </div>
+                <div style="display:flex;justify-content:flex-end;margin-top:10px;">
+                    <button type="button" class="btn btn-sm btn-outline-danger py-0 px-2" style="font-size:.68rem;" onclick="copySpecificText('${escapeHtml(copyText.replace(/'/g, "\\'"))}')">
+                        <i class="bi bi-clipboard me-1"></i> Copy Caption
+                    </button>
+                </div>
+            </div>
+        `;
+    }
+
+    preview.innerHTML = headerHtml + cardHtml;
+    preview.dataset.plainText = copyText;
+}
+
+function copySpecificText(text) {
+    navigator.clipboard.writeText(text).then(() => {
+        Swal.fire({
+            toast: true,
+            position: 'top-end',
+            icon: 'success',
+            title: 'Copied to clipboard!',
+            showConfirmButton: false,
+            timer: 1800
+        });
+    });
+}
+
+function copyMktText() {
+    const preview = document.getElementById('mktPreviewText');
+    const text    = preview.dataset.plainText || preview.textContent;
+    copySpecificText(text);
+}
+// ═══════════════════════════════════════════════════════
+// VISUAL CONSULTATION
+// ═══════════════════════════════════════════════════════
+function toggleConsultFields() {
+    const type         = document.getElementById('consultType').value;
+    const faceShape    = document.getElementById('faceShapeWrapper');
+    const hairType     = document.getElementById('hairTypeWrapper');
+    const concern      = document.getElementById('concernWrapper');
+    const skinType     = document.getElementById('skinTypeWrapper');
+    const colorWrap    = document.getElementById('hairColorWrapper');
+    const occasion     = document.getElementById('occasionWrapper');
+    const isBarberMode = '{{ $salon->business_type }}' === 'barber';
+
+    const show = el => el && (el.style.display = 'block');
+    const hide = el => el && (el.style.display = 'none');
+
+    if (type === 'hair') {
+        show(faceShape); show(hairType); show(occasion); hide(concern); hide(skinType); hide(colorWrap);
+    } else if (type === 'hair_color') {
+        hide(faceShape); hide(hairType); hide(occasion); hide(concern); hide(skinType); show(colorWrap);
+    } else {
+        // For barbers, keep Face Shape visible for beard styling recommendations!
+        if (isBarberMode) show(faceShape); else hide(faceShape);
+        hide(hairType); hide(occasion); show(concern); show(skinType); hide(colorWrap);
+    }
+}
+document.addEventListener('DOMContentLoaded', toggleConsultFields);
+
+let consultRequestId = 0;
+window.currentVisualStyles = [];
+
+async function runAiConsultation(e) {
+    e.preventDefault();
+    const thisRequestId = ++consultRequestId;
+    const type         = document.getElementById('consultType').value;
+    const faceShape    = document.getElementById('faceShapeInput')?.value;
+    const hairType     = document.getElementById('hairTypeInput')?.value;
+    const occasion     = document.getElementById('occasionInput')?.value;
+    const skinConcern  = document.getElementById('concernInput')?.value;
+    const skinType     = document.getElementById('skinTypeInput')?.value;
+    const currentColor = document.getElementById('currentHairColor')?.value;
+    const skinTone     = document.getElementById('skinToneInput')?.value;
+    const notes        = document.getElementById('consultNotes')?.value;
+
+    const resultBox = document.getElementById('consultResult');
+    resultBox.innerHTML = `<div style="text-align:center;padding:32px;">
+        <span class="spin" style="font-size:2rem;color:#a855f7;">⟳</span>
+        <p style="font-size:.8rem;color:rgba(255,255,255,.5);margin-top:12px;">AI is analysing face morphology & style profile…</p>
+    </div>`;
+
+    try {
+        const res = await fetch(consultationUrl, {
+            method : 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrfToken, 'Accept': 'application/json' },
+            body   : JSON.stringify({
+                consultation_type: type,
+                face_shape: faceShape,
+                hair_type: hairType,
+                occasion,
+                skin_concern: skinConcern,
+                skin_type: skinType,
+                current_color: currentColor,
+                skin_tone: skinTone,
+                notes
+            })
+        });
+        const data = await res.json();
+        if (thisRequestId !== consultRequestId) return;
+
+        if (data.success && data.data) {
+            const c    = data.data;
+            const recs = c.recommendations || {};
+            window.currentVisualStyles = c.visual_styles || [];
+
+            let html = `<div style="font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:rgba(255,255,255,.45);margin-bottom:10px;">
+                <i class="fas fa-sparkles me-1" style="color:#a855f7;"></i>AI Consultation Result
+            </div>`;
+
+            // 1. PROFILE / ANALYSIS CHIPS (handles analysis, skin_profile, current_analysis)
+            const profileChips = c.analysis || c.skin_profile || c.current_analysis || {};
+            if (Object.keys(profileChips).length) {
+                html += `<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;">`;
+                Object.entries(profileChips).forEach(([k, v]) => {
+                    if (!v) return;
+                    const label = k.replace(/_/g,' ').replace(/\b\w/g,l=>l.toUpperCase());
+                    html += `<span style="font-size:.68rem;background:rgba(168,85,247,.18);color:#d8b4fe;border-radius:20px;padding:2px 10px;border:1px solid rgba(168,85,247,.3);">
+                        ${escapeHtml(label)}: ${escapeHtml(String(v))}
+                    </span>`;
                 });
                 html += `</div>`;
             }
-            loadingElem.innerHTML = html;
-            chatBox.scrollTop = chatBox.scrollHeight;
-        } catch (err) {
-            document.getElementById(loadingId).innerHTML = `<div class="text-danger">Error connecting to AI Copilot engine.</div>`;
-        }
-    }
 
-    async function triggerAutomation(actionKey) {
-        Swal.fire({
-            title: 'Executing AI Automation',
-            text: 'Processing action: ' + actionKey,
-            didOpen: () => Swal.showLoading()
-        });
+            // 2. VISUAL STYLE CARDS & PHOTO GALLERY (Requested by user)
+            if (window.currentVisualStyles.length) {
+                html += `<div style="margin-bottom:12px;">
+                    <div style="font-size:.72rem;color:#fbcfe8;font-weight:700;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;">
+                        <span><i class="bi bi-camera-fill text-pink-400 me-1"></i> VISUAL STYLE & CUT PREVIEWS</span>
+                        <span style="font-size:.65rem;color:#94a3b8;">Click card to enlarge photo</span>
+                    </div>
+                    <div style="display:grid;grid-template-columns:repeat(auto-fill, minmax(180px, 1fr));gap:10px;">`;
+                window.currentVisualStyles.forEach((vs, idx) => {
+                    html += `
+                        <div class="visual-style-card" onclick="openStyleLightbox(${idx})" style="background:#1e293b;border:1px solid #334155;border-radius:10px;overflow:hidden;cursor:pointer;transition:transform .15s,border-color .15s;" onmouseover="this.style.borderColor='#818cf8'" onmouseout="this.style.borderColor='#334155'">
+                            <div style="height:115px;background:#090d16;position:relative;overflow:hidden;">
+                                <img src="${escapeHtml(vs.image_url)}" alt="${escapeHtml(vs.name)}" style="width:100%;height:100%;object-fit:cover;display:block;" onerror="this.onerror=null;this.src='https://images.unsplash.com/photo-1622286342621-4bd786c2447c?auto=format&fit=crop&w=600&q=80';">
+                                <span style="position:absolute;top:6px;left:6px;background:rgba(15,23,42,.85);color:#cbd5e1;font-size:.62rem;font-weight:700;padding:2px 6px;border-radius:4px;border:1px solid rgba(255,255,255,.1);">
+                                    ${escapeHtml(vs.category || 'Style')}
+                                </span>
+                                <div style="position:absolute;bottom:6px;right:6px;background:rgba(99,102,241,.9);color:#fff;width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.7rem;">
+                                    <i class="bi bi-arrows-fullscreen"></i>
+                                </div>
+                            </div>
+                            <div style="padding:8px 10px;">
+                                <div style="font-size:.76rem;font-weight:700;color:#f8fafc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+                                    ${escapeHtml(vs.name)}
+                                </div>
+                                <div style="font-size:.66rem;color:#94a3b8;margin-top:2px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.35;">
+                                    ${escapeHtml(vs.description || '')}
+                                </div>
+                                <div style="margin-top:6px;display:flex;justify-content:space-between;align-items:center;">
+                                    <span style="font-size:.64rem;color:#818cf8;font-weight:600;"><i class="bi bi-eye me-1"></i>View Look</span>
+                                    <span style="font-size:.6rem;color:#64748b;">${escapeHtml(vs.best_for ? vs.best_for.substring(0, 16) + '…' : '')}</span>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                });
+                html += `</div></div>`;
+            }
 
-        try {
-            const res = await fetch(automationUrl, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrfToken },
-                body: JSON.stringify({ action: actionKey })
-            });
-            const data = await res.json();
-            Swal.fire({
-                icon: data.success ? 'success' : 'error',
-                title: data.success ? 'AI Workflow Completed' : 'Automation Failed',
-                text: data.result ? data.result.message : (data.error || 'Execution completed.')
-            });
-        } catch (err) {
-            Swal.fire('Error', 'Failed to communicate with AI Automation server.', 'error');
-        }
-    }
-
-    async function runAiConsultation(e) {
-        e.preventDefault();
-        const type = document.getElementById('consultType').value;
-        const faceShape = document.getElementById('faceShapeInput').value;
-        const occasion = document.getElementById('occasionInput').value;
-        const skinConcern = document.getElementById('concernInput').value;
-
-        const box = document.getElementById('consultationResultBox');
-        box.innerHTML = `<div class="text-center py-4"><i class="fas fa-spinner fa-spin fa-2x text-pink-400 mb-2"></i><div>Analyzing consultation parameters & database services...</div></div>`;
-
-        try {
-            const res = await fetch(consultationUrl, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrfToken },
-                body: JSON.stringify({
-                    consultation_type: type,
-                    face_shape: faceShape,
-                    occasion: occasion,
-                    skin_concern: skinConcern
-                })
-            });
-            const data = await res.json();
-            if (data.success) {
-                const resData = data.data;
-                let html = `<div class="p-3 bg-slate-800 rounded-3 mb-3">`;
-
-                if (type === 'hair') {
-                    html += `<h6 class="text-pink-400 fw-bold mb-2"><i class="fas fa-cut me-2"></i>Recommended Hairstyles for ${escapeHtml(resData.analysis.face_shape)} Face:</h6><ul class="mb-3 text-slate-200">`;
-                    (resData.recommendations.hairstyles || []).forEach(cut => { html += `<li>${escapeHtml(cut)}</li>`; });
-                    html += `</ul><div class="p-2 bg-slate-900 rounded mb-3 small text-slate-300"><strong>Styling Tip:</strong> ${escapeHtml(resData.recommendations.styling_tip)}</div>`;
-                    
-                    if (resData.recommendations.matched_salon_services && resData.recommendations.matched_salon_services.length > 0) {
-                        html += `<h6 class="text-emerald-400 fw-bold mb-2"><i class="fas fa-tags me-2"></i>Matched Salon Services (Database):</h6><ul class="list-unstyled mb-0">`;
-                        resData.recommendations.matched_salon_services.forEach(srv => {
-                            html += `<li class="d-flex justify-content-between align-items-center p-2 bg-slate-700 rounded mb-2 small text-white"><span>${escapeHtml(srv.name)} (${escapeHtml(srv.duration)})</span><strong>${escapeHtml(srv.price)}</strong></li>`;
-                        });
-                        html += `</ul>`;
-                    }
-                } else if (type === 'hair_color') {
-                    html += `<h6 class="text-pink-400 fw-bold mb-2"><i class="fas fa-palette me-2"></i>Recommended Shades (${escapeHtml(resData.current_analysis.skin_tone)} Undertone):</h6><ul class="mb-3 text-slate-200">`;
-                    (resData.recommendations.recommended_shades || []).forEach(sh => { html += `<li>${escapeHtml(sh)}</li>`; });
-                    html += `</ul><div class="p-2 bg-slate-900 rounded mb-3 small text-slate-300"><strong>Maintenance:</strong> ${escapeHtml(resData.recommendations.maintenance_schedule.gloss_toner_touchup)}</div>`;
-
-                    if (resData.recommendations.matched_color_services && resData.recommendations.matched_color_services.length > 0) {
-                        html += `<h6 class="text-emerald-400 fw-bold mb-2"><i class="fas fa-tags me-2"></i>Matched Salon Color Services (Database):</h6><ul class="list-unstyled mb-0">`;
-                        resData.recommendations.matched_color_services.forEach(srv => {
-                            html += `<li class="d-flex justify-content-between align-items-center p-2 bg-slate-700 rounded mb-2 small text-white"><span>${escapeHtml(srv.name)} (${escapeHtml(srv.duration)})</span><strong>${escapeHtml(srv.price)}</strong></li>`;
-                        });
-                        html += `</ul>`;
-                    }
-                } else {
-                    html += `<h6 class="text-pink-400 fw-bold mb-2"><i class="fas fa-sparkles me-2"></i>Skin Profile Analysis (${escapeHtml(resData.skin_profile.primary_concern)}):</h6>`;
-                    if (resData.matched_salon_treatments && resData.matched_salon_treatments.length > 0) {
-                        html += `<h6 class="text-emerald-400 fw-bold mb-2 mt-3"><i class="fas fa-tags me-2"></i>Matched Salon Treatments (Database):</h6><ul class="list-unstyled mb-2">`;
-                        resData.matched_salon_treatments.forEach(srv => {
-                            html += `<li class="d-flex justify-content-between align-items-center p-2 bg-slate-700 rounded mb-2 small text-white"><span>${escapeHtml(srv.name)} (${escapeHtml(srv.duration)})</span><strong>${escapeHtml(srv.price)}</strong></li>`;
-                        });
-                        html += `</ul>`;
-                    }
-                    html += `<div class="p-2 bg-slate-900 rounded small text-slate-300 mt-2"><strong>Home Care Routine:</strong> ${escapeHtml(resData.home_care_routine)}</div>`;
-
-                    if (resData.medical_disclaimer) {
-                        html += `<div class="p-3 bg-rose-900 border border-rose-700 text-rose-200 rounded small mt-3"><i class="fas fa-exclamation-triangle me-1"></i><strong>${escapeHtml(resData.medical_disclaimer.title)}:</strong> ${escapeHtml(resData.medical_disclaimer.message)}</div>`;
-                    }
+            // 3. HAIR RECOMMENDATIONS
+            if (recs.hairstyles?.length) {
+                html += `<div style="background:rgba(255,255,255,.06);border-radius:8px;padding:10px 12px;margin-bottom:8px;">
+                    <div style="font-size:.7rem;color:#c7d2fe;margin-bottom:7px;font-weight:700;"><i class="bi bi-scissors text-indigo-400 me-1"></i> RECOMMENDED STYLES</div>
+                    <div style="display:flex;flex-wrap:wrap;gap:6px;">`;
+                recs.hairstyles.forEach(h => {
+                    html += `<span style="font-size:.76rem;background:rgba(99,102,241,.22);color:#c7d2fe;border-radius:6px;padding:4px 10px;border:1px solid rgba(99,102,241,.35);">
+                        <i class="bi bi-check2 text-success me-1"></i>${escapeHtml(h)}
+                    </span>`;
+                });
+                html += `</div>`;
+                if (recs.styling_tip) {
+                    html += `<div style="font-size:.77rem;color:#cbd5e1;margin-top:8px;line-height:1.55;padding-top:7px;border-top:1px solid rgba(255,255,255,.08);">
+                        <i class="bi bi-lightbulb-fill text-warning me-1"></i> ${escapeHtml(recs.styling_tip)}
+                    </div>`;
                 }
                 html += `</div>`;
-                box.innerHTML = html;
-            } else {
-                box.innerHTML = `<div class="text-danger p-3 bg-slate-800 rounded">Error: ${escapeHtml(data.error || 'Failed to process consultation.')}</div>`;
             }
-        } catch (err) {
-            box.innerHTML = `<div class="text-danger p-3 bg-slate-800 rounded">Error processing consultation request.</div>`;
-        }
-    }
 
-    async function generateCampaign(e) {
-        e.preventDefault();
-        const campaignType = document.getElementById('campaignType').value;
-        const discount = document.getElementById('discountInput').value;
-
-        try {
-            const res = await fetch(marketingUrl, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrfToken },
-                body: JSON.stringify({ campaign_type: campaignType, discount: discount })
-            });
-            const data = await res.json();
-            if (data.success) {
-                const copywriting = data.data.copywriting;
-                document.getElementById('campaignResultBox').classList.remove('d-none');
-                document.getElementById('variationBadge').innerText = data.data.variation_id || 'AI Variant';
-                document.getElementById('whatsappCopy').innerText = copywriting.whatsapp;
-                document.getElementById('emailSubjectCopy').innerText = copywriting.email_subject || 'Special Offer';
-                document.getElementById('emailBodyCopy').innerText = copywriting.email_body || copywriting.whatsapp;
-                document.getElementById('instaCopy').innerText = copywriting.instagram_caption;
-            } else {
-                alert('Campaign Generation Error: ' + (data.error || 'Unable to generate copy.'));
+            // 4. COLOR RECOMMENDATIONS
+            if (recs.recommended_shades?.length) {
+                html += `<div style="background:rgba(255,255,255,.06);border-radius:8px;padding:10px 12px;margin-bottom:8px;">
+                    <div style="font-size:.7rem;color:#f9a8d4;margin-bottom:7px;font-weight:700;"><i class="bi bi-palette text-pink-400 me-1"></i> RECOMMENDED SHADES</div>
+                    <div style="display:flex;flex-wrap:wrap;gap:6px;">`;
+                recs.recommended_shades.forEach(s => {
+                    html += `<span style="font-size:.75rem;background:rgba(236,72,153,.18);color:#f9a8d4;border-radius:6px;padding:3px 10px;border:1px solid rgba(236,72,153,.3);">
+                        ${escapeHtml(s)}
+                    </span>`;
+                });
+                html += `</div>`;
+                if (recs.shades_to_avoid?.length) {
+                    html += `<div style="font-size:.72rem;color:#fca5a5;margin-top:7px;"><i class="bi bi-exclamation-triangle text-danger me-1"></i> Avoid: ${escapeHtml(recs.shades_to_avoid.join(', '))}</div>`;
+                }
+                if (recs.undertone_guidance) {
+                    html += `<div style="font-size:.76rem;color:#cbd5e1;margin-top:6px;"><i class="bi bi-lightbulb-fill text-warning me-1"></i> ${escapeHtml(recs.undertone_guidance)}</div>`;
+                }
+                html += `</div>`;
             }
-        } catch (err) {
-            alert('Failed to generate campaign.');
-        }
-    }
 
-    async function handleAssistantSubmit(e) {
-        e.preventDefault();
-        const input = document.getElementById('assistantInput');
-        const query = input.value.trim();
-        if (!query) return;
-
-        const box = document.getElementById('assistantChatBox');
-        box.innerHTML += `<div class="msg-user bg-indigo-600 text-white mb-2 p-2 rounded"><div>${escapeHtml(query)}</div></div>`;
-        input.value = '';
-        box.scrollTop = box.scrollHeight;
-
-        try {
-            const res = await fetch(assistantUrl, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrfToken },
-                body: JSON.stringify({ message: query, query: query })
-            });
-            const data = await res.json();
-            if (data.success && data.data && data.data.reply) {
-                box.innerHTML += `<div class="msg-ai bg-emerald-900 text-white mb-2 p-2 rounded"><div>${formatMarkdown(data.data.reply)}</div></div>`;
-            } else {
-                const errMsg = data.error || (data.data && data.data.message) || 'Unable to process assistant query.';
-                box.innerHTML += `<div class="msg-ai bg-rose-900 text-rose-100 mb-2 p-2 rounded"><i class="fas fa-exclamation-circle me-1"></i>${escapeHtml(errMsg)}</div>`;
+            // 5. BEARD & SKIN RECOMMENDATIONS
+            if (c.beard_recommendation) {
+                html += `<div style="background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.25);border-radius:8px;padding:10px 12px;margin-bottom:8px;">
+                    <div style="font-size:.7rem;color:#fcd34d;margin-bottom:4px;font-weight:700;"><i class="bi bi-person-badge text-warning me-1"></i> BEARD GROOMING RECOMMENDATION</div>
+                    <div style="font-size:.8rem;color:#f1f5f9;line-height:1.55;">${formatMarkdown(String(c.beard_recommendation))}</div>
+                </div>`;
             }
-            box.scrollTop = box.scrollHeight;
-        } catch (err) {
-            box.innerHTML += `<div class="msg-ai bg-rose-900 text-rose-100 mb-2 p-2 rounded"><i class="fas fa-exclamation-circle me-1"></i>Error processing assistant request: ${escapeHtml(err.message)}</div>`;
-            box.scrollTop = box.scrollHeight;
+
+            // 6. HOME CARE / MAINTENANCE ROUTINE
+            const homeCare = c.home_care_routine || c.aftercare || '';
+            if (homeCare) {
+                html += `<div style="background:rgba(168,85,247,.12);border:1px solid rgba(168,85,247,.25);border-radius:8px;padding:10px 12px;margin-bottom:8px;">
+                    <div style="font-size:.7rem;color:#d8b4fe;font-weight:700;margin-bottom:4px;"><i class="bi bi-heart-pulse text-rose-400 me-1"></i> HOME CARE & AFTERCARE ROUTINE</div>
+                    <div style="font-size:.79rem;color:#f1f5f9;line-height:1.55;">${formatMarkdown(String(homeCare))}</div>
+                </div>`;
+            }
+
+            // 7. MAINTENANCE SCHEDULE (Color)
+            if (recs.maintenance_schedule && typeof recs.maintenance_schedule === 'object') {
+                html += `<div style="background:rgba(255,255,255,.05);border-radius:8px;padding:10px 12px;margin-bottom:8px;">
+                    <div style="font-size:.7rem;color:#a5b4fc;font-weight:700;margin-bottom:6px;"><i class="bi bi-calendar3 text-primary me-1"></i> MAINTENANCE SCHEDULE</div>`;
+                Object.entries(recs.maintenance_schedule).forEach(([k, v]) => {
+                    html += `<div style="font-size:.75rem;color:#cbd5e1;margin-bottom:3px;">
+                        <strong style="color:#a5b4fc;">${escapeHtml(k.replace(/_/g,' ').replace(/\b\w/g,l=>l.toUpperCase()))}:</strong> ${escapeHtml(String(v))}
+                    </div>`;
+                });
+                html += `</div>`;
+            }
+
+            // 8. MEDICAL DISCLAIMER
+            if (c.medical_disclaimer?.is_triggered) {
+                html += `<div style="background:rgba(244,63,94,.12);border:1px solid rgba(244,63,94,.3);border-radius:8px;padding:10px 12px;margin-bottom:8px;">
+                    <div style="font-size:.7rem;color:#fda4af;font-weight:700;margin-bottom:3px;"><i class="bi bi-shield-exclamation text-danger me-1"></i> ${escapeHtml(c.medical_disclaimer.title || 'Medical Advisory')}</div>
+                    <div style="font-size:.74rem;color:#fecdd3;line-height:1.45;">${escapeHtml(c.medical_disclaimer.message || '')}</div>
+                </div>`;
+            }
+
+            // 9. MATCHED SALON SERVICES / TREATMENTS (handles all keys)
+            const services = recs.matched_salon_services || c.matched_salon_treatments || recs.matched_color_services || c.matched_salon_services || [];
+            if (services.length) {
+                html += `<div style="margin-top:8px;">
+                    <div style="font-size:.7rem;color:#a5b4fc;margin-bottom:6px;font-weight:700;"><i class="bi bi-briefcase-fill text-primary me-1"></i> MATCHED SALON SERVICES</div>
+                    <div style="display:flex;flex-direction:column;gap:5px;">`;
+                services.slice(0, 5).forEach(s => {
+                    html += `<div style="display:flex;justify-content:space-between;align-items:center;padding:7px 10px;background:rgba(255,255,255,.06);border-radius:7px;">
+                        <span style="font-size:.78rem;color:#f1f5f9;font-weight:600;"><i class="bi bi-check-circle text-success me-1"></i> ${escapeHtml(s.name || '')}</span>
+                        <span style="font-size:.72rem;color:#a5b4fc;background:rgba(99,102,241,.15);padding:2px 8px;border-radius:4px;">${escapeHtml(s.price || '')} · ${escapeHtml(s.duration || '')}</span>
+                    </div>`;
+                });
+                html += `</div></div>`;
+            } else {
+                html += `<div style="font-size:.74rem;color:#94a3b8;margin-top:8px;">No exact matching services found in your service menu for this category.</div>`;
+            }
+
+            resultBox.innerHTML = html;
+
+        } else {
+            const errMsg = data.error || 'Consultation failed. Please try again.';
+            resultBox.innerHTML = `<div style="text-align:center;padding:24px;color:#f43f5e;"><i class="bi bi-exclamation-circle text-danger me-2"></i> ${escapeHtml(errMsg)}</div>`;
         }
+    } catch (err) {
+        if (thisRequestId !== consultRequestId) return;
+        resultBox.innerHTML = `<div style="text-align:center;padding:24px;color:#f43f5e;"><i class="bi bi-exclamation-triangle text-danger me-2"></i> Network error. Please try again.</div>`;
+    }
+}
+
+// ═══════════════════════════════════════════════════════
+// VISUAL STYLE LIGHTBOX MODAL
+// ═══════════════════════════════════════════════════════
+let selectedModalStyle = null;
+
+function openStyleLightbox(idx) {
+    const style = window.currentVisualStyles?.[idx];
+    if (!style) return;
+    selectedModalStyle = style;
+
+    document.getElementById('styleModalTitle').textContent = style.name || 'Style Preview';
+    document.getElementById('styleModalCategory').textContent = style.category || 'Consultation Look';
+    document.getElementById('styleModalImage').src = style.image_url || 'https://images.unsplash.com/photo-1622286342621-4bd786c2447c?auto=format&fit=crop&w=600&q=80';
+    document.getElementById('styleModalDescription').textContent = style.description || '';
+    document.getElementById('styleModalBestFor').textContent = 'Best Compatibility: ' + (style.best_for || 'All face profiles');
+    document.getElementById('styleModalMaintenance').textContent = style.maintenance || 'Consult with your stylist at chairside.';
+
+    const modalEl = document.getElementById('styleLightboxModal');
+    if (modalEl && window.bootstrap?.Modal) {
+        const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
+        modal.show();
+    }
+}
+
+function selectStyleForChair() {
+    if (!selectedModalStyle) return;
+    const modalEl = document.getElementById('styleLightboxModal');
+    if (modalEl && window.bootstrap?.Modal) {
+        bootstrap.Modal.getInstance(modalEl)?.hide();
     }
 
-    function toggleConsultFields() {}
+    Swal.fire({
+        toast: true,
+        position: 'top-end',
+        icon: 'success',
+        title: `Selected: ${selectedModalStyle.name}`,
+        text: 'Style profile saved to chairside consultation notes.',
+        showConfirmButton: false,
+        timer: 2500
+    });
+}
 
-    function escapeHtml(text) {
-        return text ? text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;") : '';
+// ═══════════════════════════════════════════════════════
+// AUTOMATION RESULT — smart message extraction
+// ═══════════════════════════════════════════════════════
+function extractAutomationSummary(result) {
+    if (!result) return 'Automation executed successfully.';
+    // Array result (some engines return array)
+    if (Array.isArray(result)) {
+        if (result.length === 0) return 'No matching records found, but automation ran successfully.';
+        return `Processed ${result.length} record(s) successfully.`;
     }
+    // Object with message/summary fields
+    return result.message || result.summary || result.status_message ||
+           (result.status && result.status !== 'success' ? result.status : null) ||
+           `Processed: ${JSON.stringify(result).substring(0, 120)}…`;
+}
 
-    function formatMarkdown(text) {
-        if (!text) return '';
-        let formatted = escapeHtml(text);
-        formatted = formatted.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
-        formatted = formatted.replace(/\*(.*?)\*/g, '<em>$1</em>');
-        formatted = formatted.replace(/\n/g, '<br>');
-        return formatted;
+// ═══════════════════════════════════════════════════════
+// STAFF SHIFT BRIEFING
+// ═══════════════════════════════════════════════════════
+async function loadStaffBriefing() {
+    const staffId = document.getElementById('briefingStaffSelect').value;
+    const date    = document.getElementById('briefingDate').value;
+
+    Swal.fire({ title: 'Compiling Shift Briefing…', didOpen: () => Swal.showLoading() });
+
+    try {
+        const res = await fetch(`${staffBriefingUrl}?staff_id=${staffId}&date=${date}`, {
+            headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': csrfToken }
+        });
+        const data = await res.json();
+        Swal.close();
+
+        if (data.status === 'success' && data.briefing) {
+            const b = data.briefing;
+            document.getElementById('briefingEmpty').style.display   = 'none';
+            document.getElementById('briefingContent').style.display = 'block';
+
+            document.getElementById('bStaffName').innerText    = (b.staff_name || 'Staff') + ' — Shift Briefing';
+            document.getElementById('bShiftDate').innerText    = (b.date || date) + ' (' + (b.appointments_count ?? 0) + ' bookings)';
+            document.getElementById('bCapacityPct').innerText  = (b.capacity_percentage ?? 0) + '%';
+            document.getElementById('bSpeechText').innerText   = b.audio_text_briefing || b.briefing_text || 'No briefing text available.';
+
+            const vipEl = document.getElementById('bVipList');
+            if (b.vip_arrivals?.length) {
+                vipEl.innerHTML = b.vip_arrivals.map(v =>
+                    `<div style="margin-bottom:4px;font-size:.74rem;">
+                        <strong style="color:#fcd34d;">${escapeHtml(v.customer_name || '')}</strong>
+                        <span style="color:rgba(255,255,255,.55);"> at ${escapeHtml(v.time || '')}</span>
+                        ${v.service ? `<br><span style="color:rgba(255,255,255,.4);">${escapeHtml(v.service)}</span>` : ''}
+                    </div>`
+                ).join('');
+            } else {
+                vipEl.innerHTML = '<span style="color:rgba(255,255,255,.35);font-size:.74rem;">No VIP clients scheduled today</span>';
+            }
+
+            document.getElementById('bMonthComm').innerText = b.month_commission ?? '—';
+            document.getElementById('bTierGap').innerText   = b.commission_gap_to_next_tier ?? '—';
+        } else {
+            Swal.fire('Error', data.error || data.message || 'Failed to generate briefing.', 'error');
+        }
+    } catch (err) {
+        Swal.fire('Network Error', 'Could not reach the briefing engine.', 'error');
     }
+}
 </script>
 @endpush

@@ -3,7 +3,86 @@
 @section('title', 'Point of Sale')
 
 @push('styles')
+    @php
+        $settingsService = app(\App\Services\SettingsService::class);
+        $activePalette = $settingsService->getThemePalette($salonId ?? null);
+        $themePrimary = $activePalette['primary'] ?? '#0b0f17';
+        $themeAccent = $activePalette['accent'] ?? '#c5a880';
+        $themeAccentHover = $activePalette['accent_hover'] ?? '#b38e5d';
+        $themeAccentLight = $activePalette['accent_light'] ?? 'rgba(197, 168, 128, 0.15)';
+        $themeTextOnAccent = $activePalette['text_on_accent'] ?? '#0b0f17';
+        $themeTextOnPrimary = $activePalette['text_on_primary'] ?? '#ffffff';
+        $themeBorder = $activePalette['border'] ?? '#1f293d';
+    @endphp
     <style>
+        :root {
+            --theme-primary: {{ $themePrimary }} !important;
+            --theme-accent: {{ $themeAccent }} !important;
+            --theme-accent-hover: {{ $themeAccentHover }} !important;
+            --theme-accent-light: {{ $themeAccentLight }} !important;
+            --theme-text-on-accent: #ffffff !important;
+            --theme-border: {{ $themeBorder }} !important;
+            --theme-color: {{ $themeAccent }} !important;
+        }
+
+        #customerDisplay:not(.d-none) {
+            display: inline-flex !important;
+        }
+
+        #posActionButtons .btn.active {
+            background-color: var(--theme-accent, #c5a880) !important;
+            border-color: var(--theme-accent, #c5a880) !important;
+            color: #ffffff !important;
+            box-shadow: 0 2px 6px var(--theme-accent-light, rgba(197, 168, 128, 0.25));
+        }
+        #posActionButtons .btn.active * {
+            color: #ffffff !important;
+        }
+        #posActionButtons .btn:not(.active):hover {
+            border-color: var(--theme-accent, #c5a880) !important;
+            color: var(--theme-accent, #c5a880) !important;
+        }
+
+        #checkoutBtn:not(:disabled) {
+            background: linear-gradient(135deg, var(--theme-accent, #c5a880) 0%, var(--theme-accent-hover, #b38e5d) 100%) !important;
+            border-color: var(--theme-accent, #c5a880) !important;
+            color: #ffffff !important;
+            box-shadow: 0 4px 12px var(--theme-accent-light, rgba(197, 168, 128, 0.35)) !important;
+        }
+        #checkoutBtn:not(:disabled) * {
+            color: #ffffff !important;
+        }
+
+        .pos-segment-btn.active {
+            background: var(--theme-accent, #c5a880) !important;
+            color: #ffffff !important;
+            box-shadow: 0 1px 4px var(--theme-accent-light, rgba(197, 168, 128, 0.25));
+        }
+        .pos-segment-btn.active * {
+            color: #ffffff !important;
+        }
+
+        .pos-item-card.is-selected,
+        .pos-item-card.selected,
+        .pos-item-card.is-selected *,
+        .pos-item-card.selected *,
+        .pos-item-card.is-selected:hover *,
+        .pos-item-card.selected:hover * {
+            color: #ffffff !important;
+            --bs-text-opacity: 1;
+        }
+        /* Neutralise Bootstrap utility colour classes on selected cards */
+        .pos-item-card.is-selected .text-muted,
+        .pos-item-card.selected .text-muted,
+        .pos-item-card.is-selected .text-dark,
+        .pos-item-card.selected .text-dark,
+        .pos-item-card.is-selected .text-secondary,
+        .pos-item-card.selected .text-secondary,
+        .pos-item-card.is-selected .text-body,
+        .pos-item-card.selected .text-body {
+            color: rgba(255,255,255,0.92) !important;
+            --bs-text-opacity: 1;
+        }
         @media (min-width: 992px) {
             body {
                 overflow: hidden !important;
@@ -558,18 +637,37 @@
         <!-- Right Column - Billing Summary -->
         <div class="col-lg-4 pos-cart-column">
             <div class="card border-0 shadow-sm" style="height: 100%; display: flex; flex-direction: column; overflow: hidden;">
-                <div class="card-header bg-white py-1">
-                    <h5 class="card-title mb-0" style="font-size: 0.95rem;">
-                        <i class="fas fa-receipt me-2"></i>Billing Summary
-                    </h5>
+                <div class="card-header bg-white py-1 px-2 d-flex justify-content-between align-items-center">
+                    <div class="d-flex align-items-center gap-2 min-w-0 flex-grow-1">
+                        <span class="fw-bold text-dark" style="font-size: 0.92rem; white-space: nowrap;">
+                            <i class="fas fa-receipt me-1 text-primary"></i>Billing Summary
+                        </span>
+                        <!-- Inline Selected Customer Pill directly next to Billing Summary -->
+                        <div id="customerDisplay" class="d-none align-items-center gap-1 bg-light border border-secondary-subtle rounded-pill px-2 py-0 min-w-0 shadow-sm" style="height: 25px; max-width: calc(100% - 130px);">
+                            <i class="fas fa-user-circle text-primary flex-shrink-0" style="font-size: 0.8rem;"></i>
+                            <span class="fw-bold text-dark text-truncate" style="font-size: 0.75rem;" id="customerName"></span>
+                            <span id="membershipInfo" class="d-none flex-shrink-0">
+                                <span class="badge bg-success text-white" style="font-size: 0.52rem; padding: 1px 3px;" title="VIP"><i class="fas fa-star"></i><span id="membershipName" class="d-none"></span></span>
+                            </span>
+                            <span id="customerPhone" class="d-none"></span>
+                            <span id="customerEmail" class="d-none"></span>
+                            <button type="button" class="btn btn-sm btn-link p-0 text-decoration-none ms-1 flex-shrink-0" id="clearCustomerBtn" title="Remove customer" style="line-height: 1; border: none; background: transparent;">
+                                <i class="fas fa-times-circle text-danger" style="font-size: 0.82rem;"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <button class="btn btn-sm btn-outline-secondary py-0 px-2 flex-shrink-0" data-bs-toggle="modal" data-bs-target="#addCustomerModal" style="font-size: 0.75rem;">
+                        <i class="fas fa-plus"></i> New
+                    </button>
                 </div>
                 <div class="card-body p-2 flex-grow-1 overflow-y-auto">
-                    <!-- Customer Info -->
+                    <!-- Customer Info (Search dropdown shown only when no customer is selected) -->
                     <div class="mb-2">
+                        <input type="hidden" id="customerId" value="">
+                        <input type="hidden" id="existingSaleId" value="">
                         <div id="customerSearchSection">
-                            <label class="form-label fw-medium">Customer</label>
                             <div class="position-relative">
-                                <select class="form-select" id="customerSelect">
+                                <select class="form-select form-select-sm" id="customerSelect">
                                     <option value="">Walk-in Customer</option>
                                     @foreach($customers as $customer)
                                         <option value="{{ $customer['id'] }}" data-name="{{ $customer['name'] }}"
@@ -579,60 +677,32 @@
                                     @endforeach
                                 </select>
                             </div>
-                            <div class="mt-2 text-end">
-                                <button class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal"
-                                    data-bs-target="#addCustomerModal">
-                                    <i class="fas fa-plus"></i> New Customer
-                                </button>
+                        </div>
+                        <div id="loyaltyPointsInfo" class="mt-1 d-none">
+                            <div class="d-flex align-items-center justify-content-between bg-warning bg-opacity-10 border border-warning rounded px-2 py-0" style="font-size: 0.72rem;">
+                                <span class="text-dark fw-semibold">
+                                    <i class="fas fa-coins text-warning me-1"></i>
+                                    <span id="customerLoyaltyPoints">0</span> pts (<span id="customerLoyaltyValue">{{ currency_symbol() }}0.00</span>)
+                                </span>
+                                <div class="form-check form-switch mb-0 ms-2">
+                                    <input class="form-check-input" type="checkbox" id="redeemLoyaltyToggle" title="Redeem Loyalty Points" style="transform: scale(0.8);">
+                                    <label class="form-check-label small fw-bold text-primary" for="redeemLoyaltyToggle" style="cursor:pointer; font-size: 0.68rem;">Redeem</label>
+                                </div>
                             </div>
                         </div>
-                        <input type="hidden" id="customerId" value="">
-                        <input type="hidden" id="existingSaleId" value="">
-                        <div id="customerDisplay" class="mt-2 p-2 bg-light rounded d-none">
-                            <div class="d-flex justify-content-between align-items-start">
-                                <div>
-                                    <strong id="customerName"></strong><br>
-                                    <small id="customerPhone"></small><br>
-                                    <small id="customerEmail" class="text-muted"></small>
-                                    <div id="membershipInfo" class="mt-1 d-none">
-                                        <small class="badge bg-success text-white">
-                                            <i class="fas fa-star me-1"></i>Membership: <span id="membershipName"></span>
-                                            <small id="membershipDates" class="ms-1"></small>
-                                        </small>
-                                    </div>
-                                    <div id="loyaltyPointsInfo" class="mt-2 d-none">
-                                        <div class="d-flex align-items-center justify-content-between bg-warning bg-opacity-10 border border-warning rounded px-2 py-1">
-                                            <small class="text-dark fw-semibold">
-                                                <i class="fas fa-coins text-warning me-1"></i>
-                                                <span id="customerLoyaltyPoints">0</span> pts (<span id="customerLoyaltyValue">{{ currency_symbol() }}0.00</span>)
-                                            </small>
-                                            <div class="form-check form-switch mb-0 ms-2">
-                                                <input class="form-check-input" type="checkbox" id="redeemLoyaltyToggle" title="Redeem Loyalty Points">
-                                                <label class="form-check-label small fw-bold text-primary" for="redeemLoyaltyToggle" style="cursor:pointer;">Redeem</label>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <div id="assignMembershipSection" class="mt-2 d-none">
-                                        <button class="btn btn-sm btn-outline-primary" id="assignMembershipBtn">
-                                            <i class="fas fa-plus me-1"></i>Assign Membership
-                                        </button>
-                                    </div>
-                                </div>
-                                <div class="d-flex gap-1">
-                                    <button class="btn btn-sm btn-outline-secondary" id="manageMembershipBtn"
-                                        style="display: none;">
-                                        <i class="fas fa-edit me-1"></i>Manage
-                                    </button>
-                                    <button class="btn btn-sm btn-outline-danger" id="clearCustomerBtn">
-                                        <i class="fas fa-times"></i>
-                                    </button>
-                                </div>
-                            </div>
+                        <div id="assignMembershipSection" class="mt-1 d-none">
+                            <button class="btn btn-xs btn-outline-primary py-0 px-2" id="assignMembershipBtn" style="font-size: 0.68rem;">
+                                <i class="fas fa-plus me-1"></i>Assign Membership
+                            </button>
                         </div>
                     </div>
                     <div class="border-top pt-2">
-                        <!-- Selected Cart Items Breakdown in Billing Summary -->
-                        <div id="cartItemsSummaryList" class="mb-2" style="max-height: 200px; overflow-y: auto;"></div>
+                        @if($aiOffPeakActive ?? false)
+                            <div class="alert alert-warning py-1 px-2 mb-2 rounded d-flex align-items-center justify-content-between" style="font-size: 0.72rem;">
+                                <span><i class="fas fa-bolt text-warning me-1"></i><strong>AI Off-Peak:</strong> 15% Morning Discount Active</span>
+                                <span class="badge bg-warning text-dark">9-11 AM</span>
+                            </div>
+                        @endif
                         <div class=" row mb-1">
                             <div class="col-8"><small class="text-muted">Subtotal</small></div>
                             <div class="col-4 text-end"><span id="cartSubtotal" class="fw-medium">0.00</span></div>
@@ -859,7 +929,7 @@
 
     <!-- Mobile Floating Sticky Checkout Bar (Visible only on mobile when items in cart) -->
     <div id="posMobileStickyBar" class="pos-mobile-sticky-checkout" style="display: none;">
-        <button type="button" class="btn btn-primary w-100 py-2 px-3 d-flex justify-content-between align-items-center fw-bold rounded-4 shadow-lg" id="btnStickyCheckout" style="background: linear-gradient(135deg, #0d6efd 0%, #0b5ed7 100%); color: #fff; border: none; font-size: 0.95rem;">
+        <button type="button" class="btn btn-primary w-100 py-2 px-3 d-flex justify-content-between align-items-center fw-bold rounded-4 shadow-lg" id="btnStickyCheckout" style="background: linear-gradient(135deg, var(--theme-accent, #c5a880) 0%, var(--theme-accent-hover, #b38e5d) 100%); color: var(--theme-text-on-accent, #fff); border: none; font-size: 0.95rem;">
             <span class="d-flex align-items-center">
                 <span class="badge bg-white text-dark rounded-pill me-2 px-2 py-1" id="mobileStickyItemCount">0 Items</span>
                 <span id="mobileStickyTotal">{{ $currencySymbol ?? currency_symbol() }}0.00</span>
@@ -1284,7 +1354,7 @@
                     $('#redeemLoyaltyToggle').prop('checked', false).prop('disabled', true);
                     if (typeof updateCart === 'function') updateCart();
 
-                    const url = '{{ route("admin.pos.customer", ":id") }}'.replace(':id', customerId);
+                    const url = '{{ route("admin.pos.customers.show", ":id") }}'.replace(':id', customerId);
                     $.get(url).done(function(res) {
                         if (reqGen !== loyaltyRequestGen || String($('#customerId').val()) !== String(customerId)) {
                             return;
@@ -2391,30 +2461,6 @@
                             $('#cartPaymentCash').prop('checked', true);
                         }
                     }
-
-                    // Render selected items and quantities in Billing Summary
-                    let summaryItemsHtml = '';
-                    if (cart.length > 0) {
-                        summaryItemsHtml = '<div class="d-flex justify-content-between align-items-center mb-1 pb-1 border-bottom">' +
-                            '<span class="text-uppercase fw-bold text-muted" style="font-size: 0.65rem;">Selected Items (' + cart.length + ')</span>' +
-                            '<span class="text-muted" style="font-size: 0.65rem;">Qty &middot; Price</span>' +
-                        '</div>';
-                        cart.forEach(item => {
-                            const iconClass = item.type === 'service' ? 'fa-cut text-primary' : (item.type === 'package' ? 'fa-gift text-warning' : 'fa-box text-success');
-                            const qty = parseFloat(item.quantity) || 1;
-                            const lineTotal = (parseFloat(item.price) || 0) * qty - (parseFloat(item.discount_amount) || 0);
-                            summaryItemsHtml += '<div class="d-flex justify-content-between align-items-center py-1 border-bottom border-light" style="font-size: 0.78rem;">' +
-                                '<div class="text-truncate me-2" style="max-width: 175px;" title="' + (item.name || '') + '">' +
-                                    '<i class="fas ' + iconClass + ' me-1" style="font-size: 0.70rem;"></i>' +
-                                    '<span class="fw-semibold text-dark">' + (item.name || 'Item') + '</span>' +
-                                    '<span class="badge bg-light text-dark border ms-1 px-1" style="font-size: 0.65rem;">&times;' + qty + '</span>' +
-                                '</div>' +
-                                '<div class="fw-bold text-dark text-nowrap">' + formatCurrency(lineTotal) + '</div>' +
-                            '</div>';
-                        });
-                        summaryItemsHtml += '<div class="mb-2"></div>';
-                    }
-                    $('#cartItemsSummaryList').html(summaryItemsHtml);
 
                     // Update UI
                     $('#cartSubtotal').text(formatCurrency(grossSubtotal));

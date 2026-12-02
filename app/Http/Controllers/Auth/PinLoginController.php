@@ -332,7 +332,12 @@ class PinLoginController extends Controller
             if ($user->salon_id && $user->salon) {
                 $slug = trim($user->salon->slug);
 
-                if ($user->hasRole('employee') && !$user->hasAnyRole(['salon_admin', 'manager', 'receptionist'])) {
+                $hasAdminOrCustomRole = $user->roles()
+                    ->whereNotIn('name', ['employee', 'customer'])
+                    ->get()
+                    ->contains(fn ($role) => method_exists($role, 'isActive') ? $role->isActive() : (bool) ($role->status ?? true));
+
+                if ($user->hasRole('employee') && !$hasAdminOrCustomRole) {
                     $isBarberSalon = method_exists($user->salon, 'isBarber') && $user->salon->isBarber();
                     if ($isBarberSalon) {
                         $canUsePos = $user->salon && $user->salon->canUseFeature('POS System') && \App\Helpers\ModuleHelper::posEnabled() && $user->can('pos.view');
@@ -343,7 +348,7 @@ class PinLoginController extends Controller
                     return route('employee.dashboard', ['salon_slug' => $slug]);
                 }
 
-                if (method_exists($user->salon, 'isBarber') && $user->salon->isBarber()) {
+                if (method_exists($user->salon, 'isBarber') && $user->salon->isBarber() && $user->can('pos.view') && \App\Helpers\ModuleHelper::posEnabled()) {
                     return route('admin.pos.index', ['salon_slug' => $slug]);
                 }
 

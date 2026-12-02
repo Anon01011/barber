@@ -4,7 +4,7 @@
 .env.backup
 .env.production
 .phpactor.json
-notes.md
+*.md
 .phpunit.result.cache
 /.fleet
 /.idea

@@ -123,6 +123,89 @@ class AiSmartSchedulerEngine
     }
 
     /**
+     * Autonomous 48-Hour Slow Slot Filler (from Architecture Plan Section 3.1.1):
+     * Identifies empty chair blocks in the next 48 hours and generates targeted WhatsApp flash invites.
+     */
+    public function detect48HourSlowSlots(Salon $salon): array
+    {
+        $today = Carbon::today();
+        $tomorrow = Carbon::tomorrow();
+        $dayAfter = Carbon::today()->addDays(2);
+
+        $daysToCheck = [$tomorrow, $dayAfter];
+        $slowSlots = [];
+
+        $activeStaff = User::where('salon_id', $salon->id)
+            ->where(function ($q) {
+                $q->whereHas('roles', fn($r) => $r->whereIn('name', ['employee', 'staff', 'stylist', 'barber']))
+                  ->orWhereNotNull('staff_id');
+            })
+            ->where(fn($q) => $q->where('status', 'active')->orWhere('status', '1')->orWhereNull('status'))
+            ->get();
+
+        if ($activeStaff->isEmpty()) {
+            $activeStaff = User::where('salon_id', $salon->id)->take(3)->get();
+        }
+
+        foreach ($daysToCheck as $date) {
+            foreach ($activeStaff as $staff) {
+                $slots = $this->generateAvailableSlotsForStaff($salon, $staff, $date, 30);
+                if (!empty($slots)) {
+                    $slowSlots[] = [
+                        'date' => $date->format('M d, Y'),
+                        'day' => $date->format('l'),
+                        'staff_name' => $staff->name,
+                        'staff_id' => $staff->id,
+                        'available_slots' => array_slice($slots, 0, 3),
+                    ];
+                }
+            }
+        }
+
+        // Query real database clients who haven't visited in 25+ days
+        $cutoffDate = Carbon::now()->subDays(25);
+        $targetedClients = \App\Models\Customer::where('salon_id', $salon->id)
+            ->where(function ($q) use ($cutoffDate) {
+                $q->where('last_visit_at', '<=', $cutoffDate)
+                  ->orWhereNull('last_visit_at');
+            })
+            ->take(8)
+            ->get(['id', 'name', 'phone', 'customer_id', 'last_visit_at']);
+
+        $slotCount = count($slowSlots);
+        $clientCount = $targetedClients->count();
+
+        if (empty($slowSlots)) {
+            return [
+                'status' => 'success',
+                'message' => "48-Hour Slow Slot Filler: No open chair blocks detected in the next 48 hours. Capacity is currently fully utilized across all active staff for {$salon->name}.",
+                'slow_slots_count' => 0,
+                'slow_slots' => [],
+                'targeted_clients_count' => $clientCount,
+                'campaign_preview' => null,
+                'discount_code' => null,
+            ];
+        }
+
+        $sampleSlot = $slowSlots[0];
+        $sampleTime = !empty($sampleSlot['available_slots']) ? $sampleSlot['available_slots'][0] : '11:30 AM';
+        $sampleStaff = $sampleSlot['staff_name'] ?? 'our top stylist';
+        $dateLabel = ($sampleSlot['date'] === Carbon::tomorrow()->format('M d, Y')) ? 'tomorrow' : "on {$sampleSlot['date']}";
+
+        $campaignMessage = "Exclusive opening {$dateLabel} at {$sampleTime} with {$sampleStaff} at {$salon->name}! Reply '1' to book with a 15% VIP discount.";
+
+        return [
+            'status' => 'success',
+            'message' => "48-Hour Slow Slot Filler: Identified {$slotCount} open chair blocks in the next 48 hours. Prepared targeted WhatsApp flash offers for {$clientCount} clients of {$salon->name}.",
+            'slow_slots_count' => $slotCount,
+            'slow_slots' => array_slice($slowSlots, 0, 6),
+            'targeted_clients_count' => $clientCount,
+            'campaign_preview' => $campaignMessage,
+            'discount_code' => 'AI48FLASH15',
+        ];
+    }
+
+    /**
      * Generate available slot times for staff on date.
      */
     private function generateAvailableSlotsForStaff(Salon $salon, User $staff, Carbon $date, int $durationMinutes): array

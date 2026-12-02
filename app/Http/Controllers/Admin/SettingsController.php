@@ -19,9 +19,9 @@ class SettingsController extends Controller
     public function __construct(SettingsService $settingsService)
     {
         $this->middleware(['auth', 'verified']);
-        // Add role middleware for specific methods
+        // Add role/permission middleware for specific methods
         $this->middleware('role:super_admin')->only(['index', 'update']);
-        $this->middleware('role:salon_admin')->only(['salonIndex', 'salonUpdate']);
+        $this->middleware('permission:salon.manage_settings')->only(['salonIndex', 'salonUpdate']);
         $this->settingsService = $settingsService;
     }
 

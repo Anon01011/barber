@@ -26,9 +26,11 @@
 
                         <div class="d-flex justify-content-between align-items-center mb-3">
                             <h4 class="card-title mb-0">Package List</h4>
-                            <a href="{{ route('admin.packages.create') }}" class="btn btn-primary">
-                                <i class="fas fa-plus me-1"></i> Add New Package
-                            </a>
+                            @can('packages.create')
+                                <a href="{{ route('admin.packages.create') }}" class="btn btn-primary">
+                                    <i class="fas fa-plus me-1"></i> Add New Package
+                                </a>
+                            @endcan
                         </div>
 
                         <div class="table-responsive">
@@ -70,19 +72,23 @@
                                                     class="btn btn-sm btn-info">
                                                     <i class="fas fa-eye"></i>
                                                 </a>
-                                                <a href="{{ route('admin.packages.edit', $package) }}"
-                                                    class="btn btn-sm btn-warning">
-                                                    <i class="fas fa-edit"></i>
-                                                </a>
-                                                <form action="{{ route('admin.packages.destroy', $package) }}" method="POST"
-                                                    class="d-inline">
-                                                    @csrf
-                                                    @method('DELETE')
-                                                    <button type="submit" class="btn btn-sm btn-danger"
-                                                        onclick="return confirm('Are you sure?')">
-                                                        <i class="fas fa-trash"></i>
-                                                    </button>
-                                                </form>
+                                                @can('packages.edit')
+                                                    <a href="{{ route('admin.packages.edit', $package) }}"
+                                                        class="btn btn-sm btn-warning">
+                                                        <i class="fas fa-edit"></i>
+                                                    </a>
+                                                @endcan
+                                                @can('packages.delete')
+                                                    <form action="{{ route('admin.packages.destroy', $package) }}" method="POST"
+                                                        class="d-inline">
+                                                        @csrf
+                                                        @method('DELETE')
+                                                        <button type="submit" class="btn btn-sm btn-danger"
+                                                            onclick="return confirm('Are you sure?')">
+                                                            <i class="fas fa-trash"></i>
+                                                        </button>
+                                                    </form>
+                                                @endcan
                                             </td>
                                         </tr>
                                     @empty

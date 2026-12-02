@@ -75,24 +75,28 @@
                                 <div class="col-4 text-muted fw-medium">Stylist / Staff :</div>
                                 <div class="col-8 fw-medium text-dark d-flex align-items-center flex-wrap gap-2" id="bookingStaffWrapper">
                                     <span id="bookingStaff"></span>
-                                    <button type="button" class="btn btn-xs btn-outline-primary rounded-pill px-2.5 py-0.5 d-none" id="quickAssignStaffBtn" onclick="toggleStaffAssignDropdown()" style="font-size: 0.75rem;">
-                                        <i class="fas fa-user-plus me-1"></i> Assign Staff
-                                    </button>
+                                    @can('bookings.edit')
+                                        <button type="button" class="btn btn-xs btn-outline-primary rounded-pill px-2.5 py-0.5 d-none" id="quickAssignStaffBtn" onclick="toggleStaffAssignDropdown()" style="font-size: 0.75rem;">
+                                            <i class="fas fa-user-plus me-1"></i> Assign Staff
+                                        </button>
+                                    @endcan
                                 </div>
-                                <!-- Quick Staff Assign Dropdown Container -->
-                                <div class="col-12 mt-2 d-none" id="staffAssignContainer">
-                                    <div class="p-2.5 rounded-3 bg-light border d-flex align-items-center gap-2">
-                                        <select class="form-select form-select-sm" id="assignStaffSelect">
-                                            <option value="">Choose Staff Member...</option>
-                                        </select>
-                                        <button type="button" class="btn btn-sm btn-primary rounded-pill px-3 text-nowrap" id="confirmAssignStaffBtn" onclick="submitStaffAssignment()">
-                                            <i class="fas fa-check me-1"></i> Save
-                                        </button>
-                                        <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-2" onclick="toggleStaffAssignDropdown()">
-                                            Cancel
-                                        </button>
+                                @can('bookings.edit')
+                                    <!-- Quick Staff Assign Dropdown Container -->
+                                    <div class="col-12 mt-2 d-none" id="staffAssignContainer">
+                                        <div class="p-2.5 rounded-3 bg-light border d-flex align-items-center gap-2">
+                                            <select class="form-select form-select-sm" id="assignStaffSelect">
+                                                <option value="">Choose Staff Member...</option>
+                                            </select>
+                                            <button type="button" class="btn btn-sm btn-primary rounded-pill px-3 text-nowrap" id="confirmAssignStaffBtn" onclick="submitStaffAssignment()">
+                                                <i class="fas fa-check me-1"></i> Save
+                                            </button>
+                                            <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-2" onclick="toggleStaffAssignDropdown()">
+                                                Cancel
+                                            </button>
+                                        </div>
                                     </div>
-                                </div>
+                                @endcan
                             </div>
 
                             <!-- Resource -->
@@ -150,13 +154,15 @@
                                         <i class="fas fa-users" style="font-size: 0.82rem;"></i> Group Booking — Services &amp; Assigned Staff
                                     </h6>
                                     <div class="d-flex align-items-center gap-2">
-                                        <div id="groupBulkAssignContainer" class="d-none">
-                                            <select class="form-select form-select-sm py-0 px-2" id="groupBulkAssignSelect"
-                                                    style="font-size: 0.72rem; height: 26px; border-radius: 6px; border: 1px solid #c4b5fd; background: #fff;"
-                                                    onchange="bulkAssignAllGroupServices(this.value)">
-                                                <option value="">Assign All Services To...</option>
-                                            </select>
-                                        </div>
+                                        @can('bookings.edit')
+                                            <div id="groupBulkAssignContainer" class="d-none">
+                                                <select class="form-select form-select-sm py-0 px-2" id="groupBulkAssignSelect"
+                                                        style="font-size: 0.72rem; height: 26px; border-radius: 6px; border: 1px solid #c4b5fd; background: #fff;"
+                                                        onchange="bulkAssignAllGroupServices(this.value)">
+                                                    <option value="">Assign All Services To...</option>
+                                                </select>
+                                            </div>
+                                        @endcan
                                         <span class="badge text-white rounded-pill px-2.5 py-1" style="background-color: #7c3aed;" id="groupTotalBadge"></span>
                                     </div>
                                 </div>
@@ -191,36 +197,38 @@
                                 New online booking
                                 <span class="status-indicator bg-purple"></span>
                             </button>
-                            <button class="btn btn-outline-info text-start position-relative status-btn"
-                                data-status="confirm" onclick="updateBookingStatus('confirm')">
-                                Confirm
-                                <span class="status-indicator bg-info"></span>
-                            </button>
-                            <button class="btn btn-outline-warning text-start position-relative status-btn"
-                                data-status="arrived" onclick="updateBookingStatus('arrived')">
-                                Arrived
-                                <span class="status-indicator bg-warning"></span>
-                            </button>
-                            <button class="btn btn-outline-info text-start position-relative status-btn"
-                                data-status="started" onclick="updateBookingStatus('started')">
-                                Employee Started
-                                <span class="status-indicator bg-info"></span>
-                            </button>
-                            <button class="btn btn-outline-danger text-start position-relative status-btn"
-                                data-status="no_show" onclick="updateBookingStatus('no_show')">
-                                No show
-                                <span class="status-indicator bg-danger"></span>
-                            </button>
-                            <button class="btn btn-outline-success text-start position-relative status-btn"
-                                data-status="staff_completed" onclick="updateBookingStatus('staff_completed')">
-                                Employee Completed
-                                <span class="status-indicator bg-success"></span>
-                            </button>
-                            <button class="btn btn-outline-success text-start position-relative status-btn d-none"
-                                data-status="completed" onclick="updateBookingStatus('completed')">
-                                Completed
-                                <span class="status-indicator bg-success"></span>
-                            </button>
+                            @canany(['bookings.edit', 'bookings.manage_status'])
+                                <button class="btn btn-outline-info text-start position-relative status-btn"
+                                    data-status="confirm" onclick="updateBookingStatus('confirm')">
+                                    Confirm
+                                    <span class="status-indicator bg-info"></span>
+                                </button>
+                                <button class="btn btn-outline-warning text-start position-relative status-btn"
+                                    data-status="arrived" onclick="updateBookingStatus('arrived')">
+                                    Arrived
+                                    <span class="status-indicator bg-warning"></span>
+                                </button>
+                                <button class="btn btn-outline-info text-start position-relative status-btn"
+                                    data-status="started" onclick="updateBookingStatus('started')">
+                                    Employee Started
+                                    <span class="status-indicator bg-info"></span>
+                                </button>
+                                <button class="btn btn-outline-danger text-start position-relative status-btn"
+                                    data-status="no_show" onclick="updateBookingStatus('no_show')">
+                                    No show
+                                    <span class="status-indicator bg-danger"></span>
+                                </button>
+                                <button class="btn btn-outline-success text-start position-relative status-btn"
+                                    data-status="staff_completed" onclick="updateBookingStatus('staff_completed')">
+                                    Employee Completed
+                                    <span class="status-indicator bg-success"></span>
+                                </button>
+                                <button class="btn btn-outline-success text-start position-relative status-btn d-none"
+                                    data-status="completed" onclick="updateBookingStatus('completed')">
+                                    Completed
+                                    <span class="status-indicator bg-success"></span>
+                                </button>
+                            @endcanany
                         </div>
 
                         <div class="mt-4">
@@ -234,12 +242,20 @@
 
             <!-- Footer -->
             <div class="modal-footer border-top py-3 px-4 bg-white justify-content-between">
-                <button type="button" class="btn btn-danger" id="cancelBookingBtn">
-                    Cancel Appointment
-                </button>
+                <div>
+                    @canany(['bookings.edit', 'bookings.manage_status'])
+                        <button type="button" class="btn btn-danger" id="cancelBookingBtn">
+                            Cancel Appointment
+                        </button>
+                    @endcanany
+                </div>
                 <div class="d-flex gap-2">
-                    <button type="button" class="btn btn-outline-primary" id="freezeBookingBtn">Freeze</button>
-                    <button type="button" class="btn btn-outline-primary" id="editBookingBtn">Edit</button>
+                    @canany(['bookings.edit', 'bookings.manage_status'])
+                        <button type="button" class="btn btn-outline-primary" id="freezeBookingBtn">Freeze</button>
+                    @endcanany
+                    @can('bookings.edit')
+                        <button type="button" class="btn btn-outline-primary" id="editBookingBtn">Edit</button>
+                    @endcan
                     <div class="d-flex gap-2" id="printReceiptWrapper" style="display:none!important;">
                         <div class="btn-group d-none" id="printReceiptBtnGroup">
                             <button type="button" class="btn btn-success" id="printReceiptBtn">
@@ -255,7 +271,9 @@
                             </ul>
                         </div>
                     </div>
-                    <button type="button" class="btn btn-primary" id="raiseSaleBtn">Raise Sale</button>
+                    @canany(['pos.create_sale', 'pos.view'])
+                        <button type="button" class="btn btn-primary" id="raiseSaleBtn">Raise Sale</button>
+                    @endcanany
                 </div>
             </div>
         </div>
@@ -624,6 +642,7 @@
                                         `<option value="${st.id}">${st.name}</option>`
                                     ).join('');
 
+                                    const canEditGroupStaff = @json(auth()->user()->can('bookings.edit'));
                                     booking.group_bookings.forEach(item => {
                                         const row = document.createElement('tr');
                                         row.className = 'border-bottom border-light';
@@ -633,25 +652,25 @@
                                             staffActionHtml = `
                                                 <div class="d-inline-flex align-items-center gap-1.5 flex-wrap">
                                                     <span class="badge bg-light text-dark border px-2 py-0.5"><i class="fas fa-user-tie me-1 text-primary"></i>${item.staff_name}</span>
-                                                    <select class="form-select form-select-sm py-0 px-1 border-0 bg-transparent text-muted"
+                                                    ${canEditGroupStaff ? `<select class="form-select form-select-sm py-0 px-1 border-0 bg-transparent text-muted"
                                                             style="font-size:0.7rem; height:22px; width:auto; cursor:pointer;"
                                                             title="Reassign Stylist"
                                                             onchange="window.assignGroupItemStaff(${item.id}, this.value, this)">
                                                         <option value="">Reassign...</option>
                                                         ${staffOptions}
-                                                    </select>
+                                                    </select>` : ''}
                                                 </div>`;
                                         } else {
                                             staffActionHtml = `
                                                 <div class="d-inline-flex align-items-center gap-1.5 flex-wrap">
                                                     <span class="badge bg-warning text-dark"><i class="fas fa-exclamation-triangle me-1"></i>Unassigned</span>
-                                                    <select class="form-select form-select-sm py-0 px-2 border"
+                                                    ${canEditGroupStaff ? `<select class="form-select form-select-sm py-0 px-2 border"
                                                             style="font-size:0.72rem; height:25px; width:auto; border-color:#f59e0b; background:#fffbeb; font-weight:600; color:#92400e; border-radius:6px; cursor:pointer;"
                                                             title="Assign staff to this service"
                                                             onchange="window.assignGroupItemStaff(${item.id}, this.value, this)">
                                                         <option value="">+ Assign Staff...</option>
                                                         ${staffOptions}
-                                                    </select>
+                                                    </select>` : ''}
                                                 </div>`;
                                         }
 
@@ -816,26 +835,32 @@
                                 raiseSaleBtn.parentNode.replaceChild(newRaiseSaleBtn, raiseSaleBtn);
                                 raiseSaleBtn = newRaiseSaleBtn;
 
+                                const canCreateSale = @json(auth()->user()->can('pos.create_sale'));
+                                const canViewSale = @json(auth()->user()->can('pos.view'));
                                 const isPaid = paymentStatus.toLowerCase() === 'paid';
                                 if (booking.status === 'cancelled') {
                                     raiseSaleBtn.classList.add('d-none');
                                 } else if (booking.pos_sale_id && isPaid) {
-                                    // Sale exists and is paid -> View Sale
-                                    raiseSaleBtn.innerHTML = '<i class="fas fa-receipt me-1"></i> View Sale';
-                                    raiseSaleBtn.classList.remove('btn-primary', 'btn-success');
-                                    raiseSaleBtn.classList.add('btn-info');
-                                    raiseSaleBtn.onclick = function () {
-                                        window.location.href = `/${activeSalonSlug}/admin/pos/sales/${booking.pos_sale_id}`;
-                                    };
-                                    raiseSaleBtn.classList.remove('d-none');
+                                    if (!canViewSale) {
+                                        raiseSaleBtn.classList.add('d-none');
+                                    } else {
+                                        // Sale exists and is paid -> View Sale
+                                        raiseSaleBtn.innerHTML = '<i class="fas fa-receipt me-1"></i> View Sale';
+                                        raiseSaleBtn.classList.remove('btn-primary', 'btn-success');
+                                        raiseSaleBtn.classList.add('btn-info');
+                                        raiseSaleBtn.onclick = function () {
+                                            window.location.href = `/${activeSalonSlug}/admin/pos/sales/${booking.pos_sale_id}`;
+                                        };
+                                        raiseSaleBtn.classList.remove('d-none');
+                                    }
                                 } else {
                                     // No sale OR sale exists but is NOT paid -> Raise Sale
                                     raiseSaleBtn.innerHTML = '<i class="fas fa-cash-register me-1"></i> Raise Sale';
                                     raiseSaleBtn.classList.add('btn-success');
                                     raiseSaleBtn.classList.remove('btn-info', 'btn-primary');
 
-                                    if (isPaid && !booking.pos_sale_id) {
-                                        // If paid but no sale ID (unlikely), hide to prevent duplicate
+                                    if ((isPaid && !booking.pos_sale_id) || !canCreateSale) {
+                                        // If paid without sale ID or user lacks pos.create_sale, hide button
                                         raiseSaleBtn.classList.add('d-none');
                                     } else {
                                         raiseSaleBtn.onclick = function () {

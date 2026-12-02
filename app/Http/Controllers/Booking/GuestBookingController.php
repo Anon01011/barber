@@ -478,14 +478,31 @@ class GuestBookingController extends Controller
 
         Log::info('getAvailableSlots called', ['input' => $request->all()]);
 
+        $salon = app()->bound('current_salon') ? app('current_salon') : null;
+        if (!$salon) {
+            return response()->json(['slots' => []]);
+        }
+
         try {
             $validated = $request->validate([
-                'staff_id' => 'nullable|integer|exists:users,id',
+                'staff_id' => [
+                    'nullable',
+                    'integer',
+                    Rule::exists('users', 'id')->where(fn ($q) => $q->where('salon_id', $salon->id)),
+                ],
                 'date' => 'required|date',
                 'services' => 'nullable|array',
-                'services.*.id' => 'required|integer|exists:services,id',
+                'services.*.id' => [
+                    'required',
+                    'integer',
+                    Rule::exists('services', 'id')->where(fn ($q) => $q->where('salon_id', $salon->id)),
+                ],
                 'services.*.quantity' => 'integer|min:1',
-                'service_id' => 'nullable|integer|exists:services,id', // Legacy support
+                'service_id' => [
+                    'nullable',
+                    'integer',
+                    Rule::exists('services', 'id')->where(fn ($q) => $q->where('salon_id', $salon->id)),
+                ], // Legacy support
                 'total_duration' => 'nullable|integer|min:1' // Legacy support
             ]);
         } catch (\Illuminate\Validation\ValidationException $e) {
@@ -500,7 +517,7 @@ class GuestBookingController extends Controller
         $servicesList = [];
         if (!empty($validated['services'])) {
             foreach ($validated['services'] as $s) {
-                $serviceModel = Service::find($s['id']);
+                $serviceModel = Service::where('salon_id', $salon->id)->find($s['id']);
                 if ($serviceModel) {
                     $qty = $s['quantity'] ?? 1;
                     for ($i = 0; $i < $qty; $i++) {
@@ -509,7 +526,7 @@ class GuestBookingController extends Controller
                 }
             }
         } elseif (!empty($validated['service_id'])) {
-            $serviceModel = Service::find($validated['service_id']);
+            $serviceModel = Service::where('salon_id', $salon->id)->find($validated['service_id']);
             if ($serviceModel) {
                 $servicesList[] = $serviceModel;
             }
@@ -820,35 +837,36 @@ class GuestBookingController extends Controller
             return response()->json(['success' => false, 'message' => 'Guest booking system is disabled.'], 403);
         }
 
+        $salon = app()->bound('current_salon') ? app('current_salon') : null;
+
+        if (!$salon) {
+            abort(500, 'Salon context not available');
+        }
+
         $validated = $request->validate([
             'phone' => 'required|string|min:7|max:15',
             'country_code' => 'required|string|max:5',
             'email' => 'nullable|email|max:255',
             'date' => 'required|date|after:yesterday',
             'time' => 'required|date_format:H:i',
-            'service_id' => 'required|exists:services,id',
-            'staff_id' => 'sometimes|nullable|exists:users,id'
+            'service_id' => [
+                'required',
+                Rule::exists('services', 'id')->where(fn ($q) => $q->where('salon_id', $salon->id)),
+            ],
+            'staff_id' => [
+                'sometimes',
+                'nullable',
+                Rule::exists('users', 'id')->where(fn ($q) => $q->where('salon_id', $salon->id)),
+            ],
         ]);
 
-        DB::beginTransaction();
-
         try {
-            $salon = app()->bound('current_salon') ? app('current_salon') : null;
-
-        if (!$salon) {
-            abort(500, 'Salon context not available');
-        }
-
-            // Find customer by contact
+            // Match customer within this salon using phone + country_code (and email when provided)
             $customer = Customer::where('salon_id', $salon->id)
-                ->where(function ($query) use ($validated) {
-                    $query->where(function ($q) use ($validated) {
-                        $q->where('phone', $validated['phone'])
-                            ->where('country_code', $validated['country_code']);
-                    });
-                    if (!empty($validated['email'])) {
-                        $query->orWhere('email', $validated['email']);
-                    }
+                ->where('phone', $validated['phone'])
+                ->where('country_code', $validated['country_code'])
+                ->when(!empty($validated['email']), function ($query) use ($validated) {
+                    $query->where('email', $validated['email']);
                 })
                 ->first();
 
@@ -856,8 +874,9 @@ class GuestBookingController extends Controller
                 return response()->json(['success' => false, 'message' => 'Customer not found.'], 404);
             }
 
-            // Find booking
+            // Find booking scoped strictly to this salon & customer
             $booking = Booking::where('id', $id)
+                ->where('salon_id', $salon->id)
                 ->where('customer_id', $customer->id)
                 ->whereIn('status', [Booking::STATUS_PENDING, Booking::STATUS_CONFIRMED])
                 ->first();
@@ -866,7 +885,7 @@ class GuestBookingController extends Controller
                 return response()->json(['success' => false, 'message' => 'Booking not found or cannot be rescheduled.'], 404);
             }
 
-            $service = Service::findOrFail($validated['service_id']);
+            $service = Service::where('salon_id', $salon->id)->findOrFail($validated['service_id']);
 
             $startTime = Carbon::createFromFormat('Y-m-d H:i', $validated['date'] . ' ' . $validated['time'], salon_timezone())->setTimezone('UTC');
             $endTime = $startTime->copy()->addMinutes($service->duration);
@@ -878,7 +897,8 @@ class GuestBookingController extends Controller
                 $bufferTime = (int) $this->settingsService->get('appointment_buffer_time', 0, $salon->id);
                 $checkEndTime = $endTime->copy()->addMinutes($bufferTime);
 
-                $conflict = Booking::where('staff_id', $validated['staff_id'])
+                $conflict = Booking::where('salon_id', $salon->id)
+                    ->where('staff_id', $validated['staff_id'])
                     ->where('id', '!=', $id)
                     ->where('status', '!=', 'cancelled')
                     ->where(function ($query) use ($startTime, $checkEndTime) {
@@ -898,6 +918,8 @@ class GuestBookingController extends Controller
                 $taxRate = $this->settingsService->get('tax_rate', 0, $salon->id);
                 $servicePrice += $servicePrice * ($taxRate / 100);
             }
+
+            DB::beginTransaction();
 
             // Update booking
             $booking->update([

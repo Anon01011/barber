@@ -1,1731 +1,1565 @@
 @extends('layouts.app')
 
+@section('title', 'Booking Analytics & Intelligence')
+
 @push('styles')
     <style>
-        .stat-card {
-            transition: all 0.3s ease;
-            border-left: 4px solid;
+        /* ═══════════════════════════════════════════════════════════════
+           ANALYTICS & STATS DASHBOARD — MODERN SAAS DESIGN SYSTEM
+           ═══════════════════════════════════════════════════════════════ */
+        :root {
+            --stats-primary:   #4f46e5;
+            --stats-primary-light: rgba(79, 70, 229, 0.08);
+            --stats-success:   #10b981;
+            --stats-warning:   #f59e0b;
+            --stats-info:      #06b6d4;
+            --stats-danger:    #ef4444;
+            --stats-purple:    #8b5cf6;
+            --stats-dark:      #1e293b;
+            --stats-card-border: rgba(226, 232, 240, 0.9);
         }
 
-        .stat-card:hover {
-            transform: translateY(-5px);
-            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        .stats-shell {
+            background: #f8fafc;
+            min-height: calc(100vh - 120px);
+            padding-bottom: 3rem;
         }
 
-        .stat-icon {
-            font-size: 2rem;
-            opacity: 0.8;
+        /* ── Top Summary Header & Breadcrumbs ── */
+        .stats-header-card {
+            background: #ffffff;
+            border-radius: 16px;
+            border: 1px solid var(--stats-card-border);
+            box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.03);
+            padding: 1.25rem 1.75rem;
+            margin-bottom: 1.5rem;
         }
 
-        .stat-value {
-            font-weight: 600;
-            font-size: 1.5rem;
+        /* ── Modern Navigation Tabs ── */
+        .analytics-tabs-wrap {
+            background: #ffffff;
+            border-radius: 14px;
+            border: 1px solid var(--stats-card-border);
+            padding: 6px;
+            display: inline-flex;
+            flex-wrap: wrap;
+            gap: 4px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.02);
+            margin-bottom: 1.5rem;
+            width: 100%;
         }
 
-        .stat-label {
-            font-size: 0.9rem;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-            opacity: 0.8;
-        }
-
-        .card {
+        .analytics-tab-btn {
             border: none;
-            border-radius: 0.5rem;
-            box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, .075);
+            background: transparent;
+            padding: 0.6rem 1.25rem;
+            border-radius: 10px;
+            font-size: 0.88rem;
+            font-weight: 600;
+            color: #64748b;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            text-decoration: none;
+            cursor: pointer;
         }
 
-        .chart-container {
+        .analytics-tab-btn:hover {
+            color: var(--stats-primary);
+            background: #f1f5f9;
+        }
+
+        .analytics-tab-btn.active {
+            background: linear-gradient(135deg, #4f46e5 0%, #6366f1 100%);
+            color: #ffffff !important;
+            box-shadow: 0 4px 14px rgba(79, 70, 229, 0.35);
+        }
+
+        .analytics-tab-btn .badge-pill {
+            font-size: 0.72rem;
+            padding: 2px 8px;
+            border-radius: 20px;
+            background: rgba(255, 255, 255, 0.2);
+            color: inherit;
+        }
+
+        /* ── Metric Cards ── */
+        .analytics-stat-card {
+            background: #ffffff;
+            border-radius: 14px;
+            border: 1px solid var(--stats-card-border);
+            padding: 1.25rem;
+            box-shadow: 0 4px 16px -2px rgba(0, 0, 0, 0.03);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .analytics-stat-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 24px -4px rgba(79, 70, 229, 0.1);
+        }
+
+        .stat-icon-bubble {
+            width: 44px;
+            height: 44px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            flex-shrink: 0;
+        }
+
+        .stat-meta-label {
+            font-size: 0.76rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: #64748b;
+            margin-bottom: 0.25rem;
+        }
+
+        .stat-main-number {
+            font-size: 1.6rem;
+            font-weight: 800;
+            line-height: 1.1;
+            color: #0f172a;
+        }
+
+        .stat-sub-text {
+            font-size: 0.78rem;
+            color: #94a3b8;
+            margin-top: 0.35rem;
+        }
+
+        /* ── Card Panels ── */
+        .analytics-panel {
+            background: #ffffff;
+            border-radius: 16px;
+            border: 1px solid var(--stats-card-border);
+            box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.03);
+            overflow: hidden;
+            height: 100%;
+        }
+
+        .analytics-panel-header {
+            padding: 1.1rem 1.5rem;
+            border-bottom: 1px solid #f1f5f9;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: #ffffff;
+        }
+
+        .analytics-panel-title {
+            font-size: 0.98rem;
+            font-weight: 700;
+            color: #1e293b;
+            margin: 0;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .analytics-panel-body {
+            padding: 1.25rem 1.5rem;
+        }
+
+        .chart-box {
             position: relative;
-            height: 300px;
+            width: 100%;
+            height: 310px;
+        }
+
+        /* ── Modern Table Styles ── */
+        .custom-stats-table th {
+            font-size: 0.76rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: #64748b;
+            background: #f8fafc;
+            border-top: none;
+            padding: 0.85rem 1rem;
+        }
+
+        .custom-stats-table td {
+            font-size: 0.86rem;
+            vertical-align: middle;
+            padding: 0.85rem 1rem;
+            color: #334155;
+            border-color: #f1f5f9;
+        }
+
+        .custom-stats-table tr:hover td {
+            background-color: #f8fafc;
+        }
+
+        /* ── Spotlight Banner ── */
+        .spotlight-card {
+            background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+            border-radius: 16px;
+            color: #ffffff;
+            padding: 1.5rem;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.3);
+        }
+
+        @media (max-width: 768px) {
+            .analytics-tab-btn {
+                flex: 1 1 calc(50% - 4px);
+                justify-content: center;
+                padding: 0.5rem 0.75rem;
+                font-size: 0.8rem;
+            }
+            .chart-box {
+                height: 250px;
+            }
         }
     </style>
 @endpush
 
 @section('content')
-    <div class="container-fluid">
-        <div class="row mb-3">
-            <div class="col-12">
-                <div class="page-title-box d-flex align-items-center justify-content-between">
-                    <h4 class="page-title mb-0">
-                        <i class="fas fa-chart-bar me-2"></i>Booking Analytics
-                    </h4>
-                    <div class="page-title-right">
-                        <ol class="breadcrumb m-0">
-                            <li class="breadcrumb-item"><a href="{{ route('dashboard') }}"><i class="fas fa-home"></i></a>
-                            </li>
-                            <li class="breadcrumb-item"><a href="{{ route('admin.bookings.index') }}">Bookings</a></li>
-                            <li class="breadcrumb-item active">Statistics</li>
-                        </ol>
+<div class="stats-shell">
+    <div class="container-fluid py-3">
+
+        {{-- ── 1. Page Header & Live Summary Strip ── --}}
+        <div class="stats-header-card d-flex flex-wrap align-items-center justify-content-between gap-3">
+            <div>
+                <div class="d-flex align-items-center gap-2 mb-1">
+                    <span class="badge bg-primary bg-opacity-10 text-primary px-2.5 py-1 rounded-pill fw-semibold" style="font-size:0.75rem;">
+                        <i class="fas fa-chart-pie me-1"></i> Salon Analytics
+                    </span>
+                    <span class="text-muted small">Updated Realtime</span>
+                </div>
+                <h3 class="fw-bold mb-0 text-slate-900" style="font-size: 1.45rem;">
+                    Booking & Revenue Intelligence
+                </h3>
+            </div>
+
+            <div class="d-flex align-items-center gap-2 flex-wrap">
+                <div class="text-end me-2 d-none d-md-block">
+                    <div class="small text-muted">Active Window</div>
+                    <div class="fw-semibold text-slate-800" style="font-size:0.85rem;">{{ \Carbon\Carbon::parse($startDate)->format('d M Y') }} – {{ \Carbon\Carbon::parse($endDate)->format('d M Y') }}</div>
+                </div>
+                <a href="{{ route('admin.bookings.index') }}" class="btn btn-outline-secondary btn-sm px-3 rounded-pill fw-semibold">
+                    <i class="fas fa-calendar-alt me-1"></i> Bookings List
+                </a>
+                <a href="{{ route('admin.bookings.index') }}" class="btn btn-primary btn-sm px-3 rounded-pill fw-semibold">
+                    <i class="fas fa-calendar-alt me-1"></i> Calendar
+                </a>
+            </div>
+        </div>
+
+        {{-- ── Date Filter Bar ── --}}
+        <div class="card border-0 shadow-sm mb-4" style="border-radius: 14px;">
+            <div class="card-body py-3 px-4">
+                <form method="GET" action="{{ route('admin.bookings.stats', ['salon_slug' => request('salon_slug')]) }}" id="statsFilterForm">
+                    <div class="d-flex flex-wrap align-items-center gap-2">
+                        <span class="fw-semibold text-muted me-1" style="font-size:0.82rem;"><i class="fas fa-filter me-1"></i>Period:</span>
+                        @foreach([
+                            'today'       => 'Today',
+                            'yesterday'   => 'Yesterday',
+                            'this_week'   => 'This Week',
+                            'this_month'  => 'This Month',
+                            'last_30_days'=> 'Last 30 Days',
+                            '6_months'    => '6 Months',
+                            'this_year'   => 'This Year',
+                            'all'         => 'All Time',
+                        ] as $val => $label)
+                            <a href="{{ route('admin.bookings.stats', ['salon_slug' => request('salon_slug'), 'date_range' => $val]) }}"
+                               class="btn btn-sm {{ ($dateRange ?? '6_months') === $val ? 'btn-primary' : 'btn-outline-secondary' }} rounded-pill fw-semibold"
+                               style="font-size:0.78rem;">{{ $label }}</a>
+                        @endforeach
+                        <div class="ms-auto d-flex align-items-center gap-2 flex-wrap">
+                            <input type="hidden" name="date_range" value="custom">
+                            <input type="date" name="start_date" class="form-control form-control-sm rounded-pill px-3"
+                                   style="font-size:0.82rem; width:145px;" value="{{ $startDate }}" placeholder="From">
+                            <span class="text-muted small">→</span>
+                            <input type="date" name="end_date" class="form-control form-control-sm rounded-pill px-3"
+                                   style="font-size:0.82rem; width:145px;" value="{{ $endDate }}" placeholder="To">
+                            <button type="submit" class="btn btn-sm btn-dark rounded-pill fw-semibold px-3" style="font-size:0.78rem;">
+                                <i class="fas fa-search me-1"></i> Apply
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        {{-- ── 2. Top Global KPI Strip (Always Visible for Instant Context) ── --}}
+        <div class="row g-3 mb-4">
+            <div class="col-xl-3 col-md-6">
+                <div class="analytics-stat-card">
+                    <div class="d-flex align-items-center justify-content-between">
+                        <div>
+                            <div class="stat-meta-label">Total Bookings</div>
+                            <div class="stat-main-number">{{ number_format($totalBookings) }}</div>
+                        </div>
+                        <div class="stat-icon-bubble bg-primary bg-opacity-10 text-primary">
+                            <i class="fas fa-calendar-check"></i>
+                        </div>
+                    </div>
+                    <div class="stat-sub-text d-flex justify-content-between align-items-center">
+                        <span>Today: <strong>{{ $todayBookings }}</strong></span>
+                        <span>This Month: <strong>{{ $monthBookings }}</strong></span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-xl-3 col-md-6">
+                <div class="analytics-stat-card">
+                    <div class="d-flex align-items-center justify-content-between">
+                        <div>
+                            <div class="stat-meta-label">Total Gross Earnings</div>
+                            <div class="stat-main-number text-success">
+                                {{ currency_symbol() }}{{ number_format($totalRevenue, 2) }}
+                            </div>
+                        </div>
+                        <div class="stat-icon-bubble bg-success bg-opacity-10 text-success">
+                            <i class="fas fa-wallet"></i>
+                        </div>
+                    </div>
+                    <div class="stat-sub-text d-flex justify-content-between align-items-center">
+                        <span>This Month: <strong>{{ currency_symbol() }}{{ number_format($monthRevenue, 2) }}</strong></span>
+                        <span class="badge {{ ($earningsChange ?? 0) >= 0 ? 'bg-success' : 'bg-danger' }} bg-opacity-10 {{ ($earningsChange ?? 0) >= 0 ? 'text-success' : 'text-danger' }}">
+                            {{ ($earningsChange ?? 0) >= 0 ? '+' : '' }}{{ $earningsChange ?? 0 }}%
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-xl-3 col-md-6">
+                <div class="analytics-stat-card">
+                    <div class="d-flex align-items-center justify-content-between">
+                        <div>
+                            <div class="stat-meta-label">Avg. Booking Value</div>
+                            <div class="stat-main-number text-info">
+                                {{ currency_symbol() }}{{ number_format($avgBookingValue ?? 0, 2) }}
+                            </div>
+                        </div>
+                        <div class="stat-icon-bubble bg-info bg-opacity-10 text-info">
+                            <i class="fas fa-receipt"></i>
+                        </div>
+                    </div>
+                    <div class="stat-sub-text d-flex justify-content-between align-items-center">
+                        <span>Avg Tip: <strong>{{ currency_symbol() }}{{ number_format($avgTipValue ?? 0, 2) }}</strong></span>
+                        <span>Tips Total: <strong>{{ currency_symbol() }}{{ number_format($totalTips ?? 0, 2) }}</strong></span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-xl-3 col-md-6">
+                <div class="analytics-stat-card">
+                    <div class="d-flex align-items-center justify-content-between">
+                        <div>
+                            <div class="stat-meta-label">Completion Velocity</div>
+                            <div class="stat-main-number text-warning">
+                                {{ $bookingCompletionRate ?? 0 }}%
+                            </div>
+                        </div>
+                        <div class="stat-icon-bubble bg-warning bg-opacity-10 text-warning">
+                            <i class="fas fa-tachometer-alt"></i>
+                        </div>
+                    </div>
+                    <div class="stat-sub-text d-flex justify-content-between align-items-center">
+                        <span>Completed: <strong>{{ $completedBookings }}</strong></span>
+                        <span>Cancel Rate: <strong class="text-danger">{{ $cancellationRate ?? 0 }}%</strong></span>
                     </div>
                 </div>
             </div>
         </div>
 
-        <!-- Stats Cards -->
-        <div class="row g-3 mb-4">
-            <!-- Total Bookings -->
-            <div class="col-xxl-2 col-md-4 col-6">
-                <div class="card stat-card border-start border-primary">
-                    <div class="card-body p-3">
-                        <div class="d-flex align-items-center">
-                            <div class="avatar-sm rounded-circle bg-primary bg-opacity-10 p-2 me-3">
-                                <i class="fas fa-calendar-check text-primary stat-icon"></i>
-                            </div>
-                            <div class="flex-grow-1">
-                                <div class="stat-value">{{ number_format($totalBookings) }}</div>
-                                <div class="stat-label text-muted">Total Bookings</div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Today's Bookings -->
-            <div class="col-xxl-2 col-md-4 col-6">
-                <div class="card stat-card border-start border-success">
-                    <div class="card-body p-3">
-                        <div class="d-flex align-items-center">
-                            <div class="avatar-sm rounded-circle bg-success bg-opacity-10 p-2 me-3">
-                                <i class="fas fa-calendar-day text-white stat-icon"></i>
-                            </div>
-                            <div class="flex-grow-1">
-                                <div class="stat-value">{{ $todayBookings }}</div>
-                                <div class="stat-label text-muted">Today</div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- This Week -->
-            <div class="col-xxl-2 col-md-4 col-6">
-                <div class="card stat-card border-start border-info">
-                    <div class="card-body p-3">
-                        <div class="d-flex align-items-center">
-                            <div class="avatar-sm rounded-circle bg-info bg-opacity-10 p-2 me-3">
-                                <i class="fas fa-calendar-week text-info stat-icon"></i>
-                            </div>
-                            <div class="flex-grow-1">
-                                <div class="stat-value">{{ $weekBookings ?? '0' }}</div>
-                                <div class="stat-label text-muted">This Week</div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- This Month -->
-            <div class="col-xxl-2 col-md-4 col-6">
-                <div class="card stat-card border-start border-warning">
-                    <div class="card-body p-3">
-                        <div class="d-flex align-items-center">
-                            <div class="avatar-sm rounded-circle bg-warning bg-opacity-10 p-2 me-3">
-                                <i class="fas fa-calendar-alt text-warning stat-icon"></i>
-                            </div>
-                            <div class="flex-grow-1">
-                                <div class="stat-value">{{ $monthBookings ?? '0' }}</div>
-                                <div class="stat-label text-muted">This Month</div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Upcoming -->
-            <div class="col-xxl-2 col-md-4 col-6">
-                <div class="card stat-card border-start border-purple">
-                    <div class="card-body p-3">
-                        <div class="d-flex align-items-center">
-                            <div class="avatar-sm rounded-circle bg-purple bg-opacity-10 p-2 me-3">
-                                <i class="fas fa-calendar-plus text-purple stat-icon"></i>
-                            </div>
-                            <div class="flex-grow-1">
-                                <div class="stat-value">{{ $upcomingBookings }}</div>
-                                <div class="stat-label text-muted">Upcoming</div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Completed -->
-            <div class="col-xxl-2 col-md-4 col-6">
-                <div class="card stat-card border-start border-success">
-                    <div class="card-body p-3">
-                        <div class="d-flex align-items-center">
-                            <div class="avatar-sm rounded-circle bg-success bg-opacity-10 p-2 me-3">
-                                <i class="fas fa-check-circle text-success stat-icon"></i>
-                            </div>
-                            <div class="flex-grow-1">
-                                <div class="stat-value">{{ $completedBookings }}</div>
-                                <div class="stat-label text-muted">Completed</div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
+        {{-- ── 3. Modern Interactive Tab Bar ── --}}
+        <div class="analytics-tabs-wrap" id="analyticsTabs" role="tablist">
+            <button class="analytics-tab-btn active" id="tab-overview-btn" data-bs-toggle="tab" data-bs-target="#pane-overview" type="button" role="tab">
+                <i class="fas fa-chart-line text-primary"></i>
+                <span>Overview & Trends</span>
+            </button>
+            <button class="analytics-tab-btn" id="tab-services-btn" data-bs-toggle="tab" data-bs-target="#pane-services" type="button" role="tab">
+                <i class="fas fa-spa text-info"></i>
+                <span>Services & Catalog</span>
+                <span class="badge-pill bg-slate-200 text-slate-700">{{ $topServices->count() }}</span>
+            </button>
+            <button class="analytics-tab-btn" id="tab-staff-btn" data-bs-toggle="tab" data-bs-target="#pane-staff" type="button" role="tab">
+                <i class="fas fa-users text-purple"></i>
+                <span>Staff Performance</span>
+                <span class="badge-pill bg-slate-200 text-slate-700">{{ count($topEmployees) }}</span>
+            </button>
+            <button class="analytics-tab-btn" id="tab-customers-btn" data-bs-toggle="tab" data-bs-target="#pane-customers" type="button" role="tab">
+                <i class="fas fa-user-friends text-success"></i>
+                <span>Clients & Retention</span>
+                <span class="badge-pill bg-slate-200 text-slate-700">{{ $topCustomers->count() }}</span>
+            </button>
+            <button class="analytics-tab-btn" id="tab-reviews-btn" data-bs-toggle="tab" data-bs-target="#pane-reviews" type="button" role="tab">
+                <i class="fas fa-star text-warning"></i>
+                <span>Reviews & Feedback</span>
+                <span class="badge-pill bg-slate-200 text-slate-700">{{ $totalReviews ?? 0 }}</span>
+            </button>
         </div>
 
-        <div class="row g-3 mb-4">
-            <!-- Total Booking Revenue -->
-            <div class="col-xxl-3 col-md-6">
-                <div class="card stat-card border-start border-primary">
-                    <div class="card-body p-3">
-                        <div class="d-flex align-items-center">
-                            <div class="avatar-sm rounded-circle bg-primary bg-opacity-10 p-2 me-3">
-                                <i class="fas fa-file-invoice-dollar text-primary stat-icon"></i>
+        {{-- ── 4. Tab Panes Content ── --}}
+        <div class="tab-content" id="analyticsTabContent">
+
+            {{-- ═══════════════════════════════════════════════════════
+                 TAB 1: OVERVIEW & TRENDS
+                 ═══════════════════════════════════════════════════════ --}}
+            <div class="tab-pane fade show active" id="pane-overview" role="tabpanel">
+                {{-- Secondary Period Cards --}}
+                <div class="row g-3 mb-4">
+                    <div class="col-6 col-md-4 col-xl-2">
+                        <div class="card p-3 border-0 shadow-sm rounded-4 text-center">
+                            <span class="text-muted small fw-semibold text-uppercase">Today</span>
+                            <h4 class="fw-bold mb-0 mt-1 text-primary">{{ $todayBookings }}</h4>
+                            <small class="text-muted">{{ currency_symbol() }}{{ number_format($todayRevenue, 2) }}</small>
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-4 col-xl-2">
+                        <div class="card p-3 border-0 shadow-sm rounded-4 text-center">
+                            <span class="text-muted small fw-semibold text-uppercase">This Week</span>
+                            <h4 class="fw-bold mb-0 mt-1 text-info">{{ $weekBookings ?? '0' }}</h4>
+                            <small class="text-muted">Bookings</small>
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-4 col-xl-2">
+                        <div class="card p-3 border-0 shadow-sm rounded-4 text-center">
+                            <span class="text-muted small fw-semibold text-uppercase">This Month</span>
+                            <h4 class="fw-bold mb-0 mt-1 text-success">{{ $monthBookings ?? '0' }}</h4>
+                            <small class="text-muted">{{ currency_symbol() }}{{ number_format($monthRevenue, 2) }}</small>
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-4 col-xl-2">
+                        <div class="card p-3 border-0 shadow-sm rounded-4 text-center">
+                            <span class="text-muted small fw-semibold text-uppercase">Upcoming</span>
+                            <h4 class="fw-bold mb-0 mt-1 text-purple" style="color:var(--stats-purple);">{{ $upcomingBookings }}</h4>
+                            <small class="text-muted">Confirmed</small>
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-4 col-xl-2">
+                        <div class="card p-3 border-0 shadow-sm rounded-4 text-center">
+                            <span class="text-muted small fw-semibold text-uppercase">Completed</span>
+                            <h4 class="fw-bold mb-0 mt-1 text-success">{{ $completedBookings }}</h4>
+                            <small class="text-muted">Finished</small>
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-4 col-xl-2">
+                        <div class="card p-3 border-0 shadow-sm rounded-4 text-center">
+                            <span class="text-muted small fw-semibold text-uppercase">Cancelled</span>
+                            <h4 class="fw-bold mb-0 mt-1 text-danger">{{ $cancelledBookings }}</h4>
+                            <small class="text-danger">{{ $cancellationRate }}% rate</small>
+                        </div>
+                    </div>
+                </div>
+
+                {{-- Chart Row 1: Monthly Line Trend & Status Doughnut --}}
+                <div class="row g-4 mb-4">
+                    <div class="col-xxl-8 col-lg-7">
+                        <div class="analytics-panel">
+                            <div class="analytics-panel-header">
+                                <h5 class="analytics-panel-title">
+                                    <i class="fas fa-chart-line text-primary"></i>
+                                    <span>Monthly Booking & Revenue Growth Trend</span>
+                                </h5>
+                                <span class="badge bg-light text-slate-600 px-3 py-2 rounded-pill fw-medium">{{ $trendBadge ?? 'Last 6 Months' }}</span>
                             </div>
-                            <div class="flex-grow-1">
-                                <div class="stat-value">
-                                    {{ currency_symbol() }}{{ number_format($totalBookingAmount ?? 0, 2) }}
+                            <div class="analytics-panel-body">
+                                <div class="chart-box">
+                                    <canvas id="monthlyTrendsChart"></canvas>
                                 </div>
-                                <div class="stat-label text-muted">Booking Revenue</div>
                             </div>
                         </div>
                     </div>
-                </div>
-            </div>
 
-            <!-- Total Tips -->
-            <div class="col-xxl-3 col-md-6">
-                <div class="card stat-card border-start border-info">
-                    <div class="card-body p-3">
-                        <div class="d-flex align-items-center">
-                            <div class="avatar-sm rounded-circle bg-info bg-opacity-10 p-2 me-3">
-                                <i class="fas fa-hand-holding-usd text-info stat-icon"></i>
+                    <div class="col-xxl-4 col-lg-5">
+                        <div class="analytics-panel">
+                            <div class="analytics-panel-header">
+                                <h5 class="analytics-panel-title">
+                                    <i class="fas fa-chart-pie text-primary"></i>
+                                    <span>Status Distribution</span>
+                                </h5>
                             </div>
-                            <div class="flex-grow-1">
-                                <div class="stat-value">{{ currency_symbol() }}{{ number_format($totalTips ?? 0, 2) }}</div>
-                                <div class="stat-label text-muted">Total Tips</div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Total Earnings -->
-            <div class="col-xxl-3 col-md-6">
-                <div class="card stat-card border-start border-success">
-                    <div class="card-body p-3">
-                        <div class="d-flex align-items-center">
-                            <div class="avatar-sm rounded-circle bg-success bg-opacity-10 p-2 me-3">
-                                <i class="fas fa-wallet text-success stat-icon"></i>
-                            </div>
-                            <div class="flex-grow-1">
-                                <div class="stat-value">{{ currency_symbol() }}{{ number_format($totalEarnings ?? 0, 2) }}
+                            <div class="analytics-panel-body">
+                                <div class="chart-box">
+                                    <canvas id="statusChart"></canvas>
                                 </div>
-                                <div class="stat-label text-muted">Total Earnings</div>
                             </div>
-                            <span
-                                class="badge {{ ($earningsChange ?? 0) >= 0 ? 'bg-success' : 'bg-danger' }} bg-opacity-10 {{ ($earningsChange ?? 0) >= 0 ? 'text-success' : 'text-danger' }}">
-                                {{ ($earningsChange ?? 0) >= 0 ? '+' : '' }}{{ $earningsChange ?? 0 }}%
-                                <i class="fas fa-arrow-{{ ($earningsChange ?? 0) >= 0 ? 'up' : 'down' }} ms-1"></i>
-                            </span>
                         </div>
                     </div>
                 </div>
-            </div>
 
-            <!-- Average Booking Value -->
-            <div class="col-xxl-3 col-md-6">
-                <div class="card stat-card border-start border-warning">
-                    <div class="card-body p-3">
-                        <div class="d-flex align-items-center">
-                            <div class="avatar-sm rounded-circle bg-warning bg-opacity-10 p-2 me-3">
-                                <i class="fas fa-calculator text-warning stat-icon"></i>
-                            </div>
-                            <div class="flex-grow-1">
-                                <div class="stat-value">{{ currency_symbol() }}{{ number_format($avgBookingValue ?? 0, 2) }}
+                {{-- Chart Row 2: Revenue vs Tips Stacked Bar --}}
+                <div class="row g-4">
+                    <div class="col-12">
+                        <div class="analytics-panel">
+                            <div class="analytics-panel-header">
+                                <h5 class="analytics-panel-title">
+                                    <i class="fas fa-coins text-warning"></i>
+                                    <span>Revenue Composition (Service Revenue vs Tips Breakdown)</span>
+                                </h5>
+                                <div class="d-flex gap-2">
+                                    <span class="badge bg-soft-primary text-primary px-2.5 py-1.5 rounded-pill small">
+                                        <i class="fas fa-circle me-1" style="font-size:0.5rem;"></i> Direct Booking + POS
+                                    </span>
                                 </div>
-                                <div class="stat-label text-muted">Avg. Booking</div>
                             </div>
-                            <div class="text-end">
-                                <small class="text-muted d-block">Tip:
-                                    {{ currency_symbol() }}{{ number_format($avgTipValue ?? 0, 2) }}</small>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <div class="row g-3 mb-4">
-            <!-- Monthly Trends Chart -->
-            <div class="col-xxl-8">
-                <div class="card h-100">
-                    <div class="card-body">
-                        <div class="d-flex justify-content-between align-items-center mb-3">
-                            <h5 class="card-title mb-0">
-                                <i class="fas fa-chart-line text-primary me-2"></i>Booking Trends
-                            </h5>
-                            <div class="dropdown">
-                                <button class="btn btn-sm btn-link text-muted" type="button" data-bs-toggle="dropdown"
-                                    aria-expanded="false">
-                                    <i class="fas fa-ellipsis-v"></i>
-                                </button>
-                                <ul class="dropdown-menu dropdown-menu-end">
-                                    <li><a class="dropdown-item" href="#">Last 6 Months</a></li>
-                                    <li><a class="dropdown-item" href="#">This Year</a></li>
-                                    <li><a class="dropdown-item" href="#">All Time</a></li>
-                                </ul>
+                            <div class="analytics-panel-body">
+                                <div class="chart-box" style="height: 280px;">
+                                    <canvas id="revenueTrendChart"></canvas>
+                                </div>
                             </div>
                         </div>
-                        <div class="chart-container" style="height: 300px;">
-                            <canvas id="monthlyTrendsChart"></canvas>
-                        </div>
                     </div>
                 </div>
             </div>
 
-            <!-- Bookings by Status -->
-            <div class="col-xxl-4">
-                <div class="card h-100">
-                    <div class="card-body">
-                        <div class="d-flex justify-content-between align-items-center mb-3">
-                            <h5 class="card-title mb-0">
-                                <i class="fas fa-chart-pie text-primary me-2"></i>Status Distribution
-                            </h5>
-                        </div>
-                        <div class="chart-container" style="height: 300px;">
-                            <canvas id="statusChart"></canvas>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-
-        <!-- Third Row: Detailed Charts -->
-        <div class="row g-3 mb-4">
-            <!-- Revenue Trend -->
-            <div class="col-xxl-6">
-                <div class="card h-100">
-                    <div class="card-body">
-                        <div class="d-flex justify-content-between align-items-center mb-3">
-                            <h5 class="card-title mb-0">
-                                <i class="fas fa-chart-line text-primary me-2"></i>Revenue Trend
-                            </h5>
-                            <div class="dropdown">
-                                <button class="btn btn-sm btn-link text-muted" type="button" data-bs-toggle="dropdown">
-                                    <i class="fas fa-ellipsis-v"></i>
-                                </button>
-                                <ul class="dropdown-menu dropdown-menu-end">
-                                    <li><a class="dropdown-item" href="#">This Month</a></li>
-                                    <li><a class="dropdown-item" href="#">Last 3 Months</a></li>
-                                    <li><a class="dropdown-item" href="#">This Year</a></li>
-                                </ul>
+            {{-- ═══════════════════════════════════════════════════════
+                 TAB 2: SERVICES & CATALOG
+                 ═══════════════════════════════════════════════════════ --}}
+            <div class="tab-pane fade" id="pane-services" role="tabpanel">
+                <div class="row g-4">
+                    <div class="col-xxl-5 col-lg-6">
+                        <div class="analytics-panel">
+                            <div class="analytics-panel-header">
+                                <h5 class="analytics-panel-title">
+                                    <i class="fas fa-chart-pie text-info"></i>
+                                    <span>Service Booking Distribution</span>
+                                </h5>
+                            </div>
+                            <div class="analytics-panel-body">
+                                @if($bookingsByService->isEmpty())
+                                    <div class="d-flex flex-column align-items-center justify-content-center py-5 text-muted">
+                                        <i class="fas fa-chart-pie fa-3x mb-3 opacity-20"></i>
+                                        <p class="mb-0 fw-semibold">No service data available</p>
+                                        <small>Complete bookings will appear here</small>
+                                    </div>
+                                @else
+                                    <div class="chart-box" style="height: 320px;">
+                                        <canvas id="serviceDistributionChart"></canvas>
+                                    </div>
+                                @endif
                             </div>
                         </div>
-                        <div class="chart-container" style="height: 250px;">
-                            <canvas id="revenueTrendChart"></canvas>
-                        </div>
                     </div>
-                </div>
-            </div>
 
-            <!-- Service Distribution -->
-            <div class="col-xxl-6">
-                <div class="card h-100">
-                    <div class="card-body">
-                        <div class="d-flex justify-content-between align-items-center mb-3">
-                            <h5 class="card-title mb-0">
-                                <i class="fas fa-chart-pie text-primary me-2"></i>Service Distribution
-                            </h5>
-                            <a href="{{ route('admin.services.categories.index') }}" class="btn btn-sm btn-link">View
-                                All</a>
-                        </div>
-                        <div class="chart-container" style="height: 250px;">
-                            <canvas id="serviceDistributionChart"></canvas>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Fourth Row: Top Services & Employees -->
-        <div class="row g-3 mb-4">
-            <!-- Top Services -->
-            <div class="col-xxl-6">
-                <div class="card h-100">
-                    <div class="card-body">
-                        <div class="d-flex justify-content-between align-items-center mb-3">
-                            <h5 class="card-title mb-0">
-                                <i class="fas fa-spa text-primary me-2"></i>Top Services
-                            </h5>
-                            <a href="{{ route('admin.services.categories.index') }}" class="btn btn-sm btn-link">View
-                                All</a>
-                        </div>
-                        <div class="table-responsive">
-                            <table class="table table-hover table-centered mb-0">
-                                <thead class="table-light">
-                                    <tr>
-                                        <th>Service</th>
-                                        <th>Bookings</th>
-                                        <th>Revenue</th>
-                                        <th>Rating</th>
-                                        <th>Action</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    @forelse($topServices as $service)
+                    <div class="col-xxl-7 col-lg-6">
+                        <div class="analytics-panel">
+                            <div class="analytics-panel-header">
+                                <h5 class="analytics-panel-title">
+                                    <i class="fas fa-spa text-primary"></i>
+                                    <span>Top Performing Services</span>
+                                </h5>
+                                <a href="{{ route('admin.services.categories.index') }}" class="btn btn-sm btn-link text-decoration-none">
+                                    Manage Catalog &rarr;
+                                </a>
+                            </div>
+                            <div class="table-responsive">
+                                <table class="table custom-stats-table mb-0">
+                                    <thead>
                                         <tr>
-                                            <td>
-                                                <div class="d-flex align-items-center">
-                                                    <div class="avatar-xs me-2">
-                                                        <span class="avatar-title bg-soft-primary text-primary rounded">
+                                            <th>Service Name</th>
+                                            <th class="text-center">Bookings</th>
+                                            <th>Est. Revenue</th>
+                                            <th>Rating</th>
+                                            <th class="text-end">Action</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @forelse($topServices as $service)
+                                            <tr>
+                                                <td>
+                                                    <div class="d-flex align-items-center">
+                                                        <div class="avatar-sm rounded-3 bg-primary bg-opacity-10 text-primary d-flex align-items-center justify-content-center fw-bold me-2.5" style="width:36px;height:36px;">
                                                             {{ substr($service->name, 0, 1) }}
-                                                        </span>
+                                                        </div>
+                                                        <div>
+                                                            <div class="fw-semibold text-slate-800">{{ $service->name }}</div>
+                                                            <small class="text-muted">{{ $service->category->name ?? 'General Category' }}</small>
+                                                        </div>
                                                     </div>
-                                                    <div>
-                                                        <h6 class="mb-0">{{ $service->name }}</h6>
-                                                        <small
-                                                            class="text-muted">{{ $service->category->name ?? 'General' }}</small>
+                                                </td>
+                                                <td class="text-center">
+                                                    <span class="badge bg-primary bg-opacity-10 text-primary px-2.5 py-1 rounded-pill fw-bold">
+                                                        {{ $service->booking_count }}
+                                                    </span>
+                                                </td>
+                                                <td class="fw-bold text-slate-800">
+                                                    {{ currency_symbol() }}{{ number_format($service->price * $service->booking_count, 2) }}
+                                                </td>
+                                                <td>
+                                                    <div class="d-flex align-items-center gap-1">
+                                                        <i class="fas fa-star text-warning small"></i>
+                                                        <span class="fw-semibold text-slate-700">{{ number_format($service->average_rating ?? 0, 1) }}</span>
                                                     </div>
-                                                </div>
-                                            </td>
-                                            <td class="text-center">
-                                                <span
-                                                    class="badge bg-soft-primary text-primary">{{ $service->booking_count }}</span>
-                                            </td>
-                                            <td class="fw-semibold">
-                                                {{ currency_symbol() }}{{ number_format($service->price * $service->booking_count, 2) }}
-                                            </td>
-                                            <td>
-                                                <div class="d-flex align-items-center">
-                                                    @php
-                                                        $rating = $service->average_rating ?? 0;
-                                                        $flooredRating = floor($rating);
-                                                        $hasHalfStar = ($rating - $flooredRating) >= 0.5;
-                                                    @endphp
-                                                    @for($i = 1; $i <= 5; $i++)
-                                                        @if($i <= $flooredRating)
-                                                            <i class="fas fa-star text-warning small"></i>
-                                                        @elseif($i == $flooredRating + 1 && $hasHalfStar)
-                                                            <i class="fas fa-star-half-alt text-warning small"></i>
-                                                        @else
-                                                            <i class="far fa-star text-light small"></i>
-                                                        @endif
-                                                    @endfor
-                                                    <span class="ms-1">({{ number_format($rating, 1) }})</span>
-                                                </div>
-                                            </td>
-                                            <td>
-                                                <button type="button" class="btn btn-sm btn-light view-service-details"
-                                                    data-bs-toggle="modal" data-bs-target="#serviceDetailsModal"
-                                                    data-service-id="{{ $service->service_id }}"
-                                                    data-service-name="{{ $service->name }}"
-                                                    data-service-category="{{ $service->category->name ?? 'General' }}"
-                                                    data-service-price="{{ $service->price }}"
-                                                    data-service-bookings="{{ $service->booking_count }}"
-                                                    data-service-rating="{{ $service->average_rating ?? 0 }}">
-                                                    <i class="fas fa-eye"></i>
-                                                </button>
-                                            </td>
-                                        </tr>
-                                    @empty
-                                        <tr>
-                                            <td colspan="5" class="text-center">No services found</td>
-                                        </tr>
-                                    @endforelse
-                                </tbody>
-                            </table>
+                                                </td>
+                                                <td class="text-end">
+                                                    <button type="button" class="btn btn-sm btn-light rounded-circle shadow-sm view-service-details"
+                                                        data-bs-toggle="modal" data-bs-target="#serviceDetailsModal"
+                                                        data-service-id="{{ $service->service_id }}"
+                                                        data-service-name="{{ $service->name }}"
+                                                        data-service-category="{{ $service->category->name ?? 'General' }}"
+                                                        data-service-price="{{ $service->price }}"
+                                                        data-service-bookings="{{ $service->booking_count }}"
+                                                        data-service-rating="{{ $service->average_rating ?? 0 }}">
+                                                        <i class="fas fa-eye text-slate-600"></i>
+                                                    </button>
+                                                </td>
+                                            </tr>
+                                        @empty
+                                            <tr>
+                                                <td colspan="5" class="text-center py-4 text-muted">No service booking records found.</td>
+                                            </tr>
+                                        @endforelse
+                                    </tbody>
+                                </table>
+                            </div>
                         </div>
                     </div>
                 </div>
             </div>
 
-            <!-- Top Employees -->
-            <div class="col-xxl-6">
-                <div class="card h-100">
-                    <div class="card-body">
-                        <div class="d-flex justify-content-between align-items-center mb-3">
-                            <h5 class="card-title mb-0">
-                                <i class="fas fa-users text-primary me-2"></i>Top Employees
-                            </h5>
-                            <a href="{{ route('admin.staff.index') }}" class="btn btn-sm btn-link">View All</a>
+            {{-- ═══════════════════════════════════════════════════════
+                 TAB 3: STAFF PERFORMANCE
+                 ═══════════════════════════════════════════════════════ --}}
+            <div class="tab-pane fade" id="pane-staff" role="tabpanel">
+                <div class="row g-4">
+                    {{-- Spotlight Staff Card --}}
+                    @if(isset($topEmployee) && $topEmployee->name !== 'N/A')
+                    <div class="col-12">
+                        <div class="spotlight-card d-flex flex-wrap align-items-center justify-content-between gap-3">
+                            <div class="d-flex align-items-center gap-3">
+                                <div class="avatar-lg bg-warning text-slate-900 rounded-circle d-flex align-items-center justify-content-center shadow-lg" style="width:58px;height:58px;font-size:1.5rem;">
+                                    <i class="fas fa-trophy"></i>
+                                </div>
+                                <div>
+                                    <span class="badge bg-warning text-dark px-2.5 py-1 rounded-pill fw-bold text-uppercase mb-1">
+                                        Top Performer of the Period
+                                    </span>
+                                    <h4 class="fw-bold mb-0 text-white">{{ $topEmployee->name }}</h4>
+                                    <div class="text-slate-400 small mt-1">
+                                        Completed <strong class="text-warning">{{ $topEmployee->booking_count }}</strong> successful client appointments.
+                                    </div>
+                                </div>
+                            </div>
+                            <div>
+                                <a href="{{ route('admin.staff.index') }}" class="btn btn-light rounded-pill px-4 fw-semibold">
+                                    <i class="fas fa-users-cog me-1"></i> Staff Directory
+                                </a>
+                            </div>
                         </div>
-                        <div class="table-responsive">
-                            <table class="table table-hover table-centered mb-0">
-                                <thead class="table-light">
-                                    <tr>
-                                        <th>Employee</th>
-                                        <th>Bookings</th>
-                                        <th>Earnings</th>
-                                        <th>Rating</th>
-                                        <th>Action</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    @forelse($topEmployees as $employee)
+                    </div>
+                    @endif
+
+                    {{-- Staff Table --}}
+                    <div class="col-12">
+                        <div class="analytics-panel">
+                            <div class="analytics-panel-header">
+                                <h5 class="analytics-panel-title">
+                                    <i class="fas fa-user-check text-purple"></i>
+                                    <span>Staff Booking & Earnings Leaderboard</span>
+                                </h5>
+                                <a href="{{ route('admin.staff.index') }}" class="btn btn-sm btn-link text-decoration-none">View All Staff &rarr;</a>
+                            </div>
+                            <div class="table-responsive">
+                                <table class="table custom-stats-table mb-0">
+                                    <thead>
                                         <tr>
-                                            <td>
-                                                <div class="d-flex align-items-center">
-                                                    <div class="avatar-xs me-2">
+                                            <th>Staff Member</th>
+                                            <th class="text-center">Completed Bookings</th>
+                                            <th>Booking Volume</th>
+                                            <th>Tips Collected</th>
+                                            <th>Client Rating</th>
+                                            <th class="text-end">Full Profile</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @forelse($topEmployees as $employee)
+                                            <tr>
+                                                <td>
+                                                    <div class="d-flex align-items-center">
                                                         <img src="{{ $employee->avatar_url ?? 'https://ui-avatars.com/api/?name=' . urlencode($employee->name) . '&background=random' }}"
-                                                            alt="{{ $employee->name }}" class="rounded-circle"
+                                                            alt="{{ $employee->name }}" class="rounded-circle me-2.5 shadow-sm" style="width:36px;height:36px;object-fit:cover;"
                                                             onerror="this.onerror=null; this.src='https://ui-avatars.com/api/?name='+encodeURIComponent('{{ $employee->name[0] ?? 'U' }}')+''">
+                                                        <div>
+                                                            <div class="fw-semibold text-slate-800">{{ $employee->name }}</div>
+                                                            <small class="text-muted">{{ $employee->position ?? 'Stylist / Barber' }}</small>
+                                                        </div>
                                                     </div>
-                                                    <div>
-                                                        <h6 class="mb-0">{{ $employee->name }}</h6>
-                                                        <small
-                                                            class="text-muted">{{ $employee->position ?? 'Employee' }}</small>
+                                                </td>
+                                                <td class="text-center">
+                                                    <span class="badge bg-success bg-opacity-10 text-success px-3 py-1.5 rounded-pill fw-bold">
+                                                        {{ $employee->booking_count }} visits
+                                                    </span>
+                                                </td>
+                                                <td class="fw-bold text-slate-800">
+                                                    {{ currency_symbol() }}{{ number_format($employee->booking_amount ?? 0, 2) }}
+                                                </td>
+                                                <td class="text-info fw-semibold">
+                                                    {{ currency_symbol() }}{{ number_format($employee->tips ?? 0, 2) }}
+                                                </td>
+                                                <td>
+                                                    <div class="d-flex align-items-center gap-1">
+                                                        <i class="fas fa-star text-warning small"></i>
+                                                        <span class="fw-semibold text-slate-700">{{ number_format($employee->rating ?? 0, 1) }}</span>
                                                     </div>
-                                                </div>
-                                            </td>
-                                            <td class="text-center">{{ $employee->booking_count }}</td>
-                                            <td class="text-nowrap">
-                                                @if(isset($employee->booking_amount) && $employee->booking_amount > 0)
-                                                    <div class="fw-semibold">
-                                                        {{ currency_symbol() }}{{ number_format($employee->booking_amount, 2) }}
-                                                    </div>
-                                                    <small class="text-muted">Tip:
-                                                        {{ currency_symbol() }}{{ number_format($employee->tips, 2) }}</small>
-                                                @else
-                                                    {{ currency_symbol() }}0.00
-                                                @endif
-                                            </td>
-                                            <td>
-                                                <div class="d-flex align-items-center">
-                                                    @php
-                                                        $rating = $employee->rating ?? 0;
-                                                        $flooredRating = floor($rating);
-                                                        $hasHalfStar = ($rating - $flooredRating) >= 0.5;
-                                                    @endphp
-                                                    @for($i = 1; $i <= 5; $i++)
-                                                        @if($i <= $flooredRating)
-                                                            <i class="fas fa-star text-warning small"></i>
-                                                        @elseif($i == $flooredRating + 1 && $hasHalfStar)
-                                                            <i class="fas fa-star-half-alt text-warning small"></i>
-                                                        @else
-                                                            <i class="far fa-star text-light small"></i>
-                                                        @endif
-                                                    @endfor
-                                                    <span class="ms-1">({{ number_format($rating, 1) }})</span>
-                                                </div>
-                                            </td>
-                                            <td>
-                                                <button type="button" class="btn btn-sm btn-light view-employee-details"
-                                                    data-bs-toggle="modal" data-bs-target="#employeeDetailsModal"
-                                                    data-employee-id="{{ $employee->staff_id }}"
-                                                    data-employee-name="{{ $employee->name }}"
-                                                    data-employee-position="{{ $employee->position ?? 'Employee' }}"
-                                                    data-employee-avatar="{{ $employee->avatar_url ?? 'https://ui-avatars.com/api/?name=' . urlencode($employee->name) . '&background=random' }}"
-                                                    data-employee-bookings="{{ $employee->booking_count }}"
-                                                    data-employee-earnings="{{ $employee->revenue ?? 0 }}"
-                                                    data-employee-rating="{{ $employee->rating ?? 0 }}">
-                                                    <i class="fas fa-eye"></i>
-                                                </button>
-                                            </td>
-                                        </tr>
-                                    @empty
-                                        <tr>
-                                            <td colspan="5" class="text-center">No employees found</td>
-                                        </tr>
-                                    @endforelse
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Sixth Row: Top Customers -->
-        <div class="row g-3 mb-4">
-            <div class="col-12">
-                <div class="card">
-                    <div class="card-body">
-                        <div class="d-flex justify-content-between align-items-center mb-3">
-                            <h5 class="card-title mb-0">
-                                <i class="fas fa-user-friends text-primary me-2"></i>Top Customers
-                            </h5>
-                            <a href="{{ route('admin.customers.index') }}" class="btn btn-sm btn-link">View All</a>
-                        </div>
-                        <div class="table-responsive">
-                            <table class="table table-hover table-centered mb-0">
-                                <thead class="table-light">
-                                    <tr>
-                                        <th>Customer</th>
-                                        <th>Total Bookings</th>
-                                        <th>Booking Amount</th>
-                                        <th>Tips</th>
-                                        <th>Total Spent</th>
-                                        <th>Action</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    @forelse($topCustomers as $customer)
-                                        <tr>
-                                            <td>
-                                                <div class="d-flex align-items-center">
-                                                    <div class="avatar-xs me-2">
-                                                        <span class="avatar-title bg-soft-info text-info rounded-circle">
-                                                            {{ substr($customer->customer->full_name ?? 'C', 0, 1) }}
-                                                        </span>
-                                                    </div>
-                                                    <div>
-                                                        <h6 class="mb-0">{{ $customer->customer->full_name ?? 'Unknown' }}</h6>
-                                                        <small
-                                                            class="text-muted">{{ $customer->customer->display_phone ?? 'No Phone' }}</small>
-                                                    </div>
-                                                </div>
-                                            </td>
-                                            <td class="text-center">
-                                                <span class="badge bg-soft-info text-info">{{ $customer->booking_count }}</span>
-                                            </td>
-                                            <td class="fw-semibold">
-                                                {{ currency_symbol() }}{{ number_format($customer->total_booking_amount, 2) }}
-                                            </td>
-                                            <td class="text-success">
-                                                {{ currency_symbol() }}{{ number_format($customer->total_tips, 2) }}
-                                            </td>
-                                            <td class="fw-bold text-primary">
-                                                {{ currency_symbol() }}{{ number_format($customer->total_spent, 2) }}
-                                            </td>
-                                            <td>
-                                                <button type="button" onclick="viewCustomer({{ $customer->customer_id }})"
-                                                    class="btn btn-sm btn-light">
-                                                    <i class="fas fa-eye"></i>
-                                                </button>
-                                            </td>
-                                        </tr>
-                                    @empty
-                                        <tr>
-                                            <td colspan="6" class="text-center">No customers found</td>
-                                        </tr>
-                                    @endforelse
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Fifth Row: Recent Reviews & Performance Metrics -->
-        <div class="row g-3">
-            <!-- Recent Reviews -->
-            <div class="col-xxl-8">
-                <div class="card">
-                    <div class="card-body">
-                        <div class="d-flex justify-content-between align-items-center mb-3">
-                            <h5 class="card-title mb-0">
-                                <i class="fas fa-comments text-primary me-2"></i>Recent Reviews
-                            </h5>
-                            <a href="{{ route('dashboard') }}" class="btn btn-sm btn-link">View Dashboard</a>
-                        </div>
-                        <div class="table-responsive">
-                            <table class="table table-hover table-centered">
-                                <thead class="table-light">
-                                    <tr>
-                                        <th>Customer</th>
-                                        <th>Service</th>
-                                        <th>Rating</th>
-                                        <th>Comment</th>
-                                        <th>Date</th>
-                                        <th>Action</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    @forelse(($recentReviews ?? []) as $review)
-                                        <tr>
-                                            <td>
-                                                <div class="d-flex align-items-center">
-                                                    <div class="avatar-xs me-2">
-                                                        <span class="avatar-title bg-soft-primary text-primary rounded-circle">
-                                                            {{ substr($review->customer_name, 0, 1) }}
-                                                        </span>
-                                                    </div>
-                                                    <div>{{ $review->customer_name }}</div>
-                                                </div>
-                                            </td>
-                                            <td>{{ $review->service_name }}</td>
-                                            <td>
-                                                <div class="d-flex align-items-center">
-                                                    @php
-                                                        $rating = $review->rating ?? 0;
-                                                        $flooredRating = floor($rating);
-                                                        $hasHalfStar = ($rating - $flooredRating) >= 0.5;
-                                                    @endphp
-                                                    @for($i = 1; $i <= 5; $i++)
-                                                        @if($i <= $flooredRating)
-                                                            <i class="fas fa-star text-warning small"></i>
-                                                        @elseif($i == $flooredRating + 1 && $hasHalfStar)
-                                                            <i class="fas fa-star-half-alt text-warning small"></i>
-                                                        @else
-                                                            <i class="far fa-star text-light small"></i>
-                                                        @endif
-                                                    @endfor
-                                                    <span class="ms-1">({{ number_format($rating, 1) }})</span>
-                                                </div>
-                                            </td>
-                                            <td class="text-truncate" style="max-width: 200px;"
-                                                title="{{ $review->comment ?? '' }}">
-                                                {{ Str::limit($review->comment ?? 'No comment', 30) }}
-                                            </td>
-                                            <td>{{ $review->created_at->diffForHumans() }}</td>
-                                            <td>
-                                                <button class="btn btn-sm btn-light view-review"
-                                                    data-review-id="{{ $review->id }}">
-                                                    <i class="fas fa-eye"></i>
-                                                </button>
-                                            </td>
-                                        </tr>
-                                    @empty
-                                        <tr>
-                                            <td colspan="6" class="text-center">No reviews found</td>
-                                        </tr>
-                                    @endforelse
-                                </tbody>
-                            </table>
+                                                </td>
+                                                <td class="text-end">
+                                                    <button type="button" class="btn btn-sm btn-light rounded-circle shadow-sm view-employee-details"
+                                                        data-bs-toggle="modal" data-bs-target="#employeeDetailsModal"
+                                                        data-employee-id="{{ $employee->staff_id }}"
+                                                        data-employee-name="{{ $employee->name }}"
+                                                        data-employee-position="{{ $employee->position ?? 'Employee' }}"
+                                                        data-employee-avatar="{{ $employee->avatar_url ?? 'https://ui-avatars.com/api/?name=' . urlencode($employee->name) . '&background=random' }}"
+                                                        data-employee-bookings="{{ $employee->booking_count }}"
+                                                        data-employee-earnings="{{ $employee->revenue ?? 0 }}"
+                                                        data-employee-rating="{{ $employee->rating ?? 0 }}">
+                                                        <i class="fas fa-eye text-slate-600"></i>
+                                                    </button>
+                                                </td>
+                                            </tr>
+                                        @empty
+                                            <tr>
+                                                <td colspan="6" class="text-center py-4 text-muted">No staff booking records found.</td>
+                                            </tr>
+                                        @endforelse
+                                    </tbody>
+                                </table>
+                            </div>
                         </div>
                     </div>
                 </div>
             </div>
 
-            <!-- Performance Metrics -->
-            <div class="col-xxl-4">
-                <div class="card">
-                    <div class="card-body">
-                        <h5 class="card-title mb-3">
-                            <i class="fas fa-tachometer-alt text-primary me-2"></i>Performance Metrics
-                        </h5>
-
-                        <div class="mb-4">
-                            <div class="d-flex justify-content-between mb-2">
-                                <span class="text-muted">Booking Completion</span>
-                                <span class="fw-semibold">{{ $bookingCompletionRate ?? 0 }}%</span>
+            {{-- ═══════════════════════════════════════════════════════
+                 TAB 4: CLIENTS & RETENTION
+                 ═══════════════════════════════════════════════════════ --}}
+            <div class="tab-pane fade" id="pane-customers" role="tabpanel">
+                <div class="row g-4">
+                    <div class="col-md-4">
+                        <div class="card p-4 border-0 shadow-sm rounded-4 h-100 bg-white d-flex flex-column justify-content-between">
+                            <div>
+                                <div class="stat-meta-label">Client Retention Velocity</div>
+                                <h3 class="fw-bold text-success mb-2">{{ $repeatCustomerRate ?? 0 }}%</h3>
+                                <p class="text-muted small">
+                                    Percentage of total clients who have returned for more than 1 appointment.
+                                </p>
                             </div>
-                            <div class="progress" style="height: 10px;">
-                                <div class="progress-bar bg-success" role="progressbar"
-                                    style="width: {{ $bookingCompletionRate ?? 0 }}%"
-                                    aria-valuenow="{{ $bookingCompletionRate ?? 0 }}" aria-valuemin="0" aria-valuemax="100">
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="mb-4">
-                            <div class="d-flex justify-content-between mb-2">
-                                <span class="text-muted">Customer Satisfaction</span>
-                                <span class="fw-semibold">{{ $customerSatisfaction ?? 0 }}/5</span>
-                            </div>
-                            <div class="progress" style="height: 10px;">
-                                <div class="progress-bar bg-info" role="progressbar"
-                                    style="width: {{ ($customerSatisfaction ?? 0) * 20 }}%"
-                                    aria-valuenow="{{ $customerSatisfaction ?? 0 }}" aria-valuemin="0" aria-valuemax="5">
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="mb-4">
-                            <div class="d-flex justify-content-between mb-2">
-                                <span class="text-muted">Repeat Customers</span>
-                                <span class="fw-semibold">{{ $repeatCustomerRate ?? 0 }}%</span>
-                            </div>
-                            <div class="progress" style="height: 10px;">
-                                <div class="progress-bar bg-warning" role="progressbar"
+                            <div class="progress" style="height: 10px; border-radius: 6px;">
+                                <div class="progress-bar bg-success rounded-pill" role="progressbar"
                                     style="width: {{ $repeatCustomerRate ?? 0 }}%"
                                     aria-valuenow="{{ $repeatCustomerRate ?? 0 }}" aria-valuemin="0" aria-valuemax="100">
                                 </div>
                             </div>
                         </div>
+                    </div>
 
-                        <div class="mb-4">
-                            <div class="d-flex justify-content-between mb-2">
-                                <span class="text-muted">Avg. Booking Value</span>
-                                <span
-                                    class="fw-semibold">{{ currency_symbol() }}{{ number_format($avgBookingValue ?? 0, 2) }}</span>
-                            </div>
+                    <div class="col-md-4">
+                        <div class="card p-4 border-0 shadow-sm rounded-4 h-100 bg-white">
+                            <div class="stat-meta-label">Peak Scheduling Hours</div>
+                            <h3 class="fw-bold text-primary mb-2">{{ $peakHours ?? 'N/A' }}</h3>
+                            <p class="text-muted small mb-0">
+                                The most requested chair hours based on confirmed database bookings.
+                            </p>
                         </div>
+                    </div>
 
-                        <div class="mb-4">
-                            <div class="d-flex justify-content-between mb-2">
-                                <span class="text-muted">Peak Hours</span>
-                                <span class="fw-semibold">{{ $peakHours ?? 'N/A' }}</span>
-                            </div>
+                    <div class="col-md-4">
+                        <div class="card p-4 border-0 shadow-sm rounded-4 h-100 bg-white">
+                            <div class="stat-meta-label">Busiest Day of the Week</div>
+                            <h3 class="fw-bold text-warning mb-2">{{ $busiestDay ?? 'N/A' }}</h3>
+                            <p class="text-muted small mb-0">
+                                Highest traffic volume day across your salon calendar.
+                            </p>
                         </div>
+                    </div>
 
-                        <div class="mb-4">
-                            <div class="d-flex justify-content-between mb-2">
-                                <span class="text-muted">Busiest Day</span>
-                                <span class="fw-semibold">{{ $busiestDay ?? 'N/A' }}</span>
+                    {{-- Top Clients Table --}}
+                    <div class="col-12">
+                        <div class="analytics-panel">
+                            <div class="analytics-panel-header">
+                                <h5 class="analytics-panel-title">
+                                    <i class="fas fa-crown text-warning"></i>
+                                    <span>Top VIP Clients by Spend & Frequency</span>
+                                </h5>
+                                <a href="{{ route('admin.customers.index') }}" class="btn btn-sm btn-link text-decoration-none">
+                                    View Full Client Directory &rarr;
+                                </a>
                             </div>
-                        </div>
-
-                        <div class="mb-4">
-                            <div class="d-flex justify-content-between mb-2">
-                                <span class="text-muted">Cancellation Rate</span>
-                                <span class="fw-semibold">{{ $cancellationRate ?? 0 }}%</span>
-                            </div>
-                            <div class="progress" style="height: 10px;">
-                                <div class="progress-bar bg-danger" role="progressbar"
-                                    style="width: {{ $cancellationRate ?? 0 }}%"
-                                    aria-valuenow="{{ $cancellationRate ?? 0 }}" aria-valuemin="0" aria-valuemax="100">
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="mt-4">
-                            <h6 class="text-muted mb-3">Quick Stats</h6>
-                            <div class="row g-2">
-                                <div class="col-6">
-                                    <div class="p-2 border rounded">
-                                        <h6 class="mb-0">
-                                            {{ currency_symbol() }}{{ number_format($avgBookingValue ?? 0, 2) }}
-                                        </h6>
-                                        <p class="text-muted mb-0 small">Avg. Booking Value</p>
-                                    </div>
-                                </div>
-                                <div class="col-6">
-                                    <div class="p-2 border rounded">
-                                        <h6 class="mb-0">{{ $peakHours ?? 'N/A' }}</h6>
-                                        <p class="text-muted mb-0 small">Peak Hours</p>
-                                    </div>
-                                </div>
-                                <div class="col-6">
-                                    <div class="p-2 border rounded">
-                                        <h6 class="mb-0">{{ $busiestDay ?? 'N/A' }}</h6>
-                                        <p class="text-muted mb-0 small">Busiest Day</p>
-                                    </div>
-                                </div>
-                                <div class="col-6">
-                                    <div class="p-2 border rounded">
-                                        <h6 class="mb-0 text-danger">{{ $cancellationRate ?? 0 }}%</h6>
-                                        <p class="text-muted mb-0 small">Cancellation Rate</p>
-                                    </div>
-                                </div>
+                            <div class="table-responsive">
+                                <table class="table custom-stats-table mb-0">
+                                    <thead>
+                                        <tr>
+                                            <th>Client</th>
+                                            <th class="text-center">Total Bookings</th>
+                                            <th>Service Spend</th>
+                                            <th>Tips Given</th>
+                                            <th>Total Spend</th>
+                                            <th class="text-end">Quick Profile</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @forelse($topCustomers as $customer)
+                                            <tr>
+                                                <td>
+                                                    <div class="d-flex align-items-center">
+                                                        <div class="avatar-sm rounded-circle bg-info bg-opacity-10 text-info fw-bold d-flex align-items-center justify-content-center me-2.5" style="width:36px;height:36px;">
+                                                            {{ substr($customer->customer->full_name ?? 'C', 0, 1) }}
+                                                        </div>
+                                                        <div>
+                                                            <div class="fw-semibold text-slate-800">{{ $customer->customer->full_name ?? 'Unknown Customer' }}</div>
+                                                            <small class="text-muted">{{ $customer->customer->display_phone ?? 'No Phone' }}</small>
+                                                        </div>
+                                                    </div>
+                                                </td>
+                                                <td class="text-center">
+                                                    <span class="badge bg-info bg-opacity-10 text-info px-2.5 py-1 rounded-pill fw-bold">
+                                                        {{ $customer->booking_count }} visits
+                                                    </span>
+                                                </td>
+                                                <td class="fw-semibold text-slate-800">
+                                                    {{ currency_symbol() }}{{ number_format($customer->total_booking_amount, 2) }}
+                                                </td>
+                                                <td class="text-success fw-medium">
+                                                    {{ currency_symbol() }}{{ number_format($customer->total_tips, 2) }}
+                                                </td>
+                                                <td class="fw-bold text-primary">
+                                                    {{ currency_symbol() }}{{ number_format($customer->total_spent, 2) }}
+                                                </td>
+                                                <td class="text-end">
+                                                    <button type="button" onclick="viewCustomer({{ $customer->customer_id }})"
+                                                        class="btn btn-sm btn-light rounded-circle shadow-sm" title="Quick View">
+                                                        <i class="fas fa-eye text-slate-600"></i>
+                                                    </button>
+                                                </td>
+                                            </tr>
+                                        @empty
+                                            <tr>
+                                                <td colspan="6" class="text-center py-4 text-muted">No client records found.</td>
+                                            </tr>
+                                        @endforelse
+                                    </tbody>
+                                </table>
                             </div>
                         </div>
                     </div>
                 </div>
             </div>
+
+            {{-- ═══════════════════════════════════════════════════════
+                 TAB 5: REVIEWS & QUALITY HEALTH
+                 ═══════════════════════════════════════════════════════ --}}
+            <div class="tab-pane fade" id="pane-reviews" role="tabpanel">
+                <div class="row g-4">
+                    {{-- Performance Metrics Side Card --}}
+                    <div class="col-xxl-4 col-lg-5">
+                        <div class="analytics-panel">
+                            <div class="analytics-panel-header">
+                                <h5 class="analytics-panel-title">
+                                    <i class="fas fa-heart text-danger"></i>
+                                    <span>Experience & Health Radar</span>
+                                </h5>
+                            </div>
+                            <div class="analytics-panel-body">
+                                <div class="mb-4 text-center p-3 bg-light rounded-4">
+                                    <div class="display-5 fw-bold text-warning mb-1">
+                                        {{ $customerSatisfaction ?? 0 }}
+                                    </div>
+                                    <div class="d-flex justify-content-center gap-1 mb-2">
+                                        @for($i = 1; $i <= 5; $i++)
+                                            <i class="fas fa-star text-warning"></i>
+                                        @endfor
+                                    </div>
+                                    <small class="text-muted fw-semibold">
+                                        Overall Client Satisfaction Score (out of 5.0)
+                                    </small>
+                                </div>
+
+                                <div class="mb-3">
+                                    <div class="d-flex justify-content-between mb-1.5 small fw-semibold">
+                                        <span class="text-muted">Booking Completion Rate</span>
+                                        <span class="text-success">{{ $bookingCompletionRate ?? 0 }}%</span>
+                                    </div>
+                                    <div class="progress" style="height: 8px;">
+                                        <div class="progress-bar bg-success rounded-pill" style="width: {{ $bookingCompletionRate ?? 0 }}%"></div>
+                                    </div>
+                                </div>
+
+                                <div class="mb-3">
+                                    <div class="d-flex justify-content-between mb-1.5 small fw-semibold">
+                                        <span class="text-muted">Positive Reviews (&ge;4 Stars)</span>
+                                        <span class="text-info">{{ $positiveReviews ?? 0 }}%</span>
+                                    </div>
+                                    <div class="progress" style="height: 8px;">
+                                        <div class="progress-bar bg-info rounded-pill" style="width: {{ $positiveReviews ?? 0 }}%"></div>
+                                    </div>
+                                </div>
+
+                                <div class="mb-3">
+                                    <div class="d-flex justify-content-between mb-1.5 small fw-semibold">
+                                        <span class="text-muted">Repeat Customer Rate</span>
+                                        <span class="text-warning">{{ $repeatCustomerRate ?? 0 }}%</span>
+                                    </div>
+                                    <div class="progress" style="height: 8px;">
+                                        <div class="progress-bar bg-warning rounded-pill" style="width: {{ $repeatCustomerRate ?? 0 }}%"></div>
+                                    </div>
+                                </div>
+
+                                <div class="mb-3">
+                                    <div class="d-flex justify-content-between mb-1.5 small fw-semibold">
+                                        <span class="text-muted">Cancellation Loss Rate</span>
+                                        <span class="text-danger">{{ $cancellationRate ?? 0 }}%</span>
+                                    </div>
+                                    <div class="progress" style="height: 8px;">
+                                        <div class="progress-bar bg-danger rounded-pill" style="width: {{ $cancellationRate ?? 0 }}%"></div>
+                                    </div>
+                                </div>
+
+                                <div class="p-3 border rounded-3 bg-white mt-4">
+                                    <div class="small text-muted mb-1 fw-bold text-uppercase">Total Verified Feedback</div>
+                                    <div class="h5 fw-bold mb-0 text-slate-800">{{ $totalReviews ?? 0 }} Reviews Recorded</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    {{-- Recent Reviews Table --}}
+                    <div class="col-xxl-8 col-lg-7">
+                        <div class="analytics-panel">
+                            <div class="analytics-panel-header">
+                                <h5 class="analytics-panel-title">
+                                    <i class="fas fa-comments text-primary"></i>
+                                    <span>Recent Client Reviews</span>
+                                </h5>
+                                <span class="badge bg-light text-muted px-2.5 py-1">Last 5 Feedbacks</span>
+                            </div>
+                            <div class="table-responsive">
+                                <table class="table custom-stats-table mb-0">
+                                    <thead>
+                                        <tr>
+                                            <th>Client</th>
+                                            <th>Service</th>
+                                            <th>Rating</th>
+                                            <th>Feedback Comment</th>
+                                            <th>When</th>
+                                            <th class="text-end">Inspect</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @forelse(($recentReviews ?? []) as $review)
+                                            <tr>
+                                                <td>
+                                                    <div class="d-flex align-items-center">
+                                                        <div class="avatar-xs rounded-circle bg-primary bg-opacity-10 text-primary fw-bold d-flex align-items-center justify-content-center me-2" style="width:30px;height:30px;font-size:0.75rem;">
+                                                            {{ substr($review->customer_name, 0, 1) }}
+                                                        </div>
+                                                        <span class="fw-semibold text-slate-800">{{ $review->customer_name }}</span>
+                                                    </div>
+                                                </td>
+                                                <td><span class="badge bg-light text-slate-700">{{ $review->service_name }}</span></td>
+                                                <td>
+                                                    <div class="d-flex align-items-center gap-1 text-warning small">
+                                                        @php
+                                                            $rating = $review->rating ?? 0;
+                                                            $flooredRating = floor($rating);
+                                                            $hasHalfStar = ($rating - $flooredRating) >= 0.5;
+                                                        @endphp
+                                                        @for($i = 1; $i <= 5; $i++)
+                                                            @if($i <= $flooredRating)
+                                                                <i class="fas fa-star"></i>
+                                                            @elseif($i == $flooredRating + 1 && $hasHalfStar)
+                                                                <i class="fas fa-star-half-alt"></i>
+                                                            @else
+                                                                <i class="far fa-star text-slate-300"></i>
+                                                            @endif
+                                                        @endfor
+                                                        <span class="ms-1 fw-bold text-slate-700">({{ number_format($rating, 1) }})</span>
+                                                    </div>
+                                                </td>
+                                                <td class="text-truncate" style="max-width: 180px;" title="{{ $review->comment ?? '' }}">
+                                                    {{ Str::limit($review->comment ?? 'No written comment', 35) }}
+                                                </td>
+                                                <td class="small text-muted">{{ $review->created_at->diffForHumans() }}</td>
+                                                <td class="text-end">
+                                                    <button class="btn btn-sm btn-light rounded-circle shadow-sm view-review" data-review-id="{{ $review->id }}">
+                                                        <i class="fas fa-eye text-slate-600"></i>
+                                                    </button>
+                                                </td>
+                                            </tr>
+                                        @empty
+                                            <tr>
+                                                <td colspan="6" class="text-center py-4 text-muted">No customer reviews registered yet.</td>
+                                            </tr>
+                                        @endforelse
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>{{-- /tab-content --}}
+
+    </div>
+</div>
+
+{{-- ═══════════════════════════════════════════════════════════════
+     MODAL DIALOGS
+     ═══════════════════════════════════════════════════════════════ --}}
+
+<!-- Review Details Modal -->
+<div class="modal fade" id="reviewDetailsModal" tabindex="-1" aria-labelledby="reviewDetailsModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+            <div class="modal-header text-white border-0 py-3.5 px-4" style="background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);">
+                <div class="d-flex align-items-center">
+                    <div class="rounded-circle p-2 me-3" style="background: rgba(255,255,255,0.2);">
+                        <i class="fas fa-star text-warning fs-5"></i>
+                    </div>
+                    <div>
+                        <h5 class="modal-title fw-bold mb-0 text-white" id="reviewDetailsModalLabel">Review Details</h5>
+                        <small style="opacity: 0.85;">Customer Rating & Commentary</small>
+                    </div>
+                </div>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-4">
+                <div class="row g-3 mb-3">
+                    <div class="col-md-6">
+                        <div class="p-3 bg-light rounded-3">
+                            <label class="text-muted small mb-1 fw-semibold text-uppercase">Customer</label>
+                            <h6 class="mb-0 fw-bold text-slate-800" id="reviewCustomerName"></h6>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="p-3 bg-light rounded-3">
+                            <label class="text-muted small mb-1 fw-semibold text-uppercase">Service Booked</label>
+                            <h6 class="mb-0 fw-bold text-slate-800" id="reviewServiceName"></h6>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="p-3 border rounded-3 text-center mb-3 bg-white">
+                    <label class="text-muted small d-block mb-1 fw-semibold text-uppercase">Customer Rating</label>
+                    <div id="reviewRatingStars" class="d-flex align-items-center justify-content-center mb-1 fs-4 text-warning"></div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="text-muted small mb-1 fw-semibold text-uppercase">Feedback Statement</label>
+                    <div class="p-3 bg-light rounded-3">
+                        <p id="reviewComment" class="mb-0 text-dark" style="line-height: 1.7; font-size: 0.92rem;"></p>
+                    </div>
+                </div>
+
+                <div class="d-flex align-items-center text-muted small">
+                    <i class="fas fa-clock me-1.5"></i>
+                    <span id="reviewDate"></span>
+                </div>
+            </div>
+            <div class="modal-footer border-0 bg-light py-2 px-4">
+                <button type="button" class="btn btn-secondary btn-sm px-3 rounded-pill" data-bs-dismiss="modal">Close</button>
+            </div>
         </div>
+    </div>
+</div>
 
-        <!-- Review Details Modal -->
-        <div class="modal fade" id="reviewDetailsModal" tabindex="-1" aria-labelledby="reviewDetailsModalLabel"
-            aria-hidden="true">
-            <div class="modal-dialog modal-dialog-centered modal-lg">
-                <div class="modal-content border-0 shadow-lg" style="border-radius: 1rem; overflow: hidden;">
-                    <div class="modal-header text-white border-0 py-4"
-                        style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
-                        <div class="d-flex align-items-center">
-                            <div class="rounded-circle p-2 me-3" style="background: rgba(255,255,255,0.25);">
-                                <i class="fas fa-star text-warning fs-4"></i>
-                            </div>
-                            <div>
-                                <h5 class="modal-title mb-0" id="reviewDetailsModalLabel">Review Details</h5>
-                                <small style="opacity: 0.75;">Customer Feedback</small>
-                            </div>
-                        </div>
-                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"
-                            aria-label="Close"></button>
+<!-- Employee Details Modal -->
+<div class="modal fade" id="employeeDetailsModal" tabindex="-1" aria-labelledby="employeeDetailsModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+            <div class="modal-header border-bottom py-3 px-4 bg-light">
+                <h5 class="modal-title fw-bold text-slate-800 mb-0" id="employeeDetailsModalLabel">Staff Performance Card</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-4">
+                <div class="row align-items-center mb-4">
+                    <div class="col-md-4 text-center border-end">
+                        <img id="employeeAvatar" src="https://ui-avatars.com/api/?name=Employee&background=random"
+                            class="rounded-circle shadow-sm mb-2" style="width:84px;height:84px;object-fit:cover;" alt="Avatar">
+                        <h5 id="employeeName" class="fw-bold mb-0 text-slate-800"></h5>
+                        <p id="employeePosition" class="text-muted small mb-1"></p>
+                        <div id="employeeRating" class="d-flex justify-content-center gap-1 text-warning small"></div>
                     </div>
-                    <div class="modal-body p-4">
-                        <!-- Customer & Service Info -->
-                        <div class="row g-3 mb-4">
-                            <div class="col-md-6">
-                                <div class="card border-0 bg-light h-100" style="border-radius: 0.75rem;">
-                                    <div class="card-body">
-                                        <div class="d-flex align-items-center mb-2">
-                                            <i class="fas fa-user-circle text-primary me-2"></i>
-                                            <label class="text-muted small mb-0">Customer</label>
-                                        </div>
-                                        <h6 class="mb-0 fw-semibold" id="reviewCustomerName"></h6>
-                                    </div>
+                    <div class="col-md-8 ps-md-4">
+                        <div class="row g-2">
+                            <div class="col-6">
+                                <div class="p-3 bg-light rounded-3 text-center">
+                                    <span class="text-muted small text-uppercase fw-semibold">Completed Bookings</span>
+                                    <h4 id="completedBookings" class="fw-bold mb-0 mt-1 text-slate-900">0</h4>
                                 </div>
                             </div>
-                            <div class="col-md-6">
-                                <div class="card border-0 bg-light h-100" style="border-radius: 0.75rem;">
-                                    <div class="card-body">
-                                        <div class="d-flex align-items-center mb-2">
-                                            <i class="fas fa-spa text-primary me-2"></i>
-                                            <label class="text-muted small mb-0">Service</label>
-                                        </div>
-                                        <h6 class="mb-0 fw-semibold" id="reviewServiceName"></h6>
-                                    </div>
+                            <div class="col-6">
+                                <div class="p-3 bg-light rounded-3 text-center">
+                                    <span class="text-muted small text-uppercase fw-semibold">Total Tips (Earnings)</span>
+                                    <h4 id="totalEarnings" class="fw-bold mb-0 mt-1 text-success">{{ currency_symbol() }}0.00</h4>
                                 </div>
                             </div>
-                        </div>
-
-                        <!-- Rating Section -->
-                        <div class="card border-0 mb-4" style="background: rgba(255, 193, 7, 0.1); border-radius: 0.75rem;">
-                            <div class="card-body text-center py-4">
-                                <label class="text-muted small d-block mb-3">Rating</label>
-                                <div id="reviewRatingStars" class="d-flex align-items-center justify-content-center mb-2"
-                                    style="font-size: 1.5rem;"></div>
-                            </div>
-                        </div>
-
-                        <!-- Comment Section -->
-                        <div class="mb-4">
-                            <div class="d-flex align-items-center mb-3">
-                                <i class="fas fa-comment-dots text-primary me-2"></i>
-                                <label class="text-muted small mb-0">Customer Feedback</label>
-                            </div>
-                            <div class="card border-0 bg-light" style="border-radius: 0.75rem;">
-                                <div class="card-body">
-                                    <p id="reviewComment" class="mb-0 text-dark"
-                                        style="line-height: 1.8; font-size: 0.95rem;"></p>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Date Section -->
-                        <div class="d-flex align-items-center text-muted">
-                            <i class="fas fa-clock me-2"></i>
-                            <small id="reviewDate"></small>
                         </div>
                     </div>
-                    <div class="modal-footer border-0 bg-light">
-                        <button type="button" class="btn btn-secondary px-4" data-bs-dismiss="modal">
-                            <i class="fas fa-times me-2"></i>Close
-                        </button>
+                </div>
+
+                <h6 class="fw-bold text-slate-800 mb-2">Recent Bookings Served</h6>
+                <div class="table-responsive border rounded-3">
+                    <table class="table table-sm table-hover mb-0" style="font-size:0.82rem;">
+                        <thead class="table-light">
+                            <tr>
+                                <th>#</th>
+                                <th>Date</th>
+                                <th>Service</th>
+                                <th>Status</th>
+                                <th>Amount</th>
+                                <th>Tip</th>
+                                <th>Rating</th>
+                            </tr>
+                        </thead>
+                        <tbody id="recentBookings">
+                            <tr>
+                                <td colspan="7" class="text-center py-3">
+                                    <div class="spinner-border spinner-border-sm text-primary" role="status"></div>
+                                    <span class="ms-2">Loading recent bookings...</span>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="modal-footer border-0 bg-light py-2 px-4">
+                <button type="button" class="btn btn-secondary btn-sm rounded-pill" data-bs-dismiss="modal">Close</button>
+                <a href="#" id="viewAllBookings" class="btn btn-primary btn-sm rounded-pill">
+                    <i class="fas fa-calendar-alt me-1"></i>View All Bookings
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Service Details Modal -->
+<div class="modal fade" id="serviceDetailsModal" tabindex="-1" aria-labelledby="serviceDetailsModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+            <div class="modal-header border-0 pb-0 pt-3 px-3 text-end">
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body px-4 pb-4 pt-1 text-center">
+                <div class="avatar-lg mx-auto mb-3 bg-primary bg-opacity-10 text-primary rounded-circle d-flex align-items-center justify-content-center shadow-sm" style="width: 72px; height: 72px; font-size:1.8rem;">
+                    <i class="fas fa-spa"></i>
+                </div>
+                <h4 id="serviceName" class="fw-bold mb-1 text-slate-900"></h4>
+                <span id="serviceCategory" class="badge bg-light text-slate-700 px-3 py-1.5 rounded-pill mb-2 fw-medium"></span>
+                <div id="serviceRating" class="d-flex justify-content-center gap-1 text-warning mb-3"></div>
+
+                <div class="row g-2 text-start">
+                    <div class="col-6">
+                        <div class="p-3 bg-light rounded-3 text-center">
+                            <span class="text-muted small text-uppercase fw-semibold d-block">Bookings</span>
+                            <h4 id="serviceBookings" class="fw-bold mb-0 text-slate-900">0</h4>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="p-3 bg-light rounded-3 text-center">
+                            <span class="text-muted small text-uppercase fw-semibold d-block">Price</span>
+                            <h4 id="servicePrice" class="fw-bold mb-0 text-primary">{{ currency_symbol() }}0.00</h4>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="p-3 bg-light rounded-3 text-center">
+                            <span class="text-muted small text-uppercase fw-semibold d-block">Revenue</span>
+                            <h4 id="serviceRevenue" class="fw-bold mb-0 text-success">{{ currency_symbol() }}0.00</h4>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="p-3 bg-light rounded-3 text-center">
+                            <span class="text-muted small text-uppercase fw-semibold d-block">Avg Score</span>
+                            <div id="serviceAvgRating" class="fw-bold text-slate-800 mt-1"></div>
+                        </div>
                     </div>
                 </div>
             </div>
         </div>
+    </div>
+</div>
+@endsection
 
-        @push('scripts')
-            <script>
-                // Currency settings
-                const currencySymbol = '{{ currency_symbol() }}';
+@push('components')
+    <x-modals.view-customer />
+@endpush
 
-                document.addEventListener('DOMContentLoaded', function () {
-                    // Revenue Trend Chart
-                    const revenueCtx = document.getElementById('revenueTrendChart').getContext('2d');
-                    new Chart(revenueCtx, {
-                        type: 'bar',
-                        data: {
-                            labels: @json($monthlyLabels ?? []),
-                            datasets: [
-                                {
-                                    label: 'Booking Revenue',
-                                    data: @json($monthlyBookingAmount ?? []),
-                                    backgroundColor: '#727cf5',
-                                    borderColor: '#727cf5',
-                                    borderWidth: 1,
-                                    stack: 'combined'
-                                },
-                                {
-                                    label: 'Tips',
-                                    data: @json($monthlyTips ?? []),
-                                    backgroundColor: '#0acf97',
-                                    borderColor: '#0acf97',
-                                    borderWidth: 1,
-                                    stack: 'combined'
-                                }
-                            ]
-                        },
-                        options: {
-                            responsive: true,
-                            maintainAspectRatio: false,
-                            plugins: {
-                                legend: {
-                                    display: true,
-                                    position: 'top'
-                                },
-                                tooltip: {
-                                    mode: 'index',
-                                    intersect: false,
-                                    callbacks: {
-                                        label: function (context) {
-                                            return context.dataset.label + ': ' + currencySymbol + context.raw.toLocaleString();
-                                        },
-                                        footer: function (tooltipItems) {
-                                            let sum = 0;
-                                            tooltipItems.forEach(function (tooltipItem) {
-                                                sum += tooltipItem.raw;
-                                            });
-                                            return 'Total: ' + currencySymbol + sum.toLocaleString();
-                                        }
-                                    }
-                                }
-                            },
-                            scales: {
-                                x: {
-                                    stacked: true,
-                                },
-                                y: {
-                                    stacked: true,
-                                    beginAtZero: true,
-                                    ticks: {
-                                        callback: function (value) {
-                                            return currencySymbol + value.toLocaleString();
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    });
+@push('scripts')
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
-                    // Service Distribution Chart
-                    const serviceCtx = document.getElementById('serviceDistributionChart').getContext('2d');
+    <script>
+        const currencySymbol = '{{ currency_symbol() }}';
 
-                    // Prepare service data for the chart
-                    const serviceData = @json($bookingsByService ?? []);
-                    const serviceLabels = serviceData.map(item => item.service ? item.service.name : `Service #${item.service_id}`);
-                    const serviceCounts = serviceData.map(item => item.count);
+        // Keep chart instances globally so we can trigger resize on tab switch
+        let chartMonthlyTrends = null;
+        let chartStatus = null;
+        let chartRevenue = null;
+        let chartService = null;
 
-                    new Chart(serviceCtx, {
-                        type: 'doughnut',
-                        data: {
-                            labels: serviceLabels,
-                            datasets: [{
-                                data: serviceCounts,
-                                backgroundColor: [
-                                    '#727cf5', '#6c757d', '#0acf97', '#fa5c7c', '#ffbc00',
-                                    '#39afd1', '#e3eaef', '#313a46', '#f1f5f7', '#6b5fb5'
-                                ],
-                                borderWidth: 0
-                            }]
-                        },
-                        options: {
-                            responsive: true,
-                            maintainAspectRatio: false,
-                            cutout: '70%',
-                            plugins: {
-                                legend: {
-                                    position: 'right',
-                                },
-                                tooltip: {
-                                    callbacks: {
-                                        label: function (context) {
-                                            const label = context.label || '';
-                                            const value = context.raw || 0;
-                                            const total = context.dataset.data.reduce((a, b) => a + b, 0);
-                                            const percentage = Math.round((value / total) * 100);
-                                            return `${label}: ${value} (${percentage}%)`;
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    });
-                });
-            </script>
-        @endpush
+        document.addEventListener('DOMContentLoaded', function () {
+            // ── 1. Monthly Trends Chart ──
+            const monthlyCtx = document.getElementById('monthlyTrendsChart');
+            if (monthlyCtx) {
+                const monthlyLabels = @json($monthlyLabels ?? []);
+                const monthlyBookings = @json($monthlyData ?? []);
+                const monthlyRevenue = @json($monthlyRevenue ?? []);
 
-        @push('scripts')
-            <!-- Chart.js -->
-            <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-
-            {{-- Remove duplicate script --}}
-            <script>
-                // Employee Details Modal Handler
-                document.addEventListener('DOMContentLoaded', function () {
-                    // Initialize the modal
-                    const employeeModal = new bootstrap.Modal(document.getElementById('employeeDetailsModal'));
-
-                    // Handle view employee details button click
-                    document.querySelectorAll('.view-employee-details').forEach(button => {
-                        button.addEventListener('click', function () {
-                            // Prevent default action
-                            event.preventDefault();
-
-                            // Get employee data from data attributes
-                            const employeeId = this.getAttribute('data-employee-id');
-                            const employeeName = this.getAttribute('data-employee-name');
-                            const employeePosition = this.getAttribute('data-employee-position');
-                            const employeeAvatar = this.getAttribute('data-employee-avatar');
-                            const employeeBookings = this.getAttribute('data-employee-bookings');
-                            const employeeEarnings = parseFloat(this.getAttribute('data-employee-earnings')) || 0;
-                            const employeeRating = parseFloat(this.getAttribute('data-employee-rating')) || 0;
-
-                            // Update modal content
-                            document.getElementById('employeeName').textContent = employeeName;
-                            document.getElementById('employeePosition').textContent = employeePosition;
-                            document.getElementById('employeeAvatar').src = employeeAvatar;
-                            document.getElementById('totalBookings').textContent = employeeBookings;
-                            document.getElementById('totalEarnings').textContent = '$' + employeeEarnings.toFixed(2);
-                            document.getElementById('completedBookings').textContent = employeeBookings; // Same as total for now
-
-                            // Update rating stars
-                            updateRatingStars('employeeRating', employeeRating);
-                            updateRatingStars('avgRating', employeeRating);
-
-                            // Update view all bookings link with salon slug
-                            const viewAllLink = document.getElementById('viewAllBookings');
-                            const pathParts = window.location.pathname.split('/');
-                            const salonSlug = pathParts[1]; // Get salon slug from URL
-                            viewAllLink.href = `/${salonSlug}/admin/employees/${employeeId}/bookings`;
-                            viewAllLink.setAttribute('data-employee-id', employeeId);
-
-                            // Show the modal
-                            employeeModal.show();
-
-                            // Load employee-specific bookings
-                            setTimeout(() => {
-                                loadEmployeeBookings();
-                            }, 500);
-                        });
-                    });
-
-                    // Function to update rating stars
-                    function updateRatingStars(containerId, rating) {
-                        const container = document.getElementById(containerId);
-                        if (!container) return;
-
-                        container.innerHTML = '';
-                        const fullStars = Math.floor(rating);
-                        const hasHalfStar = rating % 1 >= 0.5;
-
-                        // Create stars
-                        for (let i = 1; i <= 5; i++) {
-                            const star = document.createElement('i');
-                            star.className = i <= fullStars ? 'fas fa-star text-warning' :
-                                (i === fullStars + 1 && hasHalfStar ? 'fas fa-star-half-alt text-warning' : 'far fa-star text-light');
-                            if (containerId === 'employeeRating') {
-                                star.style.fontSize = '1.2rem';
-                            }
-                            container.appendChild(star);
-                        }
-
-                        // Add rating text
-                        const ratingText = document.createElement('span');
-                        ratingText.className = 'ms-1';
-                        ratingText.textContent = `(${rating.toFixed(1)})`;
-                        container.appendChild(ratingText);
-                    }
-
-                    // Function to load recent bookings from the database
-                    function loadEmployeeBookings() {
-                        const tbody = document.getElementById('recentBookings');
-                        if (!tbody) return;
-
-                        // Get employee ID from the modal's view all bookings link
-                        const viewAllLink = document.getElementById('viewAllBookings');
-                        const employeeId = viewAllLink ? viewAllLink.getAttribute('data-employee-id') : null;
-
-                        if (!employeeId) {
-                            tbody.innerHTML = '<tr><td colspan="7" class="text-center text-danger">Employee ID not found</td></tr>';
-                            return;
-                        }
-
-                        // Show loading state
-                        tbody.innerHTML = '<tr><td colspan="7" class="text-center"><div class="spinner-border spinner-border-sm" role="status"><span class="visually-hidden">Loading...</span></div> Loading bookings...</td></tr>';
-
-                        // Get the salon slug from the current URL
-                        const pathParts = window.location.pathname.split('/');
-                        const salonSlug = pathParts[1]; // Assuming URL is /{salon_slug}/admin/...
-
-                        // Fetch employee-specific bookings from the server
-                        fetch(`/${salonSlug}/admin/bookings/employee/${employeeId}`, {
-                            headers: {
-                                'Accept': 'application/json',
-                                'X-Requested-With': 'XMLHttpRequest',
-                                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
-                            }
-                        })
-                            .then(response => {
-                                if (!response.ok) {
-                                    throw new Error('Network response was not ok');
-                                }
-                                return response.json();
-                            })
-                            .then(bookings => {
-                                if (!Array.isArray(bookings) || bookings.length === 0) {
-                                    tbody.innerHTML = '<tr><td colspan="6" class="text-center">No recent bookings found</td></tr>';
-                                    return;
-                                }
-
-                                // Generate HTML for each booking
-                                const html = bookings.map((booking, index) => {
-                                    let ratingStars = '';
-                                    const rating = parseFloat(booking.rating) || 0;
-                                    const fullStars = Math.floor(rating);
-                                    const hasHalfStar = rating % 1 >= 0.5;
-
-                                    // Generate star rating HTML
-                                    for (let i = 1; i <= 5; i++) {
-                                        if (i <= fullStars) {
-                                            ratingStars += '<i class="fas fa-star text-warning small"></i>';
-                                        } else if (i === fullStars + 1 && hasHalfStar) {
-                                            ratingStars += '<i class="fas fa-star-half-alt text-warning small"></i>';
-                                        } else {
-                                            ratingStars += '<i class="far fa-star text-light small"></i>';
-                                        }
-                                    }
-
-                                    return `
-                                                                                                                                                <tr>
-                                                                                                                                                    <td>${index + 1}</td>
-                                                                                                                                                    <td>${booking.date || 'N/A'}</td>
-                                                                                                                                                     <td>${booking.service || 'N/A'}</td>
-                                                                                                                                                     <td><span class="badge bg-success">${booking.status || 'N/A'}</span></td>
-                                                                                                                                                     <td>${booking.amount ? `${currencySymbol}${booking.amount}` : 'N/A'}</td>
-                                                                                                                                                     <td>${booking.tip_amount ? `${currencySymbol}${booking.tip_amount}` : 'N/A'}</td>
-                                                                                                                                                     <td>${ratingStars}</td>
-                                                                                                                                                 </tr>
-                                                                                                                                             `;
-                                }).join('');
-
-                                tbody.innerHTML = html;
-                            })
-                            .catch(error => {
-
-                                tbody.innerHTML = '<tr><td colspan="6" class="text-center text-danger">Error loading recent bookings</td></tr>';
-                            });
-                    }
-                });
-            </script>
-
-            <script>
-                // Monthly Trends Chart
-                const monthlyCtx = document.getElementById('monthlyTrendsChart').getContext('2d');
-                const monthlyChart = new Chart(monthlyCtx, {
+                chartMonthlyTrends = new Chart(monthlyCtx.getContext('2d'), {
                     type: 'line',
                     data: {
-                        labels: @json($monthlyLabels),
+                        labels: monthlyLabels,
                         datasets: [
                             {
                                 label: 'Bookings',
-                                data: @json($monthlyData),
-                                backgroundColor: 'rgba(54, 162, 235, 0.2)',
-                                borderColor: 'rgba(54, 162, 235, 1)',
-                                borderWidth: 2,
-                                tension: 0.3,
+                                data: monthlyBookings,
+                                backgroundColor: 'rgba(79, 70, 229, 0.10)',
+                                borderColor: '#4f46e5',
+                                borderWidth: 2.5,
+                                tension: 0.35,
                                 fill: true,
-                                yAxisID: 'y'
+                                pointRadius: 5,
+                                pointHoverRadius: 8,
+                                pointBackgroundColor: '#4f46e5',
+                                pointBorderColor: '#ffffff',
+                                pointBorderWidth: 2,
+                                yAxisID: 'y',
                             },
                             {
-                                label: 'Revenue',
-                                data: @json($monthlyRevenue),
-                                backgroundColor: 'rgba(255, 99, 132, 0.2)',
-                                borderColor: 'rgba(255, 99, 132, 1)',
-                                borderWidth: 2,
-                                tension: 0.3,
+                                label: 'Revenue (' + currencySymbol + ')',
+                                data: monthlyRevenue,
+                                backgroundColor: 'rgba(16, 185, 129, 0.05)',
+                                borderColor: '#10b981',
+                                borderWidth: 2.5,
+                                tension: 0.35,
                                 fill: false,
-                                yAxisID: 'y1'
+                                pointRadius: 5,
+                                pointHoverRadius: 8,
+                                pointBackgroundColor: '#10b981',
+                                pointBorderColor: '#ffffff',
+                                pointBorderWidth: 2,
+                                yAxisID: 'y1',
                             }
                         ]
                     },
                     options: {
                         responsive: true,
+                        maintainAspectRatio: false,
                         plugins: {
-                            legend: {
-                                display: true,
-                                position: 'top'
-                            },
+                            legend: { position: 'top', labels: { boxWidth: 12, font: { weight: '600' } } },
                             tooltip: {
                                 mode: 'index',
                                 intersect: false,
                                 callbacks: {
                                     label: function (context) {
-                                        let label = context.dataset.label || '';
-                                        if (label) {
-                                            label += ': ';
-                                        }
-                                        if (context.datasetIndex === 1) {
-                                            label += currencySymbol + context.raw.toLocaleString();
-                                        } else {
-                                            label += context.raw.toLocaleString();
-                                        }
-                                        return label;
+                                        return context.datasetIndex === 1
+                                            ? context.dataset.label + ': ' + currencySymbol + Number(context.raw).toLocaleString()
+                                            : context.dataset.label + ': ' + Number(context.raw).toLocaleString();
                                     }
                                 }
                             }
                         },
                         scales: {
+                            x: { grid: { display: false } },
                             y: {
-                                type: 'linear',
-                                display: true,
-                                position: 'left',
                                 beginAtZero: true,
-                                title: {
-                                    display: true,
-                                    text: 'Bookings'
-                                }
+                                grid: { color: 'rgba(226, 232, 240, 0.6)' },
+                                title: { display: true, text: 'Bookings Volume' },
+                                ticks: { precision: 0 }
                             },
                             y1: {
-                                type: 'linear',
-                                display: true,
-                                position: 'right',
                                 beginAtZero: true,
-                                grid: {
-                                    drawOnChartArea: false,
-                                },
-                                title: {
-                                    display: true,
-                                    text: 'Revenue'
-                                },
+                                position: 'right',
+                                grid: { drawOnChartArea: false },
+                                title: { display: true, text: 'Gross Revenue' },
                                 ticks: {
-                                    callback: function (value) {
-                                        return currencySymbol + value.toLocaleString();
+                                    callback: function (value) { return currencySymbol + Number(value).toLocaleString(); }
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+
+            // ── 2. Status Distribution Doughnut Chart ──
+            const statusCtx = document.getElementById('statusChart');
+            if (statusCtx) {
+                chartStatus = new Chart(statusCtx.getContext('2d'), {
+                    type: 'doughnut',
+                    data: {
+                        labels: @json($bookingsByStatus->keys()->map(fn($status) => ucfirst(str_replace('_', ' ', $status)))->toArray()),
+                        datasets: [{
+                            data: @json($bookingsByStatus->values()->toArray()),
+                            backgroundColor: ['#4f46e5', '#10b981', '#06b6d4', '#f59e0b', '#ef4444', '#94a3b8'],
+                            borderWidth: 2,
+                            borderColor: '#ffffff'
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        cutout: '72%',
+                        plugins: {
+                            legend: { position: 'right', labels: { boxWidth: 10, font: { size: 11 } } },
+                            tooltip: {
+                                callbacks: {
+                                    label: function (context) {
+                                        const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                                        const pct = total > 0 ? Math.round((context.raw / total) * 100) : 0;
+                                        return `${context.label}: ${context.raw} (${pct}%)`;
                                     }
                                 }
                             }
                         }
                     }
                 });
+            }
 
-                // Status Chart
-                const statusCtx = document.getElementById('statusChart').getContext('2d');
-                const statusChart = new Chart(statusCtx, {
-                    type: 'doughnut',
+            // ── 3. Revenue Trend Stacked Bar Chart ──
+            const revenueCtx = document.getElementById('revenueTrendChart');
+            if (revenueCtx) {
+                chartRevenue = new Chart(revenueCtx.getContext('2d'), {
+                    type: 'bar',
                     data: {
-                        labels: @json($bookingsByStatus->keys()->map(fn($status) => ucfirst($status))->toArray()),
-                        datasets: [{
-                            data: @json($bookingsByStatus->values()->toArray()),
-                            backgroundColor: [
-                                '#4e73df',
-                                '#1cc88a',
-                                '#36b9cc',
-                                '#f6c23e',
-                                '#e74a3b',
-                                '#858796'
-                            ],
-                            hoverBackgroundColor: [
-                                '#2e59d9',
-                                '#17a673',
-                                '#2c9faf',
-                                '#dda20a',
-                                '#be2617',
-                                '#6c757d'
-                            ],
-                            hoverBorderColor: "rgba(234, 236, 244, 1)",
-                        }]
+                        labels: @json($monthlyLabels ?? []),
+                        datasets: [
+                            {
+                                label: 'Booking Revenue',
+                                data: @json($monthlyBookingAmount ?? []),
+                                backgroundColor: '#4f46e5',
+                                borderRadius: 6
+                            },
+                            {
+                                label: 'Tips',
+                                data: @json($monthlyTips ?? []),
+                                backgroundColor: '#10b981',
+                                borderRadius: 6
+                            }
+                        ]
                     },
                     options: {
+                        responsive: true,
                         maintainAspectRatio: false,
                         plugins: {
-                            legend: {
-                                position: 'right',
-                            },
+                            legend: { position: 'top', labels: { boxWidth: 12 } },
                             tooltip: {
+                                mode: 'index',
+                                intersect: false,
                                 callbacks: {
-                                    label: function (context) {
-                                        const label = context.label || '';
-                                        const value = context.raw || 0;
-                                        const total = context.dataset.data.reduce((a, b) => a + b, 0);
-                                        const percentage = Math.round((value / total) * 100);
-                                        return `${label}: ${value} (${percentage}%)`;
+                                    label: function (ctx) {
+                                        return ctx.dataset.label + ': ' + currencySymbol + Number(ctx.raw).toLocaleString();
+                                    },
+                                    footer: function (items) {
+                                        let sum = items.reduce((acc, it) => acc + (it.raw || 0), 0);
+                                        return 'Total Combined: ' + currencySymbol + sum.toLocaleString();
                                     }
                                 }
                             }
                         },
-                        cutout: '70%',
-                    }
-                });
-            </script>
-        @endpush
-
-        <style>
-            .widget-box-one {
-                position: relative;
-                overflow: hidden;
-                margin-bottom: 20px;
-                box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
-                transition: all 0.3s ease;
-            }
-
-            .widget-box-one:hover {
-                transform: translateY(-5px);
-                box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
-            }
-
-            .widget-one-icon {
-                position: absolute;
-                right: 20px;
-                top: 20px;
-                opacity: 0.2;
-                font-size: 60px;
-            }
-
-            .card {
-                margin-bottom: 20px;
-                border: none;
-                border-radius: 10px;
-                box-shadow: 0 0 10px rgba(0, 0, 0, 0.05);
-            }
-
-            .card-body {
-                padding: 1.5rem;
-            }
-
-            .header-title {
-                font-size: 1.25rem;
-                margin-bottom: 1.5rem;
-                color: #2d3748;
-                font-weight: 600;
-            }
-
-            .table th {
-                border-top: none;
-                font-weight: 600;
-                color: #4a5568;
-            }
-
-            .badge {
-                font-weight: 500;
-                padding: 0.35em 0.65em;
-                font-size: 0.75em;
-            }
-
-            .chart-container {
-                position: relative;
-                min-height: 300px;
-            }
-        </style>
-
-        <!-- Employee Details Modal -->
-        <div class="modal fade" id="employeeDetailsModal" tabindex="-1" aria-labelledby="employeeDetailsModalLabel"
-            aria-hidden="true">
-            <div class="modal-dialog modal-lg">
-                <div class="modal-content">
-                    <div class="modal-header">
-                        <h5 class="modal-title" id="employeeDetailsModalLabel">Employee Details</h5>
-                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                    </div>
-                    <div class="modal-body">
-                        <div class="row mb-4">
-                            <div class="col-md-4 text-center">
-                                <img id="employeeAvatar" src="https://ui-avatars.com/api/?name=Employee&background=random"
-                                    class="rounded-circle avatar-xl mb-2" alt="Employee Avatar"
-                                    onerror="this.onerror=null; this.src='https://ui-avatars.com/api/?name=Employee&background=random';">
-                                <h4 id="employeeName" class="mb-1"></h4>
-                                <p id="employeePosition" class="text-muted"></p>
-                                <div id="employeeRating" class="mb-2"></div>
-                            </div>
-                            <div class="col-md-8">
-                                <div class="row">
-                                    <div class="col-md-6 mb-3">
-                                        <div class="card h-100">
-                                            <div class="card-body text-center">
-                                                <h6 class="text-muted mb-2">Total Bookings</h6>
-                                                <h3 id="totalBookings" class="mb-0">0</h3>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <div class="col-md-6 mb-3">
-                                        <div class="card h-100">
-                                            <div class="card-body text-center">
-                                                <h6 class="text-muted mb-2">Total Tips (Earnings)</h6>
-                                                <h3 id="totalEarnings" class="mb-0">{{ currency_symbol() }}0.00</h3>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <div class="col-md-6 mb-3">
-                                        <div class="card h-100">
-                                            <div class="card-body text-center">
-                                                <h6 class="text-muted mb-2">Completed Bookings</h6>
-                                                <h3 id="completedBookings" class="mb-0">0</h3>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <div class="col-md-6 mb-3">
-                                        <div class="card h-100">
-                                            <div class="card-body text-center">
-                                                <h6 class="text-muted mb-2">Avg. Rating</h6>
-                                                <div id="avgRating" class="d-flex justify-content-center"></div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="card">
-                            <div class="card-header">
-                                <h5 class="card-title mb-0">Recent Bookings</h5>
-                            </div>
-                            <div class="card-body">
-                                <div class="table-responsive">
-                                    <table class="table table-sm table-centered table-nowrap mb-0">
-                                        <thead class="table-light">
-                                            <tr>
-                                                <th>#</th>
-                                                <th>Date</th>
-                                                <th>Service</th>
-                                                <th>Status</th>
-                                                <th>Amount</th>
-                                                <th>Tip</th>
-                                                <th>Rating</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody id="recentBookings">
-                                            <tr>
-                                                <td colspan="7" class="text-center">
-                                                    <div class="spinner-border text-primary" role="status">
-                                                        <span class="visually-hidden">Loading...</span>
-                                                    </div>
-                                                    <p class="mt-2 mb-0">Loading recent bookings...</p>
-                                                </td>
-                                            </tr>
-                                        </tbody>
-                                    </table>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="modal-footer">
-                        <button type="button" class="btn btn-light" data-bs-dismiss="modal">Close</button>
-                        <a href="#" id="viewAllBookings" class="btn btn-primary">
-                            <i class="fas fa-calendar-alt me-2"></i>View All Bookings
-                        </a>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-
-        <!-- Service Details Modal -->
-        <div class="modal fade" id="serviceDetailsModal" tabindex="-1" aria-labelledby="serviceDetailsModalLabel"
-            aria-hidden="true">
-            <div class="modal-dialog modal-dialog-centered">
-                <div class="modal-content border-0 shadow-lg">
-                    <div class="modal-header border-0 pb-0">
-                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                    </div>
-                    <div class="modal-body pt-0 pb-4 px-4">
-                        <!-- Service Header -->
-                        <div class="text-center mb-4">
-                            <div class="avatar-lg mx-auto mb-3 bg-soft-primary rounded-circle d-flex align-items-center justify-content-center shadow-sm"
-                                style="width: 80px; height: 80px;">
-                                <i class="fas fa-spa fa-2x text-primary"></i>
-                            </div>
-                            <h4 id="serviceName" class="mb-1 fw-bold text-dark"></h4>
-                            <span id="serviceCategory"
-                                class="badge bg-light text-secondary mb-2 px-3 py-2 rounded-pill"></span>
-                            <div id="serviceRating" class="mt-2"></div>
-                        </div>
-
-                        <!-- Stats Grid -->
-                        <div class="row g-3">
-                            <!-- Total Bookings -->
-                            <div class="col-6">
-                                <div class="p-3 bg-light rounded-3 text-center h-100 border border-light">
-                                    <i class="fas fa-calendar-check text-primary mb-2 fs-5"></i>
-                                    <h6 class="text-muted text-uppercase small fw-bold mb-1">Bookings</h6>
-                                    <h4 id="serviceBookings" class="mb-0 fw-bold text-dark">0</h4>
-                                </div>
-                            </div>
-
-                            <!-- Price -->
-                            <div class="col-6">
-                                <div class="p-3 bg-light rounded-3 text-center h-100 border border-light">
-                                    <i class="fas fa-tag text-white mb-2 fs-5"></i>
-                                    <h6 class="text-muted text-uppercase small fw-bold mb-1">Price</h6>
-                                    <h4 id="servicePrice" class="mb-0 fw-bold text-dark">{{ currency_symbol() }}0.00</h4>
-                                </div>
-                            </div>
-
-                            <!-- Revenue -->
-                            <div class="col-6">
-                                <div class="p-3 bg-light rounded-3 text-center h-100 border border-light">
-                                    <i class="fas fa-coins text-warning mb-2 fs-5"></i>
-                                    <h6 class="text-muted text-uppercase small fw-bold mb-1">Revenue</h6>
-                                    <h4 id="serviceRevenue" class="mb-0 fw-bold text-dark">{{ currency_symbol() }}0.00</h4>
-                                </div>
-                            </div>
-
-                            <!-- Avg Rating -->
-                            <div class="col-6">
-                                <div class="p-3 bg-light rounded-3 text-center h-100 border border-light">
-                                    <i class="fas fa-star text-warning mb-2 fs-5"></i>
-                                    <h6 class="text-muted text-uppercase small fw-bold mb-1">Rating</h6>
-                                    <div id="serviceAvgRating" class="d-flex justify-content-center fw-bold text-dark">
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Action Button -->
-
-                    </div>
-                </div>
-            </div>
-        </div>
-
-@endsection
-    @push('components')
-        <x-modals.view-customer />
-    @endpush
-
-    @push('scripts')
-        <script>
-            // Wait for the document to be fully loaded
-            document.addEventListener('DOMContentLoaded', function () {
-                // Initialize modal variable
-                let employeeModal = null;
-
-                // Handle view employee details button click
-                document.querySelectorAll('.view-employee-details').forEach(button => {
-                    button.addEventListener('click', function (e) {
-                        e.preventDefault();
-
-                        // Initialize modal if not already done
-                        if (!employeeModal) {
-                            const modalElement = document.getElementById('employeeDetailsModal');
-                            if (!modalElement) return;
-
-                            employeeModal = new bootstrap.Modal(modalElement);
-
-                            // Add event listener for when the modal is shown
-                            modalElement.addEventListener('shown.bs.modal', function () {
-                                // Get employee data from the button that was clicked
-                                const button = document.querySelector('.view-employee-details[aria-expanded="true"]');
-                                if (!button) return;
-
-                                const employeeId = button.getAttribute('data-employee-id');
-                                const employeeName = button.getAttribute('data-employee-name') || 'Employee';
-                                const employeePosition = button.getAttribute('data-employee-position') || 'Employee';
-                                const employeeAvatar = `https://ui-avatars.com/api/?name=${encodeURIComponent(employeeName)}&background=random`;
-                                const employeeBookings = button.getAttribute('data-employee-bookings') || '0';
-                                const employeeEarnings = parseFloat(button.getAttribute('data-employee-earnings') || '0');
-                                const employeeRating = parseFloat(button.getAttribute('data-employee-rating') || '0');
-
-                                // Update modal content
-                                document.getElementById('employeeName').textContent = employeeName;
-                                document.getElementById('employeePosition').textContent = employeePosition;
-
-                                // Set avatar with fallback
-                                const avatarImg = document.getElementById('employeeAvatar');
-                                if (avatarImg) {
-                                    avatarImg.src = employeeAvatar;
-                                    avatarImg.onerror = function () {
-                                        this.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(employeeName || 'E')}&background=random`;
-                                    };
+                        scales: {
+                            x: { stacked: true, grid: { display: false } },
+                            y: {
+                                stacked: true,
+                                beginAtZero: true,
+                                grid: { color: 'rgba(226, 232, 240, 0.6)' },
+                                ticks: {
+                                    callback: function (val) { return currencySymbol + Number(val).toLocaleString(); }
                                 }
-
-                                document.getElementById('totalBookings').textContent = employeeBookings;
-                                document.getElementById('totalEarnings').textContent = currencySymbol + employeeEarnings.toFixed(2);
-                                document.getElementById('completedBookings').textContent = employeeBookings;
-
-                                // Update rating stars
-                                updateRatingStars('employeeRating', employeeRating);
-                                updateRatingStars('avgRating', employeeRating);
-
-
-                                // Update view all bookings link with salon slug
-                                const viewAllLink = document.getElementById('viewAllBookings');
-                                if (viewAllLink) {
-                                    const pathParts = window.location.pathname.split('/');
-                                    const salonSlug = pathParts[1];
-                                    viewAllLink.href = `/${salonSlug}/admin/employees/${employeeId}/bookings`;
-                                    viewAllLink.setAttribute('data-employee-id', employeeId);
-                                }
-
-                                // Load employee-specific bookings
-                                setTimeout(loadEmployeeBookings, 100);
-                            });
-                        }
-
-                        // Show the modal
-                        if (employeeModal) {
-                            employeeModal.show();
-                        }
-                    });
-                });
-
-                // Handle view service details button click
-                document.querySelectorAll('.view-service-details').forEach(button => {
-                    button.addEventListener('click', function (e) {
-                        e.preventDefault();
-
-                        const serviceId = this.getAttribute('data-service-id');
-                        const serviceName = this.getAttribute('data-service-name');
-                        const serviceCategory = this.getAttribute('data-service-category');
-                        const servicePrice = parseFloat(this.getAttribute('data-service-price')) || 0;
-                        const serviceBookings = parseInt(this.getAttribute('data-service-bookings')) || 0;
-                        const serviceRating = parseFloat(this.getAttribute('data-service-rating')) || 0;
-
-                        // Calculate estimated revenue
-                        const serviceRevenue = servicePrice * serviceBookings;
-
-                        // Update modal content
-                        document.getElementById('serviceName').textContent = serviceName;
-                        document.getElementById('serviceCategory').textContent = serviceCategory;
-                        document.getElementById('serviceBookings').textContent = serviceBookings;
-                        document.getElementById('servicePrice').textContent = '$' + servicePrice.toFixed(2);
-                        document.getElementById('serviceRevenue').textContent = '$' + serviceRevenue.toFixed(2);
-
-                        // Update rating stars
-                        updateRatingStars('serviceRating', serviceRating);
-                        updateRatingStars('serviceAvgRating', serviceRating);
-
-
-                    });
-                });
-
-                // Function to update rating stars
-                function updateRatingStars(containerId, rating) {
-                    const container = document.getElementById(containerId);
-                    if (!container) return;
-
-                    container.innerHTML = '';
-                    const fullStars = Math.floor(rating);
-                    const hasHalfStar = rating % 1 >= 0.5;
-
-                    // Create stars
-                    for (let i = 1; i <= 5; i++) {
-                        const star = document.createElement('i');
-                        star.className = i <= fullStars ? 'fas fa-star text-warning' :
-                            (i === fullStars + 1 && hasHalfStar ? 'fas fa-star-half-alt text-warning' : 'far fa-star text-light');
-                        if (containerId === 'employeeRating') {
-                            star.style.fontSize = '1.2rem';
-                        }
-                        container.appendChild(star);
-                    }
-
-                    // Add rating text
-                    const ratingText = document.createElement('span');
-                    ratingText.className = 'ms-1';
-                    ratingText.textContent = `(${rating.toFixed(1)})`;
-                    container.appendChild(ratingText);
-                }
-
-                // Handle view review button clicks
-                document.querySelectorAll('.view-review').forEach(button => {
-                    button.addEventListener('click', function () {
-                        const reviewId = this.getAttribute('data-review-id');
-
-                        // Get review data from the table row
-                        const row = this.closest('tr');
-                        const customerName = row.querySelector('td:nth-child(1) div').textContent.trim();
-                        const serviceName = row.querySelector('td:nth-child(2)').textContent.trim();
-                        const ratingText = row.querySelector('td:nth-child(3) span').textContent.trim();
-                        const rating = parseFloat(ratingText.replace(/[()]/g, ''));
-                        const comment = row.querySelector('td:nth-child(4)').getAttribute('title') || 'No comment';
-                        const date = row.querySelector('td:nth-child(5)').textContent.trim();
-
-                        // Populate modal
-                        document.getElementById('reviewCustomerName').textContent = customerName;
-                        document.getElementById('reviewServiceName').textContent = serviceName;
-                        document.getElementById('reviewComment').textContent = comment;
-                        document.getElementById('reviewDate').textContent = date;
-
-                        // Create rating stars
-                        const starsContainer = document.getElementById('reviewRatingStars');
-                        starsContainer.innerHTML = '';
-
-                        const fullStars = Math.floor(rating);
-                        const hasHalfStar = (rating % 1) >= 0.5;
-
-                        for (let i = 1; i <= 5; i++) {
-                            const star = document.createElement('i');
-                            if (i <= fullStars) {
-                                star.className = 'fas fa-star text-warning';
-                            } else if (i === fullStars + 1 && hasHalfStar) {
-                                star.className = 'fas fa-star-half-alt text-warning';
-                            } else {
-                                star.className = 'far fa-star text-light';
                             }
-                            starsContainer.appendChild(star);
                         }
-
-                        // Add rating number
-                        const ratingSpan = document.createElement('span');
-                        ratingSpan.className = 'ms-2';
-                        ratingSpan.textContent = `${rating.toFixed(1)}/5.0`;
-                        starsContainer.appendChild(ratingSpan);
-
-                        // Show modal
-                        const modal = new bootstrap.Modal(document.getElementById('reviewDetailsModal'));
-                        modal.show();
-                    });
+                    }
                 });
+            }
 
+            // ── 4. Service Distribution Doughnut Chart ──
+            const serviceCtx = document.getElementById('serviceDistributionChart');
+            if (serviceCtx) {
+                const rawServiceData = @json($bookingsByService ?? []);
+                const serviceData = Array.isArray(rawServiceData) ? rawServiceData : Object.values(rawServiceData || {});
+                const serviceLabels = serviceData.map(item => item.name || (item.service ? item.service.name : `Service #${item.service_id}`));
+                const serviceCounts = serviceData.map(item => item.booking_count || item.count || 0);
+
+                chartService = new Chart(serviceCtx.getContext('2d'), {
+                    type: 'doughnut',
+                    data: {
+                        labels: serviceLabels,
+                        datasets: [{
+                            data: serviceCounts,
+                            backgroundColor: ['#4f46e5', '#06b6d4', '#10b981', '#f59e0b', '#ec4899', '#8b5cf6'],
+                            borderWidth: 2,
+                            borderColor: '#ffffff'
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        cutout: '70%',
+                        plugins: {
+                            legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 11 } } },
+                            tooltip: {
+                                callbacks: {
+                                    label: function (ctx) {
+                                        const tot = ctx.dataset.data.reduce((a, b) => a + b, 0);
+                                        const p = tot > 0 ? Math.round((ctx.raw / tot) * 100) : 0;
+                                        return `${ctx.label}: ${ctx.raw} (${p}%)`;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+
+            // ── 5. Tab Change Listener (Auto-resize Chart.js canvas) ──
+            document.querySelectorAll('button[data-bs-toggle="tab"]').forEach(btn => {
+                btn.addEventListener('shown.bs.tab', function () {
+                    setTimeout(() => {
+                        window.dispatchEvent(new Event('resize'));
+                        if (chartMonthlyTrends) { chartMonthlyTrends.resize(); chartMonthlyTrends.update(); }
+                        if (chartStatus) { chartStatus.resize(); chartStatus.update(); }
+                        if (chartRevenue) { chartRevenue.resize(); chartRevenue.update(); }
+                        if (chartService) { chartService.resize(); chartService.update(); }
+                    }, 60);
+                });
             });
-        </script>
-    @endpush
+
+            // ── 6. Helper to render star rating HTML ──
+            function renderStarRating(rating) {
+                const r = parseFloat(rating) || 0;
+                const full = Math.floor(r);
+                const half = (r % 1) >= 0.5;
+                let html = '';
+                for (let i = 1; i <= 5; i++) {
+                    if (i <= full) {
+                        html += '<i class="fas fa-star text-warning"></i>';
+                    } else if (i === full + 1 && half) {
+                        html += '<i class="fas fa-star-half-alt text-warning"></i>';
+                    } else {
+                        html += '<i class="far fa-star text-slate-300"></i>';
+                    }
+                }
+                html += `<span class="ms-1.5 fw-semibold text-slate-700">(${r.toFixed(1)})</span>`;
+                return html;
+            }
+
+            // ── 7. Service Modal Handler ──
+            document.querySelectorAll('.view-service-details').forEach(button => {
+                button.addEventListener('click', function () {
+                    const name = this.getAttribute('data-service-name') || '';
+                    const cat = this.getAttribute('data-service-category') || 'General';
+                    const price = parseFloat(this.getAttribute('data-service-price')) || 0;
+                    const bookings = parseInt(this.getAttribute('data-service-bookings')) || 0;
+                    const rating = parseFloat(this.getAttribute('data-service-rating')) || 0;
+
+                    document.getElementById('serviceName').textContent = name;
+                    document.getElementById('serviceCategory').textContent = cat;
+                    document.getElementById('serviceBookings').textContent = bookings;
+                    document.getElementById('servicePrice').textContent = currencySymbol + price.toFixed(2);
+                    document.getElementById('serviceRevenue').textContent = currencySymbol + (price * bookings).toFixed(2);
+                    document.getElementById('serviceRating').innerHTML = renderStarRating(rating);
+                    document.getElementById('serviceAvgRating').innerHTML = renderStarRating(rating);
+                });
+            });
+
+            // ── 8. Employee Modal Handler & Bookings Loader ──
+            let employeeModalInstance = null;
+            document.querySelectorAll('.view-employee-details').forEach(button => {
+                button.addEventListener('click', function () {
+                    const id = this.getAttribute('data-employee-id');
+                    const name = this.getAttribute('data-employee-name') || 'Employee';
+                    const pos = this.getAttribute('data-employee-position') || 'Stylist';
+                    const avatar = this.getAttribute('data-employee-avatar');
+                    const bookings = this.getAttribute('data-employee-bookings') || '0';
+                    const earnings = parseFloat(this.getAttribute('data-employee-earnings')) || 0;
+                    const rating = parseFloat(this.getAttribute('data-employee-rating')) || 0;
+
+                    document.getElementById('employeeName').textContent = name;
+                    document.getElementById('employeePosition').textContent = pos;
+                    document.getElementById('completedBookings').textContent = bookings;
+                    document.getElementById('totalEarnings').textContent = currencySymbol + earnings.toFixed(2);
+                    document.getElementById('employeeRating').innerHTML = renderStarRating(rating);
+
+                    const avatarEl = document.getElementById('employeeAvatar');
+                    if (avatarEl) {
+                        avatarEl.src = avatar;
+                        avatarEl.onerror = function () {
+                            this.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=random`;
+                        };
+                    }
+
+                    // Update View All Bookings link
+                    const pathParts = window.location.pathname.split('/').filter(s => s);
+                    const salonSlug = pathParts[0] || 'default';
+                    const viewAllBtn = document.getElementById('viewAllBookings');
+                    if (viewAllBtn) {
+                        viewAllBtn.href = `/${salonSlug}/admin/staff/${id}`;
+                    }
+
+                    // Fetch staff recent bookings
+                    const tbody = document.getElementById('recentBookings');
+                    if (tbody) {
+                        tbody.innerHTML = '<tr><td colspan="7" class="text-center py-3"><div class="spinner-border spinner-border-sm text-primary"></div><span class="ms-2">Loading bookings...</span></td></tr>';
+
+                        fetch(`/${salonSlug}/admin/bookings/employee/${id}`, {
+                            headers: {
+                                'Accept': 'application/json',
+                                'X-Requested-With': 'XMLHttpRequest'
+                            }
+                        })
+                        .then(res => res.json())
+                        .then(list => {
+                            if (!Array.isArray(list) || list.length === 0) {
+                                tbody.innerHTML = '<tr><td colspan="7" class="text-center py-3 text-muted">No recent bookings recorded for this staff member.</td></tr>';
+                                return;
+                            }
+                            tbody.innerHTML = list.map((b, idx) => `
+                                <tr>
+                                    <td>${idx + 1}</td>
+                                    <td>${b.date || 'N/A'}</td>
+                                    <td>${b.service || 'N/A'}</td>
+                                    <td><span class="badge bg-success bg-opacity-10 text-success">${b.status || 'completed'}</span></td>
+                                    <td class="fw-semibold">${b.amount ? currencySymbol + Number(b.amount).toFixed(2) : '—'}</td>
+                                    <td class="text-info">${b.tip_amount ? currencySymbol + Number(b.tip_amount).toFixed(2) : '—'}</td>
+                                    <td>${renderStarRating(b.rating || 0)}</td>
+                                </tr>
+                            `).join('');
+                        })
+                        .catch(() => {
+                            tbody.innerHTML = '<tr><td colspan="7" class="text-center py-3 text-muted">No recent bookings found.</td></tr>';
+                        });
+                    }
+
+                    if (!employeeModalInstance) {
+                        employeeModalInstance = new bootstrap.Modal(document.getElementById('employeeDetailsModal'));
+                    }
+                    employeeModalInstance.show();
+                });
+            });
+
+            // ── 9. Review Modal Handler ──
+            document.querySelectorAll('.view-review').forEach(button => {
+                button.addEventListener('click', function () {
+                    const row = this.closest('tr');
+                    const customerName = row.querySelector('td:nth-child(1)').innerText.trim();
+                    const serviceName = row.querySelector('td:nth-child(2)').innerText.trim();
+                    const ratingMatch = row.querySelector('td:nth-child(3)').innerText.match(/\((\d+(\.\d+)?)\)/);
+                    const ratingVal = ratingMatch ? parseFloat(ratingMatch[1]) : 5.0;
+                    const comment = row.querySelector('td:nth-child(4)').getAttribute('title') || row.querySelector('td:nth-child(4)').innerText.trim();
+                    const date = row.querySelector('td:nth-child(5)').innerText.trim();
+
+                    document.getElementById('reviewCustomerName').textContent = customerName;
+                    document.getElementById('reviewServiceName').textContent = serviceName;
+                    document.getElementById('reviewComment').textContent = comment;
+                    document.getElementById('reviewDate').textContent = date;
+                    document.getElementById('reviewRatingStars').innerHTML = renderStarRating(ratingVal);
+
+                    const reviewModal = new bootstrap.Modal(document.getElementById('reviewDetailsModal'));
+                    reviewModal.show();
+                });
+            });
+        });
+    </script>
+@endpush

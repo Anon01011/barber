@@ -14,23 +14,33 @@
                 </h1>
                 <p class="text-muted small mb-0 mt-1">Comprehensive overview of your salon's performance</p>
             </div>
-            <div class="d-flex gap-2">
-                <div class="dropdown">
-                    <button class="btn btn-white btn-sm shadow-sm dropdown-toggle" type="button" data-bs-toggle="dropdown">
-                        <i class="fas fa-download me-2"></i>Export All
-                    </button>
-                    <ul class="dropdown-menu dropdown-menu-end shadow border-0">
-                        <li><a class="dropdown-item" href="{{ route('admin.reports.sales.export') }}"><i
-                                    class="fas fa-file-excel text-success me-2"></i>Sales Report</a></li>
-                        <li><a class="dropdown-item" href="{{ route('admin.reports.appointments.export') }}"><i
-                                    class="fas fa-file-excel text-info me-2"></i>Appointments</a></li>
-                        <li><a class="dropdown-item" href="{{ route('admin.reports.staff.export') }}"><i
-                                    class="fas fa-file-excel text-warning me-2"></i>Staff Performance</a></li>
-                        <li><a class="dropdown-item" href="{{ route('admin.reports.inventory.export') }}"><i
-                                    class="fas fa-file-excel text-primary me-2"></i>Inventory Report</a></li>
-                    </ul>
+            @canany(['reports.sales', 'finance.export_reports', 'reports.appointments', 'reports.staff', 'inventory.view_reports'])
+                <div class="d-flex gap-2">
+                    <div class="dropdown">
+                        <button class="btn btn-white btn-sm shadow-sm dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                            <i class="fas fa-download me-2"></i>Export All
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end shadow border-0">
+                            @canany(['reports.sales', 'finance.export_reports'])
+                                <li><a class="dropdown-item" href="{{ route('admin.reports.sales.export') }}"><i
+                                            class="fas fa-file-excel text-success me-2"></i>Sales Report</a></li>
+                            @endcanany
+                            @can('reports.appointments')
+                                <li><a class="dropdown-item" href="{{ route('admin.reports.appointments.export') }}"><i
+                                            class="fas fa-file-excel text-info me-2"></i>Appointments</a></li>
+                            @endcan
+                            @can('reports.staff')
+                                <li><a class="dropdown-item" href="{{ route('admin.reports.staff.export') }}"><i
+                                            class="fas fa-file-excel text-warning me-2"></i>Staff Performance</a></li>
+                            @endcan
+                            @can('inventory.view_reports')
+                                <li><a class="dropdown-item" href="{{ route('admin.reports.inventory.export') }}"><i
+                                            class="fas fa-file-excel text-primary me-2"></i>Inventory Report</a></li>
+                            @endcan
+                        </ul>
+                    </div>
                 </div>
-            </div>
+            @endcanany
         </div>
 
         <!-- Summary Cards -->

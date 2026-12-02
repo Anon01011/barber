@@ -13,7 +13,7 @@
         }
 
         .sale-actions .btn:hover {
-            color: #0d6efd;
+            color: var(--theme-accent, #c5a880);
             background: transparent;
         }
 
@@ -64,9 +64,11 @@
                     <div class="card-header bg-white border-bottom-0 py-3">
                         <div class="d-flex justify-content-between align-items-center mb-3">
                             <h5 class="mb-0">Sales History</h5>
-                            <a href="{{ route('admin.pos.index') }}" class="btn btn-primary">
-                                <i class="fas fa-plus me-1"></i> New Sale
-                            </a>
+                            @can('pos.create_sale')
+                                <a href="{{ route('admin.pos.index') }}" class="btn btn-primary">
+                                    <i class="fas fa-plus me-1"></i> New Sale
+                                </a>
+                            @endcan
                         </div>
                         
                         <!-- Filter Form -->

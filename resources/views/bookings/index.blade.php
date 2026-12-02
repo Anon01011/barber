@@ -15,10 +15,12 @@
                 <h2 class="h5 mb-0 text-dark fw-semibold">Booking Calendar</h2>
             </div>
             <div class="d-flex gap-2 align-items-center">
-                <a href="{{ route('admin.bookings.settings') }}" class="btn btn-outline-secondary"
-                    title="Calendar Settings">
-                    <i class="fas fa-cog"></i>
-                </a>
+                @can('salon.manage_settings')
+                    <a href="{{ route('admin.bookings.settings') }}" class="btn btn-outline-secondary"
+                        title="Calendar Settings">
+                        <i class="fas fa-cog"></i>
+                    </a>
+                @endcan
 
                 <div class="btn-group" role="group" aria-label="View Toggle">
                     <input type="radio" class="btn-check" name="viewType" id="calendarView" autocomplete="off" checked>
@@ -132,10 +134,12 @@
                         @endforeach
                     </ul>
                 </div>
-                {{-- Settings --}}
-                <a href="{{ route('admin.bookings.settings') }}" class="bk-icon-btn" title="Settings">
-                    <i class="fas fa-sliders-h"></i>
-                </a>
+                @can('salon.manage_settings')
+                    {{-- Settings --}}
+                    <a href="{{ route('admin.bookings.settings') }}" class="bk-icon-btn" title="Settings">
+                        <i class="fas fa-sliders-h"></i>
+                    </a>
+                @endcan
             </div>
         </div>
 
@@ -223,12 +227,14 @@
             </div>
         </div>
 
-        {{-- ====== FLOATING ACTION BUTTON (mobile only) ====== --}}
-        <button class="bk-fab d-md-none" id="mobileFabBtn"
-            onclick="if(window.openNewBookingModal) window.openNewBookingModal(); else { var m=document.getElementById('bookingModal'); if(m) new bootstrap.Modal(m).show(); }"
-            title="New Appointment">
-            <i class="fas fa-plus"></i>
-        </button>
+        @can('bookings.create')
+            {{-- ====== FLOATING ACTION BUTTON (mobile only) ====== --}}
+            <button class="bk-fab d-md-none" id="mobileFabBtn"
+                onclick="if(window.openNewBookingModal) window.openNewBookingModal(); else { var m=document.getElementById('bookingModal'); if(m) new bootstrap.Modal(m).show(); }"
+                title="New Appointment">
+                <i class="fas fa-plus"></i>
+            </button>
+        @endcan
 
     </div>{{-- end bk-page-wrap --}}
 
@@ -2518,12 +2524,23 @@
 @endpush
 
 @push('scripts')
+    @php
+        $bookingPermissions = [
+            'canCreate' => auth()->user()->can('bookings.create'),
+            'canEdit' => auth()->user()->can('bookings.edit'),
+            'canManageStatus' => auth()->user()->can('bookings.edit') || auth()->user()->can('bookings.manage_status'),
+            'canDelete' => auth()->user()->can('bookings.delete'),
+            'canCreateSale' => auth()->user()->can('pos.create_sale'),
+            'canViewSale' => auth()->user()->can('pos.view'),
+        ];
+    @endphp
     <script>
         window.servicesData = @json($services ?? []);
         window.calendarSettings = @json($settings ?? []);
         window.packagesData = @json($packages ?? []);
         window.staffMembers = @json($staffMembers ?? []);
         window.userRoles = @json(auth()->user()->getRoleNames());
+        window.bookingPermissions = @json($bookingPermissions);
         window.currencySymbol = '{{ currency_symbol() }}';
     </script>
     @vite(['resources/js/calendar-init.js'])

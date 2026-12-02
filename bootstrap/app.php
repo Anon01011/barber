@@ -37,6 +37,8 @@ return Application::configure(basePath: dirname(__DIR__))
             'guest' => \App\Http\Middleware\RedirectIfAuthenticated::class,
             // Security: block direct platform-admin write mutations on tenant routes (Vuln 2)
             'restrict.admin.writes' => \App\Http\Middleware\RestrictPlatformAdminWrites::class,
+            // Allow default staff roles and salon-created custom roles while blocking pure customers
+            'staff.access' => \App\Http\Middleware\EnsureStaffOrCustomRole::class,
             // Database High Availability & Failover Check
             'db.health' => \App\Http\Middleware\DatabaseHealthCheckMiddleware::class,
         ]);

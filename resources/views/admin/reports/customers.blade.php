@@ -436,7 +436,7 @@
                                                 </div>
                                             </div>
                                             <div class="col-auto">
-                                                <a href="{{ route('admin.customers.details', $customer->id) }}"
+                                                <a href="{{ route('admin.customers.details', $customer) }}"
                                                     class="btn btn-sm btn-outline-primary rounded-pill">
                                                     <i class="fas fa-eye"></i>
                                                 </a>

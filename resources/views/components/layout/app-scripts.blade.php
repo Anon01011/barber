@@ -210,9 +210,12 @@
                 }
             }
 
-            // Use innerHTML for rich text content (message may contain HTML from BookingNotification)
+            // Sanitize notification HTML before rendering into modal DOM
             if (messageEl) {
-                messageEl.innerHTML = notification.message || '<p class="text-muted small">No details provided.</p>';
+                const rawHtml = notification.message || '<p class="text-muted small">No details provided.</p>';
+                messageEl.innerHTML = (window.notifications && typeof window.notifications._sanitizeHtml === 'function')
+                    ? window.notifications._sanitizeHtml(rawHtml)
+                    : rawHtml.replace(/<script[\s\S]*?>[\s\S]*?<\/script>/gi, '').replace(/\son\w+\s*=\s*(['"]).*?\1/gi, '');
             }
 
             // Clean minimal type indicator using left border color and small icon — no colorful header
@@ -257,9 +260,9 @@
             // Detect whether current session is customer viewing portal
             const isCustomerView = window.location.pathname.includes('/customer/') || '{{ auth()->check() && auth()->user()->hasRole("customer") && !auth()->user()->hasAnyRole(["super_admin", "salon_admin", "manager", "employee", "receptionist"]) ? "1" : "" }}' === '1';
 
-            if (isCustomerView && msgEl) {
+            if (isCustomerView && messageEl) {
                 // Ensure internal operational warnings (e.g. Unassigned) are replaced with customer-friendly text
-                msgEl.innerHTML = msgEl.innerHTML
+                messageEl.innerHTML = messageEl.innerHTML
                     .replace(/<span class=['"]badge bg-warning text-dark['"][^>]*>.*?Unassigned.*?<\/span>/gi, "<span class='text-muted small'>Any Available Stylist</span>")
                     .replace(/<tr>\s*<td[^>]*>Customer<\/td>\s*<td[^>]*>.*?<\/td>\s*<\/tr>/gi, "");
             }
@@ -464,6 +467,13 @@
 
     <!-- Floating AI Copilot Assistant Widget -->
     @if(auth()->check() && auth()->user()->salon && optional(auth()->user()->salon)->canUseFeature('AI Insights & Automation') && \App\Helpers\ModuleHelper::aiEnabled() && app(\App\Services\SettingsService::class)->get('enable_ai_floating_widget', true, auth()->user()->salon_id))
+        @php
+            $floatingSalon = request()->current_salon
+                ?? (app()->bound('current_salon') ? app('current_salon') : null)
+                ?? (auth()->check() ? auth()->user()->salon : null)
+                ?? \App\Models\Salon::where('slug', request()->route('salon_slug') ?? request()->segment(1))->first();
+            $floatingSalonName = $floatingSalon?->name ?? 'Salon';
+        @endphp
         <style>
             #floatingAiInput::placeholder {
                 color: #94a3b8 !important;
@@ -508,20 +518,20 @@
             <div class="card-header bg-transparent border-bottom border-slate-700 py-3 px-4 d-flex justify-content-between align-items-center" style="background: #1e293b!important;">
                 <div class="d-flex align-items-center">
                     <i class="fas fa-brain text-indigo-400 me-2 fa-lg" style="color: #818cf8;"></i>
-                    <h6 class="fw-bold mb-0 text-white" style="font-size: 0.95rem;">Salon AI Copilot</h6>
+                    <h6 class="fw-bold mb-0 text-white" style="font-size: 0.95rem;">{{ $floatingSalonName }} AI Copilot</h6>
                 </div>
                 <button type="button" class="btn-close btn-close-white" onclick="toggleFloatingAiModal()"></button>
             </div>
             <div class="card-body p-3 d-flex flex-column" style="height: calc(100% - 60px);">
                 <div id="floatingChatBox" class="flex-grow-1 mb-3 p-3 rounded-3" style="background: rgba(15, 23, 42, 0.95); border: 1px solid #1e293b; overflow-y: auto; max-height: 400px;">
                     <div class="mb-2 p-3 rounded-3" style="background: #1e293b; border: 1px solid #334155; font-size: 0.88rem; color: #f8fafc;">
-                        <div class="fw-bold text-white mb-1" style="color: #818cf8!important;"><i class="fas fa-microchip me-1"></i> Copilot Assistant</div>
+                        <div class="fw-bold text-white mb-1" style="color: #818cf8!important;"><i class="fas fa-microchip me-1"></i> {{ $floatingSalonName }} Assistant</div>
                         <div>Ask anything about revenue, top staff, stock warnings, or customer retention:</div>
                     </div>
                 </div>
                 <form id="floatingAiForm" onsubmit="return handleFloatingAiSubmit(event)">
                     <div class="input-group">
-                        <input type="text" id="floatingAiInput" class="form-control text-white" placeholder="Ask AI Copilot a question..." autocomplete="off" onkeydown="if(event.key==='Enter'||event.keyCode===13){handleFloatingAiSubmit(event);}" style="background-color: #1e293b !important; color: #ffffff !important; border: 1px solid #334155 !important; font-size: 0.9rem;">
+                        <input type="text" id="floatingAiInput" class="form-control text-white" placeholder="Ask {{ $floatingSalonName }} AI Copilot a question..." autocomplete="off" onkeydown="if(event.key==='Enter'||event.keyCode===13){handleFloatingAiSubmit(event);}" style="background-color: #1e293b !important; color: #ffffff !important; border: 1px solid #334155 !important; font-size: 0.9rem;">
                         <button type="submit" class="btn px-3" style="background: linear-gradient(135deg, #4f46e5, #7c3aed); color: white; font-weight: 600;">
                             <i class="fas fa-paper-plane"></i>
                         </button>
@@ -583,7 +593,7 @@
                 chatBox.innerHTML += `<div class="mb-2 p-2 px-3 rounded-3 text-end" style="background: linear-gradient(135deg, #4f46e5, #6366f1); color:#fff; font-size:0.85rem; margin-left:auto; max-width:85%; box-shadow: 0 4px 10px rgba(79,70,229,0.3);"><strong>You:</strong> ${escapeHtml(msg)}</div>`;
                 
                 const loaderId = 'loader_' + Date.now();
-                chatBox.innerHTML += `<div id="${loaderId}" class="mb-2 p-2 px-3 rounded-3 text-slate-400 small" style="background:#1e293b; border:1px solid #334155;"><i class="fas fa-spinner fa-spin me-2 text-indigo-400"></i>AI Copilot is thinking...</div>`;
+                chatBox.innerHTML += `<div id="${loaderId}" class="mb-2 p-2 px-3 rounded-3 text-slate-400 small" style="background:#1e293b; border:1px solid #334155;"><i class="fas fa-spinner fa-spin me-2 text-indigo-400"></i>{{ $floatingSalonName }} AI Copilot is thinking...</div>`;
                 chatBox.scrollTop = chatBox.scrollHeight;
                 
                 input.value = '';
@@ -606,7 +616,7 @@
                     if (loader) loader.remove();
 
                     const responseText = data.response || "No response received.";
-                    let respHtml = `<div class="mb-2 p-3 rounded-3" style="background:#1e293b; border:1px solid #334155; font-size:0.88rem; color:#f8fafc;"><div class="fw-bold mb-1" style="color:#818cf8!important;"><i class="fas fa-brain me-1"></i> Copilot Intelligence</div><div>${formatResponseText(responseText)}</div>`;
+                    let respHtml = `<div class="mb-2 p-3 rounded-3" style="background:#1e293b; border:1px solid #334155; font-size:0.88rem; color:#f8fafc;"><div class="fw-bold mb-1" style="color:#818cf8!important;"><i class="fas fa-brain me-1"></i> {{ $floatingSalonName }} Intelligence</div><div>${formatResponseText(responseText)}</div>`;
                     
                     if (data.suggested_actions && data.suggested_actions.length > 0) {
                         respHtml += `<div class="mt-2 d-flex flex-wrap gap-1">` + data.suggested_actions.map(act => 
@@ -622,7 +632,7 @@
                     const loader = document.getElementById(loaderId);
                     if (loader) loader.remove();
 
-                    chatBox.innerHTML += `<div class="mb-2 p-2 rounded-3 text-danger small" style="background:#1e293b; border:1px solid #ef4444;"><i class="fas fa-exclamation-circle me-1"></i> Error querying AI Copilot. Please try again.</div>`;
+                    chatBox.innerHTML += `<div class="mb-2 p-2 rounded-3 text-danger small" style="background:#1e293b; border:1px solid #ef4444;"><i class="fas fa-exclamation-circle me-1"></i> Error querying {{ $floatingSalonName }} AI Copilot. Please try again.</div>`;
                     chatBox.scrollTop = chatBox.scrollHeight;
                 });
 
@@ -635,8 +645,9 @@
                     const navRoutes = {
                         'view_customers': `/${salonSlug}/admin/customers`,
                         'manage_services': `/${salonSlug}/admin/services/categories`,
-                        'view_staff': `/${salonSlug}/admin/bookings`,
-                        'view_staff_schedule': `/${salonSlug}/admin/bookings`,
+                        'view_staff': `/${salonSlug}/admin/staff`,
+                        'view_staff_schedule': `/${salonSlug}/admin/staff/schedules`,
+                        'view_inventory': `/${salonSlug}/admin/inventory`,
                         'open_pos': `/${salonSlug}/admin/pos`,
                         'view_appointments': `/${salonSlug}/admin/bookings`
                     };

@@ -50,7 +50,12 @@ class DashboardRedirectController extends Controller
 
             // Normal redirection logic...
             if ($user->salon_id && $slug) {
-                if ($user->hasRole('employee') && !$user->hasAnyRole(['salon_admin', 'manager', 'receptionist'])) {
+                $hasAdminOrCustomRole = $user->roles()
+                    ->whereNotIn('name', ['employee', 'customer'])
+                    ->get()
+                    ->contains(fn ($role) => method_exists($role, 'isActive') ? $role->isActive() : (bool) ($role->status ?? true));
+
+                if ($user->hasRole('employee') && !$hasAdminOrCustomRole) {
                     $canUsePos = $user->salon && $user->salon->canUseFeature('POS System') && \App\Helpers\ModuleHelper::posEnabled() && $user->can('pos.view');
                     if ($canUsePos) {
                         return redirect()->route('admin.pos.index', ['salon_slug' => $slug, 'view' => 'barber']);

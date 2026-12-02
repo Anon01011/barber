@@ -19,7 +19,7 @@ class AiMarketingGeneratorEngine
     public function generateCampaign(Salon $salon, array $input): array
     {
         $campaignType = strtolower($input['campaign_type'] ?? 'festival');
-        $targetSegment = strtolower($input['target_segment'] ?? 'all');
+        $targetSegment = strtolower($input['target_segment'] ?? $input['target_audience'] ?? 'all');
         $rawDiscount = trim($input['discount'] ?? '20%');
 
         // Sanitize discount input to prevent "20% OFF OFF" duplicates
@@ -42,13 +42,23 @@ class AiMarketingGeneratorEngine
             ->pluck('name')
             ->toArray();
 
-        $featuredService1 = !empty($realServices) ? $realServices[array_rand($realServices)] : 'Hair Styling & Spa';
-        $featuredService2 = (count($realServices) > 1) ? $realServices[array_rand($realServices)] : 'Facial & Glow Treatment';
+        $isBarber = ($salon->business_type ?? 'salon') === 'barber';
+        $featuredService1 = !empty($realServices) ? $realServices[array_rand($realServices)] : ($isBarber ? 'Skin Fade & Beard Trim' : 'Hair Styling & Spa');
+        $featuredService2 = (count($realServices) > 1) ? $realServices[array_rand($realServices)] : ($isBarber ? 'Hot Towel Shave' : 'Facial & Glow Treatment');
 
         // Multi-variation copy matrix (Randomizes creative angle on every generation)
         $variationIndex = rand(1, 4);
 
-        $copywriting = match ($campaignType) {
+        // Normalize UI campaign goal aliases
+        $normalizedType = match ($campaignType) {
+            're_engagement', 'reengagement', 'winback' => 'winback',
+            'seasonal', 'festival', 'holiday' => 'festival',
+            'promotion', 'flash', 'vip', 'new_service', 'referral' => $campaignType,
+            'birthday', 'anniversary' => 'birthday',
+            default => $campaignType,
+        };
+
+        $copywriting = match ($normalizedType) {
             'festival', 'holiday' => match ($variationIndex) {
                 1 => [
                     'whatsapp' => "*Festive Glamour Special at {$salonName}!*\n\nElevate your look for the festive season! Book *{$featuredService1}* or *{$featuredService2}* today and claim *{$discountDisplay}*.\n\nLimited slots remaining this week.\nReserve online: {$bookingLink}",
@@ -111,6 +121,34 @@ class AiMarketingGeneratorEngine
                     'instagram_caption' => "Ready for your beauty refresh? Rebook your favorite treatments at {$salonName} with {$discountDisplay}! #BeautyRefresh #{$salonName}",
                 ],
             },
+            'promotion', 'flash' => [
+                'whatsapp' => "*⚡ Flash Offer at {$salonName}!*\n\nBook *{$featuredService1}* in the next 48 hours and enjoy *{$discountDisplay}*!\n\nLimited spots available.\nClaim now: {$bookingLink}",
+                'sms' => "Flash Deal at {$salonName}: {$discountDisplay} on {$featuredService1} for the next 48 hrs! Book: {$bookingLink}",
+                'email_subject' => "⚡ 48-Hour Flash Sale: {$discountDisplay} at {$salonName}",
+                'email_body' => "Hi there,\n\nFor the next 48 hours only, unlock {$discountDisplay} on {$featuredService1} at {$salonName}.\n\nReserve your slot before it's gone!",
+                'instagram_caption' => "⚡ 48-Hour Flash Deal at {$salonName}! Get {$discountDisplay} on {$featuredService1}. Link in bio to book! #FlashSale #{$salonName}",
+            ],
+            'vip' => [
+                'whatsapp' => "*👑 VIP Exclusive from {$salonName}*\n\nThank you for being a top VIP client! Enjoy *{$discountDisplay}* on *{$featuredService1}* plus priority chair booking.\n\nBook your VIP slot: {$bookingLink}",
+                'sms' => "VIP Reward at {$salonName}: Enjoy {$discountDisplay} on {$featuredService1} as our top client! Book: {$bookingLink}",
+                'email_subject' => "👑 Your VIP Reward: {$discountDisplay} at {$salonName}",
+                'email_body' => "Dear VIP Client,\n\nAs one of our most valued guests at {$salonName}, enjoy an exclusive {$discountDisplay} on {$featuredService1} on your next visit.\n\nReserve your priority appointment today!",
+                'instagram_caption' => "👑 VIP Perks at {$salonName}! Our loyal guests unlock {$discountDisplay} on {$featuredService1}. #VIPClient #{$salonName}",
+            ],
+            'new_service' => [
+                'whatsapp' => "*✨ New Arrival at {$salonName}!*\n\nIntroducing our upgraded *{$featuredService1}* experience! Be among the first to try it with *{$discountDisplay}*.\n\nBook today: {$bookingLink}",
+                'sms' => "New at {$salonName}! Try {$featuredService1} with {$discountDisplay} intro offer. Book: {$bookingLink}",
+                'email_subject' => "✨ Just Launched at {$salonName}: Try {$featuredService1} ({$discountDisplay})",
+                'email_body' => "Hello,\n\nWe're excited to introduce {$featuredService1} at {$salonName}. Book this week and enjoy {$discountDisplay} launch pricing!\n\nSee you soon!",
+                'instagram_caption' => "✨ New on the menu at {$salonName}! Experience {$featuredService1} with {$discountDisplay} launch offer. #NewService #{$salonName}",
+            ],
+            'referral' => [
+                'whatsapp' => "*🤝 Share the Look at {$salonName}!*\n\nRefer a friend to {$salonName} and BOTH of you get *{$discountDisplay}* on *{$featuredService1}*!\n\nShare booking link: {$bookingLink}",
+                'sms' => "Refer a friend to {$salonName} & both get {$discountDisplay} off {$featuredService1}! Book: {$bookingLink}",
+                'email_subject' => "Give {$discountDisplay}, Get {$discountDisplay} at {$salonName}",
+                'email_body' => "Hi there,\n\nLove your look from {$salonName}? Refer a friend and you'll both receive {$discountDisplay} on {$featuredService1}!\n\nShare your booking link today.",
+                'instagram_caption' => "🤝 Bring your crew to {$salonName}! Refer a friend and both get {$discountDisplay} on {$featuredService1}. #ReferAFriend #{$salonName}",
+            ],
             default => match ($variationIndex) {
                 1 => [
                     'whatsapp' => "*Weekend Beauty Transformation at {$salonName}!*\n\nUnwind and recharge this weekend with *{$featuredService1}*! Save *{$discountDisplay}* when you reserve online today.\n\nBook your slot: {$bookingLink}",

@@ -185,6 +185,60 @@ class LoyaltyService
     }
 
     /**
+     * Award bonus or manual adjustment points with descriptive reason (VIP bonus, promotions, manual credit/debit).
+     */
+    public function awardBonusPoints(
+        Customer $customer,
+        int $points,
+        string $description,
+        string $type = 'manual_adjustment',
+        ?Salon $salon = null,
+        ?int $createdBy = null
+    ): LoyaltyTransaction {
+        if ($points == 0) {
+            throw new \InvalidArgumentException('Points cannot be zero.');
+        }
+
+        $salon = $this->resolveSalon($salon ?? $customer->salon);
+        if (!$this->isEnabled($salon)) {
+            throw new \InvalidArgumentException('Loyalty program is currently disabled for this salon.');
+        }
+
+        $settings = $this->getSettings($salon);
+
+        return DB::transaction(function () use ($customer, $points, $description, $type, $settings, $createdBy) {
+            $lockedCustomer = Customer::where('id', $customer->id)->lockForUpdate()->firstOrFail();
+            $currentPoints = (int) ($lockedCustomer->loyalty_points ?? 0);
+
+            if ($points > 0) {
+                $finalBalance = $currentPoints + $points;
+            } else {
+                $deduct = abs($points);
+                if ($currentPoints < $deduct) {
+                    throw new \InvalidArgumentException("Customer only has {$currentPoints} points; cannot deduct {$deduct} points.");
+                }
+                $finalBalance = $currentPoints - $deduct;
+            }
+
+            $lockedCustomer->loyalty_points = $finalBalance;
+            $lockedCustomer->save();
+
+            $customer->loyalty_points = $finalBalance;
+
+            return LoyaltyTransaction::create([
+                'salon_id'        => $lockedCustomer->salon_id,
+                'customer_id'     => $lockedCustomer->id,
+                'points'          => $points,
+                'type'            => $type,
+                'conversion_rate' => $settings['redemption_rate'] ?? 0.05,
+                'discount_amount' => 0.00,
+                'notes'           => $description,
+                'created_by'      => $createdBy ?? auth()->id(),
+            ]);
+        });
+    }
+
+    /**
      * Award loyalty points to a customer based on net paid amount.
      */
     public function awardPoints(

@@ -99,9 +99,9 @@ class TenantPermissionRegistrar extends PermissionRegistrar
                 // No roles: direct permission — keep
                 return true;
             }
-            // Keep permission if at least one role that carries it is active (status != false)
+            // Keep permission if at least one role that carries it is active
             return $roles->contains(function ($role) {
-                return (bool) ($role->status ?? true);
+                return method_exists($role, 'isActive') ? $role->isActive() : (bool) ($role->status ?? true);
             });
         })->values();
 

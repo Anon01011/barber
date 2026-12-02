@@ -127,67 +127,81 @@
                         {{-- Actions --}}
                         <td class="pe-4 py-3 text-end text-nowrap">
                             <div class="d-inline-flex align-items-center justify-content-end gap-1.5">
-                                {{-- Direct Quick Edit Button --}}
-                                <button type="button" class="btn btn-sm btn-action-icon text-primary"
-                                    onclick="editItem({{ $item->id }}, this)"
-                                    data-item="{{ json_encode($item) }}"
-                                    title="Edit Product"
-                                    aria-label="Edit Product">
-                                    <i class="fas fa-pencil-alt"></i>
-                                </button>
-
-                                {{-- Direct Quick Adjust Stock Button --}}
-                                <button type="button" class="btn btn-sm btn-action-icon text-emerald adjust-stock-btn"
-                                    data-item-id="{{ $item->id }}"
-                                    data-item-name="{{ $item->name }}"
-                                    data-stock="{{ $stock }}"
-                                    data-unit="{{ $unit }}"
-                                    data-unit-cost="{{ $item->purchase_price }}"
-                                    title="Adjust Stock"
-                                    aria-label="Adjust Stock">
-                                    <i class="fas fa-boxes"></i>
-                                </button>
-
-                                {{-- More Actions Dropdown --}}
-                                <div class="dropdown d-inline-block">
-                                    <button type="button" class="btn btn-sm btn-action-icon text-secondary"
-                                        data-bs-toggle="dropdown" aria-expanded="false" title="More Options" aria-label="More Options">
-                                        <i class="fas fa-ellipsis-v"></i>
+                                @can('inventory.edit')
+                                    {{-- Direct Quick Edit Button --}}
+                                    <button type="button" class="btn btn-sm btn-action-icon text-primary"
+                                        onclick="editItem({{ $item->id }}, this)"
+                                        data-item="{{ json_encode($item) }}"
+                                        title="Edit Product"
+                                        aria-label="Edit Product">
+                                        <i class="fas fa-pencil-alt"></i>
                                     </button>
-                                    <ul class="dropdown-menu dropdown-menu-end shadow-lg border border-light-subtle rounded-3 py-1.5" style="font-size: 0.85rem; min-width: 170px; z-index: 1050;">
-                                        <li>
-                                            <button class="dropdown-item py-1.5 d-flex align-items-center" type="button" 
-                                                onclick="editItem({{ $item->id }}, this)"
-                                                data-item="{{ json_encode($item) }}">
-                                                <i class="fas fa-pencil-alt text-primary me-2.5 fa-fw"></i>
-                                                <span>Edit Product</span>
-                                            </button>
-                                        </li>
-                                        <li>
-                                            <button class="dropdown-item py-1.5 d-flex align-items-center adjust-stock-btn" type="button" 
-                                                data-item-id="{{ $item->id }}"
-                                                data-item-name="{{ $item->name }}"
-                                                data-stock="{{ $stock }}"
-                                                data-unit="{{ $unit }}"
-                                                data-unit-cost="{{ $item->purchase_price }}">
-                                                <i class="fas fa-boxes text-emerald me-2.5 fa-fw"></i>
-                                                <span>Adjust Stock</span>
-                                            </button>
-                                        </li>
-                                        <li><hr class="dropdown-divider my-1"></li>
-                                        <li>
-                                            <form action="{{ route('admin.inventory.destroy', $item->id) }}" method="POST" 
-                                                onsubmit="return confirm('Are you sure you want to delete {{ addslashes($item->name) }}?');">
-                                                @csrf
-                                                @method('DELETE')
-                                                <button type="submit" class="dropdown-item text-danger py-1.5 d-flex align-items-center">
-                                                    <i class="fas fa-trash-alt me-2.5 fa-fw"></i>
-                                                    <span>Delete</span>
-                                                </button>
-                                            </form>
-                                        </li>
-                                    </ul>
-                                </div>
+                                @endcan
+
+                                @can('inventory.manage_stock')
+                                    {{-- Direct Quick Adjust Stock Button --}}
+                                    <button type="button" class="btn btn-sm btn-action-icon text-emerald adjust-stock-btn"
+                                        data-item-id="{{ $item->id }}"
+                                        data-item-name="{{ $item->name }}"
+                                        data-stock="{{ $stock }}"
+                                        data-unit="{{ $unit }}"
+                                        data-unit-cost="{{ $item->purchase_price }}"
+                                        title="Adjust Stock"
+                                        aria-label="Adjust Stock">
+                                        <i class="fas fa-boxes"></i>
+                                    </button>
+                                @endcan
+
+                                @canany(['inventory.edit', 'inventory.manage_stock', 'inventory.delete'])
+                                    {{-- More Actions Dropdown --}}
+                                    <div class="dropdown d-inline-block">
+                                        <button type="button" class="btn btn-sm btn-action-icon text-secondary"
+                                            data-bs-toggle="dropdown" aria-expanded="false" title="More Options" aria-label="More Options">
+                                            <i class="fas fa-ellipsis-v"></i>
+                                        </button>
+                                        <ul class="dropdown-menu dropdown-menu-end shadow-lg border border-light-subtle rounded-3 py-1.5" style="font-size: 0.85rem; min-width: 170px; z-index: 1050;">
+                                            @can('inventory.edit')
+                                                <li>
+                                                    <button class="dropdown-item py-1.5 d-flex align-items-center" type="button" 
+                                                        onclick="editItem({{ $item->id }}, this)"
+                                                        data-item="{{ json_encode($item) }}">
+                                                        <i class="fas fa-pencil-alt text-primary me-2.5 fa-fw"></i>
+                                                        <span>Edit Product</span>
+                                                    </button>
+                                                </li>
+                                            @endcan
+                                            @can('inventory.manage_stock')
+                                                <li>
+                                                    <button class="dropdown-item py-1.5 d-flex align-items-center adjust-stock-btn" type="button" 
+                                                        data-item-id="{{ $item->id }}"
+                                                        data-item-name="{{ $item->name }}"
+                                                        data-stock="{{ $stock }}"
+                                                        data-unit="{{ $unit }}"
+                                                        data-unit-cost="{{ $item->purchase_price }}">
+                                                        <i class="fas fa-boxes text-emerald me-2.5 fa-fw"></i>
+                                                        <span>Adjust Stock</span>
+                                                    </button>
+                                                </li>
+                                            @endcan
+                                            @can('inventory.delete')
+                                                @canany(['inventory.edit', 'inventory.manage_stock'])
+                                                    <li><hr class="dropdown-divider my-1"></li>
+                                                @endcanany
+                                                <li>
+                                                    <form action="{{ route('admin.inventory.destroy', $item->id) }}" method="POST" 
+                                                        onsubmit="return confirm('Are you sure you want to delete {{ addslashes($item->name) }}?');">
+                                                        @csrf
+                                                        @method('DELETE')
+                                                        <button type="submit" class="dropdown-item text-danger py-1.5 d-flex align-items-center">
+                                                            <i class="fas fa-trash-alt me-2.5 fa-fw"></i>
+                                                            <span>Delete</span>
+                                                        </button>
+                                                    </form>
+                                                </li>
+                                            @endcan
+                                        </ul>
+                                    </div>
+                                @endcanany
                             </div>
                         </td>
                     </tr>
@@ -198,9 +212,11 @@
                                 <i class="fas fa-box-open text-muted fa-3x mb-3 opacity-50"></i>
                                 <h6 class="fw-bold text-dark mb-1">No Products Found</h6>
                                 <p class="text-muted small mb-3">No products match your current filters or search term.</p>
-                                <button class="btn btn-dark btn-sm rounded-pill px-3" data-bs-toggle="modal" data-bs-target="#addInventoryModal">
-                                    <i class="fas fa-plus me-1"></i> Add First Product
-                                </button>
+                                @can('inventory.create')
+                                    <button class="btn btn-dark btn-sm rounded-pill px-3" data-bs-toggle="modal" data-bs-target="#addInventoryModal">
+                                        <i class="fas fa-plus me-1"></i> Add First Product
+                                    </button>
+                                @endcan
                             </div>
                         </td>
                     </tr>

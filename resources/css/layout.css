@@ -460,10 +460,12 @@ body {
     transition: all 0.3s ease;
 }
 
-.main-content > .container-fluid,
-.main-content > .container-fluid.py-4,
-.main-content > .container-fluid.py-3 {
-    padding-top: 0 !important;
+:where(.main-content > .container-fluid) {
+    padding-top: 1.25rem;
+}
+
+.main-content > .container-fluid.admin-dashboard-container {
+    padding-top: 0;
 }
 
 .main-content.expanded {

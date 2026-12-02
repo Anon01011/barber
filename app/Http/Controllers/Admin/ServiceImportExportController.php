@@ -17,7 +17,7 @@ class ServiceImportExportController extends Controller
     public function __construct(ServiceImportService $importService)
     {
         $this->importService = $importService;
-        $this->middleware(['auth', 'role:super_admin|salon_admin|manager']);
+        $this->middleware(['auth']);
     }
 
     /**

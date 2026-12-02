@@ -9,19 +9,23 @@
         <div class="d-flex justify-content-between align-items-center mb-4">
             <h1 class="h3 mb-0 text-gray-800">Service Categories</h1>
             <div class="d-flex gap-2">
-                <a href="{{ route('admin.services.categories.import-template') }}" class="btn btn-outline-secondary">
-                    <i class="fas fa-download me-2"></i>Template
-                </a>
-                <button type="button" class="btn btn-outline-primary" data-bs-toggle="modal"
-                    data-bs-target="#importServicesModal">
-                    <i class="fas fa-file-import me-2"></i>Import
-                </button>
+                @can('services.create')
+                    <a href="{{ route('admin.services.categories.import-template') }}" class="btn btn-outline-secondary">
+                        <i class="fas fa-download me-2"></i>Template
+                    </a>
+                    <button type="button" class="btn btn-outline-primary" data-bs-toggle="modal"
+                        data-bs-target="#importServicesModal">
+                        <i class="fas fa-file-import me-2"></i>Import
+                    </button>
+                @endcan
                 <a href="{{ route('admin.services.categories.export') }}" class="btn btn-outline-success">
                     <i class="fas fa-file-export me-2"></i>Export
                 </a>
-                <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#createCategoryModal">
-                    <i class="fas fa-plus me-2"></i>Add Category
-                </button>
+                @canany(['services.create', 'services.manage_categories'])
+                    <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#createCategoryModal">
+                        <i class="fas fa-plus me-2"></i>Add Category
+                    </button>
+                @endcanany
             </div>
         </div>
 
@@ -46,21 +50,27 @@
                                     </div>
                                 </div>
                                 <div class="d-flex gap-2">
-                                    <button type="button" class="btn btn-link text-success p-0"
-                                        onclick="openBulkStaffModal({{ $category->id }}, '{{ addslashes($category->name) }}')"
-                                        title="Bulk Staff Assignment">
-                                        <i class="fas fa-users-cog"></i>
-                                    </button>
-                                    <button type="button" class="btn btn-link text-primary p-0"
-                                        onclick="editCategory({{ $category->id }})"
-                                        title="Edit Category">
-                                        <i class="fas fa-edit"></i>
-                                    </button>
-                                    <button type="button" class="btn btn-link text-danger p-0"
-                                        onclick="deleteCategory({{ $category->id }})"
-                                        title="Delete Category">
-                                        <i class="fas fa-trash"></i>
-                                    </button>
+                                    @canany(['services.edit', 'services.assign_staff'])
+                                        <button type="button" class="btn btn-link text-success p-0"
+                                            onclick="openBulkStaffModal({{ $category->id }}, '{{ addslashes($category->name) }}')"
+                                            title="Bulk Staff Assignment">
+                                            <i class="fas fa-users-cog"></i>
+                                        </button>
+                                    @endcanany
+                                    @canany(['services.edit', 'services.manage_categories'])
+                                        <button type="button" class="btn btn-link text-primary p-0"
+                                            onclick="editCategory({{ $category->id }})"
+                                            title="Edit Category">
+                                            <i class="fas fa-edit"></i>
+                                        </button>
+                                    @endcanany
+                                    @canany(['services.delete', 'services.manage_categories'])
+                                        <button type="button" class="btn btn-link text-danger p-0"
+                                            onclick="deleteCategory({{ $category->id }})"
+                                            title="Delete Category">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                    @endcanany
                                 </div>
                             </div>
 
@@ -92,12 +102,14 @@
                                 </div>
                             @endif
                         </div>
-                        <div class="card-footer bg-transparent border-0 p-4 pt-0">
-                            <button type="button" class="btn btn-primary w-100"
-                                onclick="openAddServicesModal({{ $category->id }}, '{{ $category->name }}')">
-                                <i class="fas fa-plus me-2"></i>Add Services
-                            </button>
-                        </div>
+                        @can('services.create')
+                            <div class="card-footer bg-transparent border-0 p-4 pt-0">
+                                <button type="button" class="btn btn-primary w-100"
+                                    onclick="openAddServicesModal({{ $category->id }}, '{{ $category->name }}')">
+                                    <i class="fas fa-plus me-2"></i>Add Services
+                                </button>
+                            </div>
+                        @endcan
                     </div>
                 </div>
             @empty
@@ -294,14 +306,18 @@
                         <div id="serviceStatus" class="ms-3"></div>
                     </div>
                     <div class="d-flex gap-2">
-                        <button type="button" class="btn btn-link text-primary p-0" onclick="editService(currentServiceId)"
-                            title="Edit Service">
-                            <i class="fas fa-edit"></i>
-                        </button>
-                        <button type="button" class="btn btn-link text-danger p-0"
-                            onclick="confirmDeleteService(currentServiceId)" title="Delete Service">
-                            <i class="fas fa-trash"></i>
-                        </button>
+                        @can('services.edit')
+                            <button type="button" class="btn btn-link text-primary p-0" onclick="editService(currentServiceId)"
+                                title="Edit Service">
+                                <i class="fas fa-edit"></i>
+                            </button>
+                        @endcan
+                        @can('services.delete')
+                            <button type="button" class="btn btn-link text-danger p-0"
+                                onclick="confirmDeleteService(currentServiceId)" title="Delete Service">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        @endcan
                         <button type="button" class="btn btn-link text-muted p-0" data-bs-dismiss="modal" title="Close">
                             <i class="fas fa-times"></i>
                         </button>

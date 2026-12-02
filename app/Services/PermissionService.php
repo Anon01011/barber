@@ -73,14 +73,22 @@ class PermissionService
                 'services.manage_pricing',
                 'services.manage_duration',
                 'services.assign_staff',
-                'memberships.view',
-                'memberships.create',
-                'memberships.edit',
-                'memberships.delete',
+            ],
+            'packages' => [
                 'packages.view',
                 'packages.create',
                 'packages.edit',
                 'packages.delete',
+            ],
+            'memberships' => [
+                'memberships.view',
+                'memberships.create',
+                'memberships.edit',
+                'memberships.delete',
+            ],
+            'ai' => [
+                'ai.view',
+                'ai.copilot',
             ],
             'customers' => [
                 'customers.view',
@@ -192,6 +200,8 @@ class PermissionService
                 'appointments' => true,
                 'customers' => true,
                 'services' => true,
+                'packages' => true,
+                'memberships' => true,
                 'staff' => true,
                 'reports' => true,
                 'marketing' => true,
@@ -212,27 +222,41 @@ class PermissionService
             'services' => ['Service Management', 'Booking System'], // Services are core to bookings
             'reports' => ['Analytics & Reports', 'Basic Reports', 'Advanced Reports'],
             'finance' => ['Analytics & Reports', 'Advanced Reports'],
-            'marketing' => ['Analytics & Reports', 'Email Marketing'],
+            'marketing' => ['Analytics & Reports', 'Email Marketing', 'Email Notifications'],
             'branches' => 'Multi-Branch Support',
             'system' => 'Role Management',
             'commissions' => 'Commission Management',
-            'email' => 'Email Marketing',
+            'email' => ['Email Marketing', 'Email Notifications'],
             'customers' => ['Customer Management', 'Booking System'], // Customers are core
+            'ai' => ['AI Insights & Automation', 'AI Insights & Copilot'],
             'salon' => null, // Base feature
+        ];
+
+        // Specific individual permission-level plan feature requirements
+        $permissionFeatureOverrides = [
+            'salon.manage_branches' => ['Multi-Branch Support', 'Multi-Branch Management'],
+            'salon.manage_email_templates' => ['Email Notifications', 'Email Marketing'],
+            'salon.manage_email_settings' => ['Email Notifications', 'Email Marketing'],
+            'customers.manage_loyalty' => ['Loyalty Program', 'Loyalty Rewards Program'],
+            'marketing.manage_loyalty' => ['Loyalty Program', 'Loyalty Rewards Program'],
+            'marketing.manage_reviews' => ['Customer Feedback & Reviews', 'Customer Feedback'],
+            'system.manage_roles' => ['Role Management'],
+            'ai.view' => ['AI Insights & Automation', 'AI Insights & Copilot'],
+            'ai.copilot' => ['AI Insights & Automation', 'AI Insights & Copilot'],
         ];
 
         $activePermissions = [];
 
         foreach ($allPermissions as $module => $permissions) {
-            // 1. Check Global Module Setting
-            $isCoreModule = in_array($module, ['system', 'salon', 'commissions', 'finance']);
-            $isModuleEnabled = $isCoreModule || (isset($enabledModules[$module]) && $enabledModules[$module]);
+            // 1. Check Global Module Setting (default enabled if key is omitted, matching ModuleHelper::isEnabled)
+            $isCoreModule = in_array($module, ['system', 'salon', 'commissions', 'finance', 'ai']);
+            $isModuleEnabled = $isCoreModule || !isset($enabledModules[$module]) || (bool) $enabledModules[$module];
 
             if (!$isModuleEnabled) {
                 continue;
             }
 
-            // 2. Check Plan Feature
+            // 2. Check Plan Feature for Module
             if ($plan && isset($featureMapping[$module]) && $featureMapping[$module]) {
                 $requiredFeatures = (array) $featureMapping[$module];
                 $hasFeature = false;
@@ -244,26 +268,31 @@ class PermissionService
                     }
                 }
 
-                // Special case for 'system' module: only 'system.manage_roles' is restricted by 'Role Management'
-                if ($module === 'system') {
-                    foreach ($permissions as $permission) {
-                        if ($permission === 'system.manage_roles') {
-                            if ($plan->hasFeature('Role Management')) {
-                                $activePermissions[] = $permission;
-                            }
-                        } else {
-                            $activePermissions[] = $permission;
-                        }
-                    }
-                    continue;
-                }
-
-                if (!$hasFeature) {
+                // If module is not included in the plan, completely skip its permissions
+                // Exception: 'system' base permissions are available even without 'Role Management'
+                if (!$hasFeature && $module !== 'system') {
                     continue;
                 }
             }
 
-            $activePermissions = array_merge($activePermissions, $permissions);
+            // 3. Check individual permission-level feature overrides
+            foreach ($permissions as $permission) {
+                if ($plan && isset($permissionFeatureOverrides[$permission])) {
+                    $reqs = (array) $permissionFeatureOverrides[$permission];
+                    $hasReq = false;
+                    foreach ($reqs as $req) {
+                        if ($plan->hasFeature($req)) {
+                            $hasReq = true;
+                            break;
+                        }
+                    }
+                    if (!$hasReq) {
+                        continue; // Strictly omit permission if salon's plan lacks the feature
+                    }
+                }
+
+                $activePermissions[] = $permission;
+            }
         }
 
         return array_unique($activePermissions);
@@ -535,25 +564,25 @@ class PermissionService
             'products.import' => 'Import Products',
             'products.export' => 'Export Products',
 
-            // Finance
-            // 'finance.view' => 'View Finance Module',
-            // 'finance.manage_transactions' => 'Manage Transactions',
-            // 'finance.view_reports' => 'View Financial Reports',
-            // 'finance.manage_taxes' => 'Manage Tax Settings',
-            // 'finance.manage_discounts' => 'Manage Financial Discounts',
-            // 'finance.manage_payments' => 'Manage Financial Payments',
-            // 'finance.view_analytics' => 'View Financial Analytics',
-            // 'finance.export_reports' => 'Export Financial Reports',
+            // Finance & Transactions
+            'finance.view' => 'View Financial Overview & Sales Ledger',
+            'finance.manage_transactions' => 'Manage & Void Financial Transactions',
+            'finance.view_reports' => 'View Financial & Revenue Reports',
+            'finance.manage_taxes' => 'Manage Tax Rates & Invoicing Settings',
+            'finance.manage_discounts' => 'Apply & Override POS Discounts',
+            'finance.manage_payments' => 'Manage Payment Methods & Gateways',
+            'finance.view_analytics' => 'View Financial Growth & Revenue Analytics',
+            'finance.export_reports' => 'Export Financial Statements & Sales Reports',
 
-            // Marketing
-            // 'marketing.view' => 'View Marketing Module',
-            // 'marketing.create_campaigns' => 'Create Marketing Campaigns',
-            // 'marketing.send_notifications' => 'Send Marketing Notifications',
-            // 'marketing.manage_promotions' => 'Manage Promotions',
-            // 'marketing.view_analytics' => 'View Marketing Analytics',
-            // 'marketing.manage_loyalty' => 'Manage Marketing Loyalty',
-            // 'marketing.manage_reviews' => 'Manage Customer Reviews',
-            // 'marketing.export_data' => 'Export Marketing Data',
+            // Marketing & Customer Engagement
+            'marketing.view' => 'Access Marketing & Promotions Hub',
+            'marketing.manage_reviews' => 'Manage Customer Feedback & Reviews',
+            'marketing.manage_loyalty' => 'Manage Loyalty Points & Rewards Program',
+            'marketing.create_campaigns' => 'Generate AI Marketing Campaigns',
+            'marketing.send_notifications' => 'Send Marketing Notifications (Email, SMS, WhatsApp)',
+            'marketing.manage_promotions' => 'Manage Promotional Discounts & Deals',
+            'marketing.view_analytics' => 'View Marketing & Customer Retention Analytics',
+            'marketing.export_data' => 'Export Customer Marketing & Feedback Data',
 
             // Reports
             'reports.view' => 'View Reports Dashboard',
@@ -566,8 +595,171 @@ class PermissionService
             'commissions.view' => 'View Staff Commissions',
             'commissions.manage' => 'Manage Commission Rates',
             'commissions.view_reports' => 'View Commission Reports',
+
+            // AI Insights & Copilot
+            'ai.view' => 'Access AI Insights & Automation',
+            'ai.copilot' => 'Use AI Copilot Assistant',
         ];
 
         return $labels[$permission] ?? ucwords(str_replace(['.', '_'], ' ', $permission));
+    }
+
+    /**
+     * Get the real application screen / route location for a permission.
+     *
+     * @param string $permission
+     * @return string
+     */
+    public static function getPermissionScreen(string $permission): string
+    {
+        $screens = [
+            // System
+            'system.view_dashboard' => 'Dashboard Overview',
+            'system.manage_settings' => 'General Settings',
+            'system.manage_roles' => 'Roles & Permissions',
+            'system.view_logs' => 'Activity Logs',
+            'system.manage_backups' => 'Data Backup',
+            'system.manage_employees' => 'Staff Directory',
+
+            // Bookings & Appointments
+            'bookings.view' => 'Appointments List',
+            'bookings.create' => 'New Appointment',
+            'bookings.edit' => 'Edit Appointment',
+            'bookings.delete' => 'Cancel / Delete',
+            'bookings.view_stats' => 'Bookings Analytics',
+            'bookings.manage_guest' => 'Guest Bookings',
+            'bookings.manage_calendar' => 'Calendar View',
+            'bookings.send_reminders' => 'Send Reminders',
+            'bookings.manage_status' => 'Status Workflow',
+            'bookings.view_analytics' => 'Growth Trends',
+
+            'appointments.view' => 'Appointments List',
+            'appointments.create' => 'Create Appointment',
+            'appointments.edit' => 'Edit Appointment',
+            'appointments.delete' => 'Delete Appointment',
+            'appointments.manage_calendar' => 'Appointments Calendar',
+            'appointments.send_reminders' => 'Reminders Queue',
+            'appointments.manage_status' => 'Status Workflow',
+            'appointments.view_analytics' => 'Appointment Analytics',
+
+            // Salon & Settings
+            'salon.view' => 'Salon Profile',
+            'salon.create' => 'New Salon',
+            'salon.edit' => 'Edit Profile & Branding',
+            'salon.delete' => 'Delete Salon',
+            'salon.manage_settings' => 'Salon Settings',
+            'salon.manage_branches' => 'Branch Switcher',
+            'salon.manage_working_hours' => 'Working Hours',
+            'salon.manage_holidays' => 'Holidays & Closures',
+            'salon.manage_email_templates' => 'Email Templates',
+            'salon.manage_email_settings' => 'SMTP Mail Setup',
+
+            // Staff
+            'staff.view' => 'Staff Directory',
+            'staff.create' => 'Add Staff Member',
+            'staff.edit' => 'Edit Staff Profile',
+            'staff.delete' => 'Remove Staff Member',
+            'staff.manage_schedule' => 'Schedules & Shifts',
+            'staff.view_performance' => 'Performance Stats',
+            'staff.manage_commission' => 'Commission Profile',
+            'staff.manage_attendance' => 'Attendance Log',
+
+            // Services, Packages & Memberships
+            'services.view' => 'Services Catalog',
+            'services.create' => 'Add Service',
+            'services.edit' => 'Edit Service',
+            'services.delete' => 'Delete Service',
+            'services.manage_categories' => 'Service Categories',
+            'services.manage_pricing' => 'Pricing & Variants',
+            'services.manage_duration' => 'Service Durations',
+            'services.assign_staff' => 'Staff Assignment',
+
+            'packages.view' => 'Packages List',
+            'packages.create' => 'Create Package',
+            'packages.edit' => 'Edit Package',
+            'packages.delete' => 'Delete Package',
+
+            'memberships.view' => 'Memberships List',
+            'memberships.create' => 'Create Membership',
+            'memberships.edit' => 'Edit Membership',
+            'memberships.delete' => 'Delete Membership',
+
+            // Customers
+            'customers.view' => 'Customer Directory',
+            'customers.create' => 'Add Customer',
+            'customers.edit' => 'Edit Customer',
+            'customers.delete' => 'Delete Customer',
+            'customers.view_history' => 'Booking History',
+            'customers.manage_preferences' => 'Preferences',
+            'customers.send_notifications' => 'Customer Messaging',
+            'customers.manage_loyalty' => 'Loyalty Ledger',
+            'customers.import' => 'Import CSV',
+            'customers.export' => 'Export CSV',
+            'view_unmasked_customer_data' => 'Unmasked Phone & Email',
+
+            // POS
+            'pos.view' => 'POS Register',
+            'pos.create_sale' => 'Checkout Register',
+            'pos.edit_sale' => 'Edit Cart Sale',
+            'pos.delete_sale' => 'Void / Delete Sale',
+            'pos.process_refunds' => 'Refunds Screen',
+            'pos.view_reports' => 'Shift Reports',
+            'pos.manage_payment' => 'Payment Methods',
+            'pos.manage_discounts' => 'Cart Discounts',
+
+            // Inventory
+            'inventory.view' => 'Inventory Stock List',
+            'inventory.create' => 'Add Inventory Item',
+            'inventory.edit' => 'Edit Inventory Item',
+            'inventory.delete' => 'Delete Inventory Item',
+            'inventory.manage_stock' => 'Stock Adjustment',
+            'inventory.manage_suppliers' => 'Suppliers Directory',
+            'inventory.view_reports' => 'Stock Reports',
+            'inventory.manage_categories' => 'Inventory Categories',
+            'inventory.categories.view' => 'View Categories',
+            'inventory.categories.create' => 'Create Category',
+            'inventory.categories.edit' => 'Edit Category',
+            'inventory.categories.delete' => 'Delete Category',
+            'products.import' => 'Import Products CSV',
+            'products.export' => 'Export Products CSV',
+
+            // Finance & Transactions (Real Screens)
+            'finance.view' => 'POS Sales Register',
+            'finance.manage_transactions' => 'Sales Void & Refunds',
+            'finance.view_reports' => 'Sales Reports',
+            'finance.manage_taxes' => 'Tax & Invoicing',
+            'finance.manage_discounts' => 'POS Discounts',
+            'finance.manage_payments' => 'Payment Gateways',
+            'finance.view_analytics' => 'Revenue Analytics',
+            'finance.export_reports' => 'Sales Export',
+
+            // Marketing & Customer Engagement (Real Screens)
+            'marketing.view' => 'Marketing Hub',
+            'marketing.send_notifications' => 'Mail & SMS Setup',
+            'marketing.create_campaigns' => 'AI Campaigns',
+            'marketing.manage_reviews' => 'Customer Reviews',
+            'marketing.manage_loyalty' => 'Loyalty Ledger',
+            'marketing.manage_promotions' => 'Promotional Deals',
+            'marketing.view_analytics' => 'Retention Analytics',
+            'marketing.export_data' => 'Marketing Exports',
+
+            // Reports
+            'reports.view' => 'Overview Dashboard',
+            'reports.sales' => 'Sales Reports',
+            'reports.appointments' => 'Appointments Reports',
+            'reports.staff' => 'Staff Reports',
+            'reports.customers' => 'Customer Reports',
+
+            // Commissions
+            'commissions.view' => 'Commission Reports',
+            'commissions.manage' => 'Rates & Approvals',
+            'commissions.view_reports' => 'Payout Summaries',
+
+            // AI Insights & Copilot
+            'ai.view' => 'AI Smart Hub',
+            'ai.copilot' => 'Copilot Assistant',
+        ];
+
+        return $screens[$permission] ?? 'General Screen';
     }
 }

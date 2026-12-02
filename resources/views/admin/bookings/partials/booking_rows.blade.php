@@ -89,15 +89,19 @@
             ];
             $config = $statusConfig[$booking->status] ?? ['bg' => 'bg-secondary-subtle', 'text' => 'text-secondary-emphasis', 'icon' => 'fa-circle'];
             $isVip  = isset($booking->customer->is_vip) && $booking->customer->is_vip;
+            $canEditBookingRow = auth()->check() && auth()->user()->can('bookings.edit');
+            $rowClickAttr = $canEditBookingRow
+                ? 'style="cursor: pointer;" onclick="if(window.showEditModal) window.showEditModal(' . $booking->id . ');" title="Click to Edit Booking #' . $booking->id . '"'
+                : 'style="cursor: pointer;" data-bs-toggle="modal" data-bs-target="#bookingDetailsModal" data-booking-id="' . $booking->id . '" title="Click to View Booking #' . $booking->id . '"';
         @endphp
         <tr data-booking-id="{{ $booking->id }}" class="bk-card-row align-middle border-bottom hover-bg-light transition-all">
-            <!-- Appt. Nr Column (Direct Edit Booking) -->
-            <td class="ps-4" style="cursor: pointer;" onclick="if(window.showEditModal) window.showEditModal({{ $booking->id }});" title="Click to Edit Booking #{{ $booking->id }}">
+            <!-- Appt. Nr Column -->
+            <td class="ps-4" {!! $rowClickAttr !!}>
                 <span class="text-secondary fw-semibold small text-decoration-underline-hover">#{{ $booking->id }}</span>
             </td>
 
             <!-- Customer Column (Direct View Customer Details) -->
-            <td style="cursor: pointer;" onclick="if(window.viewCustomer && {{ $booking->customer_id ?? 'null' }}) window.viewCustomer({{ $booking->customer_id }});" title="Click to View Customer Details">
+            <td @can('customers.view') style="cursor: pointer;" onclick="if(window.viewCustomer && {{ $booking->customer_id ?? 'null' }}) window.viewCustomer({{ $booking->customer_id }});" title="Click to View Customer Details" @endcan>
                 <div class="d-flex align-items-center py-2">
                     <div class="avatar avatar-md me-3 position-relative">
                         <span class="avatar-initial rounded-circle bg-primary-subtle text-primary fw-bold shadow-sm" style="width: 45px; height: 45px; font-size: 1.1rem; display: flex; align-items: center; justify-content: center;">
@@ -128,7 +132,7 @@
             </td>
 
             <!-- Service Column (Direct Navigation to Service Categories) -->
-            <td style="cursor: pointer;" onclick="window.location.href='{{ route('admin.services.categories.index') }}';" title="Click to Manage Service Categories">
+            <td @canany(['services.view', 'services.manage_categories']) style="cursor: pointer;" onclick="window.location.href='{{ route('admin.services.categories.index') }}';" title="Click to View Service Categories" @endcanany>
                 <div class="d-flex flex-column">
                     <span class="fw-semibold text-dark hover-underline-primary-hover">{{ $booking->service->name ?? 'Unknown Service' }}</span>
                     @if(isset($booking->service->price))
@@ -138,7 +142,7 @@
             </td>
 
             <!-- Staff Column (Direct View Staff details and services) -->
-            <td style="cursor: pointer;" onclick="if(window.viewStaffDetails && {{ $booking->staff_id ?? 'null' }}) window.viewStaffDetails({{ $booking->staff_id }});" title="Click to View Staff Details">
+            <td @can('staff.view') style="cursor: pointer;" onclick="if(window.viewStaffDetails && {{ $booking->staff_id ?? 'null' }}) window.viewStaffDetails({{ $booking->staff_id }});" title="Click to View Staff Details" @endcan>
                 @if($booking->staff)
                     <div class="d-flex align-items-center">
                         <div class="avatar avatar-xs me-2">
@@ -153,8 +157,8 @@
                 @endif
             </td>
 
-            <!-- Date & Time Column (Direct Edit Booking) -->
-            <td style="cursor: pointer;" onclick="if(window.showEditModal) window.showEditModal({{ $booking->id }});" title="Click to Edit Booking #{{ $booking->id }}">
+            <!-- Date & Time Column -->
+            <td {!! $rowClickAttr !!}>
                 <div class="d-flex flex-column">
                     <div class="d-flex align-items-center mb-1">
                         <i class="fas fa-calendar-alt text-muted small me-2" style="width: 14px;"></i>
@@ -167,15 +171,15 @@
                 </div>
             </td>
 
-            <!-- Duration Column (Direct Edit Booking) -->
-            <td style="cursor: pointer;" onclick="if(window.showEditModal) window.showEditModal({{ $booking->id }});" title="Click to Edit Booking #{{ $booking->id }}">
+            <!-- Duration Column -->
+            <td {!! $rowClickAttr !!}>
                 <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle px-2 py-1 rounded-pill fw-medium">
                     {{ $booking->service->duration ?? 0 }} mins
                 </span>
             </td>
 
-            <!-- Status Column (Direct Edit Booking) -->
-            <td style="cursor: pointer;" onclick="if(window.showEditModal) window.showEditModal({{ $booking->id }});" title="Click to Edit Booking #{{ $booking->id }}">
+            <!-- Status Column -->
+            <td {!! $rowClickAttr !!}>
                 @php
                     $statusConfig = [
                         'pending' => ['bg' => 'bg-warning-subtle', 'text' => 'text-warning-emphasis', 'icon' => 'fa-clock'],
@@ -206,29 +210,35 @@
                             </a>
                         </li>
                         @if($booking->status !== 'completed')
-                            <li>
-                                <a class="dropdown-item rounded-2 py-2 edit-booking" href="#" data-booking-id="{{ $booking->id }}">
-                                    <i class="fas fa-edit me-2 text-info w-20"></i>Edit Booking
-                                </a>
-                            </li>
+                            @can('bookings.edit')
+                                <li>
+                                    <a class="dropdown-item rounded-2 py-2 edit-booking" href="#" data-booking-id="{{ $booking->id }}">
+                                        <i class="fas fa-edit me-2 text-info w-20"></i>Edit Booking
+                                    </a>
+                                </li>
+                            @endcan
                         @endif
-                        <li><hr class="dropdown-divider my-1"></li>
-                        @if($booking->status !== 'cancelled' && $booking->status !== 'completed')
-                            <li>
-                                <a class="dropdown-item rounded-2 py-2 text-danger change-status" href="#" data-booking-id="{{ $booking->id }}"
-                                    data-status="cancelled">
-                                    <i class="fas fa-ban me-2 w-20"></i>Cancel Booking
-                                </a>
-                            </li>
-                        @endif
-                        @if($booking->status === 'pending')
-                            <li>
-                                <a class="dropdown-item rounded-2 py-2 text-success change-status" href="#" data-booking-id="{{ $booking->id }}"
-                                    data-status="confirmed">
-                                    <i class="fas fa-check me-2 w-20"></i>Confirm Booking
-                                </a>
-                            </li>
-                        @endif
+                        @canany(['bookings.edit', 'bookings.manage_status'])
+                            @if(($booking->status !== 'cancelled' && $booking->status !== 'completed') || $booking->status === 'pending')
+                                <li><hr class="dropdown-divider my-1"></li>
+                            @endif
+                            @if($booking->status !== 'cancelled' && $booking->status !== 'completed')
+                                <li>
+                                    <a class="dropdown-item rounded-2 py-2 text-danger change-status" href="#" data-booking-id="{{ $booking->id }}"
+                                        data-status="cancelled">
+                                        <i class="fas fa-ban me-2 w-20"></i>Cancel Booking
+                                    </a>
+                                </li>
+                            @endif
+                            @if($booking->status === 'pending')
+                                <li>
+                                    <a class="dropdown-item rounded-2 py-2 text-success change-status" href="#" data-booking-id="{{ $booking->id }}"
+                                        data-status="confirmed">
+                                        <i class="fas fa-check me-2 w-20"></i>Confirm Booking
+                                    </a>
+                                </li>
+                            @endif
+                        @endcanany
                     </ul>
                 </div>
             </td>
@@ -309,23 +319,27 @@
                                 <i class="fas fa-eye"></i>
                             </button>
                             @if($booking->status !== 'completed')
-                            <button class="bk-mob-action-btn bk-edit-btn edit-booking"
-                                data-booking-id="{{ $booking->id }}" title="Edit Booking">
-                                <i class="fas fa-pen"></i>
-                            </button>
+                                @can('bookings.edit')
+                                    <button class="bk-mob-action-btn bk-edit-btn edit-booking"
+                                        data-booking-id="{{ $booking->id }}" title="Edit Booking">
+                                        <i class="fas fa-pen"></i>
+                                    </button>
+                                @endcan
                             @endif
-                            @if($booking->status === 'pending')
-                            <button class="bk-mob-action-btn bk-confirm-btn change-status"
-                                data-booking-id="{{ $booking->id }}" data-status="confirmed" title="Confirm">
-                                <i class="fas fa-check"></i>
-                            </button>
-                            @endif
-                            @if($booking->status !== 'cancelled' && $booking->status !== 'completed')
-                            <button class="bk-mob-action-btn bk-cancel-btn change-status"
-                                data-booking-id="{{ $booking->id }}" data-status="cancelled" title="Cancel">
-                                <i class="fas fa-times"></i>
-                            </button>
-                            @endif
+                            @canany(['bookings.edit', 'bookings.manage_status'])
+                                @if($booking->status === 'pending')
+                                <button class="bk-mob-action-btn bk-confirm-btn change-status"
+                                    data-booking-id="{{ $booking->id }}" data-status="confirmed" title="Confirm">
+                                    <i class="fas fa-check"></i>
+                                </button>
+                                @endif
+                                @if($booking->status !== 'cancelled' && $booking->status !== 'completed')
+                                <button class="bk-mob-action-btn bk-cancel-btn change-status"
+                                    data-booking-id="{{ $booking->id }}" data-status="cancelled" title="Cancel">
+                                    <i class="fas fa-times"></i>
+                                </button>
+                                @endif
+                            @endcanany
                         </div>
                     </div>
                 </div>
