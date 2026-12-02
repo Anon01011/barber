@@ -9,19 +9,23 @@
         <div class="d-flex justify-content-between align-items-center mb-4">
             <h1 class="h3 mb-0 text-gray-800">Service Categories</h1>
             <div class="d-flex gap-2">
-                <a href="<?php echo e(route('admin.services.categories.import-template')); ?>" class="btn btn-outline-secondary">
-                    <i class="fas fa-download me-2"></i>Template
-                </a>
-                <button type="button" class="btn btn-outline-primary" data-bs-toggle="modal"
-                    data-bs-target="#importServicesModal">
-                    <i class="fas fa-file-import me-2"></i>Import
-                </button>
+                <?php if (app(\Illuminate\Contracts\Auth\Access\Gate::class)->check('services.create')): ?>
+                    <a href="<?php echo e(route('admin.services.categories.import-template')); ?>" class="btn btn-outline-secondary">
+                        <i class="fas fa-download me-2"></i>Template
+                    </a>
+                    <button type="button" class="btn btn-outline-primary" data-bs-toggle="modal"
+                        data-bs-target="#importServicesModal">
+                        <i class="fas fa-file-import me-2"></i>Import
+                    </button>
+                <?php endif; ?>
                 <a href="<?php echo e(route('admin.services.categories.export')); ?>" class="btn btn-outline-success">
                     <i class="fas fa-file-export me-2"></i>Export
                 </a>
-                <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#createCategoryModal">
-                    <i class="fas fa-plus me-2"></i>Add Category
-                </button>
+                <?php if (app(\Illuminate\Contracts\Auth\Access\Gate::class)->any(['services.create', 'services.manage_categories'])): ?>
+                    <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#createCategoryModal">
+                        <i class="fas fa-plus me-2"></i>Add Category
+                    </button>
+                <?php endif; ?>
             </div>
         </div>
 
@@ -47,21 +51,27 @@
                                     </div>
                                 </div>
                                 <div class="d-flex gap-2">
-                                    <button type="button" class="btn btn-link text-success p-0"
-                                        onclick="openBulkStaffModal(<?php echo e($category->id); ?>, '<?php echo e(addslashes($category->name)); ?>')"
-                                        title="Bulk Staff Assignment">
-                                        <i class="fas fa-users-cog"></i>
-                                    </button>
-                                    <button type="button" class="btn btn-link text-primary p-0"
-                                        onclick="editCategory(<?php echo e($category->id); ?>)"
-                                        title="Edit Category">
-                                        <i class="fas fa-edit"></i>
-                                    </button>
-                                    <button type="button" class="btn btn-link text-danger p-0"
-                                        onclick="deleteCategory(<?php echo e($category->id); ?>)"
-                                        title="Delete Category">
-                                        <i class="fas fa-trash"></i>
-                                    </button>
+                                    <?php if (app(\Illuminate\Contracts\Auth\Access\Gate::class)->any(['services.edit', 'services.assign_staff'])): ?>
+                                        <button type="button" class="btn btn-link text-success p-0"
+                                            onclick="openBulkStaffModal(<?php echo e($category->id); ?>, '<?php echo e(addslashes($category->name)); ?>')"
+                                            title="Bulk Staff Assignment">
+                                            <i class="fas fa-users-cog"></i>
+                                        </button>
+                                    <?php endif; ?>
+                                    <?php if (app(\Illuminate\Contracts\Auth\Access\Gate::class)->any(['services.edit', 'services.manage_categories'])): ?>
+                                        <button type="button" class="btn btn-link text-primary p-0"
+                                            onclick="editCategory(<?php echo e($category->id); ?>)"
+                                            title="Edit Category">
+                                            <i class="fas fa-edit"></i>
+                                        </button>
+                                    <?php endif; ?>
+                                    <?php if (app(\Illuminate\Contracts\Auth\Access\Gate::class)->any(['services.delete', 'services.manage_categories'])): ?>
+                                        <button type="button" class="btn btn-link text-danger p-0"
+                                            onclick="deleteCategory(<?php echo e($category->id); ?>)"
+                                            title="Delete Category">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                    <?php endif; ?>
                                 </div>
                             </div>
 
@@ -95,12 +105,14 @@
                                 </div>
                             <?php endif; ?>
                         </div>
-                        <div class="card-footer bg-transparent border-0 p-4 pt-0">
-                            <button type="button" class="btn btn-primary w-100"
-                                onclick="openAddServicesModal(<?php echo e($category->id); ?>, '<?php echo e($category->name); ?>')">
-                                <i class="fas fa-plus me-2"></i>Add Services
-                            </button>
-                        </div>
+                        <?php if (app(\Illuminate\Contracts\Auth\Access\Gate::class)->check('services.create')): ?>
+                            <div class="card-footer bg-transparent border-0 p-4 pt-0">
+                                <button type="button" class="btn btn-primary w-100"
+                                    onclick="openAddServicesModal(<?php echo e($category->id); ?>, '<?php echo e($category->name); ?>')">
+                                    <i class="fas fa-plus me-2"></i>Add Services
+                                </button>
+                            </div>
+                        <?php endif; ?>
                     </div>
                 </div>
             <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); if ($__empty_1): ?>
@@ -353,14 +365,18 @@ unset($__errorArgs, $__bag); ?>
                         <div id="serviceStatus" class="ms-3"></div>
                     </div>
                     <div class="d-flex gap-2">
-                        <button type="button" class="btn btn-link text-primary p-0" onclick="editService(currentServiceId)"
-                            title="Edit Service">
-                            <i class="fas fa-edit"></i>
-                        </button>
-                        <button type="button" class="btn btn-link text-danger p-0"
-                            onclick="confirmDeleteService(currentServiceId)" title="Delete Service">
-                            <i class="fas fa-trash"></i>
-                        </button>
+                        <?php if (app(\Illuminate\Contracts\Auth\Access\Gate::class)->check('services.edit')): ?>
+                            <button type="button" class="btn btn-link text-primary p-0" onclick="editService(currentServiceId)"
+                                title="Edit Service">
+                                <i class="fas fa-edit"></i>
+                            </button>
+                        <?php endif; ?>
+                        <?php if (app(\Illuminate\Contracts\Auth\Access\Gate::class)->check('services.delete')): ?>
+                            <button type="button" class="btn btn-link text-danger p-0"
+                                onclick="confirmDeleteService(currentServiceId)" title="Delete Service">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        <?php endif; ?>
                         <button type="button" class="btn btn-link text-muted p-0" data-bs-dismiss="modal" title="Close">
                             <i class="fas fa-times"></i>
                         </button>

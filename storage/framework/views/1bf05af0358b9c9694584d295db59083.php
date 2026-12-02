@@ -210,9 +210,12 @@
                 }
             }
 
-            // Use innerHTML for rich text content (message may contain HTML from BookingNotification)
+            // Sanitize notification HTML before rendering into modal DOM
             if (messageEl) {
-                messageEl.innerHTML = notification.message || '<p class="text-muted small">No details provided.</p>';
+                const rawHtml = notification.message || '<p class="text-muted small">No details provided.</p>';
+                messageEl.innerHTML = (window.notifications && typeof window.notifications._sanitizeHtml === 'function')
+                    ? window.notifications._sanitizeHtml(rawHtml)
+                    : rawHtml.replace(/<script[\s\S]*?>[\s\S]*?<\/script>/gi, '').replace(/\son\w+\s*=\s*(['"]).*?\1/gi, '');
             }
 
             // Clean minimal type indicator using left border color and small icon — no colorful header
@@ -257,9 +260,9 @@
             // Detect whether current session is customer viewing portal
             const isCustomerView = window.location.pathname.includes('/customer/') || '<?php echo e(auth()->check() && auth()->user()->hasRole("customer") && !auth()->user()->hasAnyRole(["super_admin", "salon_admin", "manager", "employee", "receptionist"]) ? "1" : ""); ?>' === '1';
 
-            if (isCustomerView && msgEl) {
+            if (isCustomerView && messageEl) {
                 // Ensure internal operational warnings (e.g. Unassigned) are replaced with customer-friendly text
-                msgEl.innerHTML = msgEl.innerHTML
+                messageEl.innerHTML = messageEl.innerHTML
                     .replace(/<span class=['"]badge bg-warning text-dark['"][^>]*>.*?Unassigned.*?<\/span>/gi, "<span class='text-muted small'>Any Available Stylist</span>")
                     .replace(/<tr>\s*<td[^>]*>Customer<\/td>\s*<td[^>]*>.*?<\/td>\s*<\/tr>/gi, "");
             }

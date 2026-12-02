@@ -32,17 +32,22 @@ unset($__defined_vars, $__key, $__value); ?>
         <?php
             $navUser = auth()->user();
             if (!isset($portalContext)) {
+                $navHasAdminOrCustomRole = $navUser && $navUser->roles()
+                    ->whereNotIn('name', ['customer', 'employee'])
+                    ->get()
+                    ->contains(fn ($role) => method_exists($role, 'isActive') ? $role->isActive() : (bool) ($role->status ?? true));
+
                 if (request()->routeIs('customer.*')) {
                     $portalContext = 'customer';
                 } elseif (request()->routeIs('employee.*')) {
                     $portalContext = 'employee';
-                } elseif ($navUser && $navUser->hasAnyRole(['super_admin', 'salon_admin', 'manager'])) {
+                } elseif ($navUser && ($navUser->hasAnyRole(['super_admin', 'salon_admin', 'manager']) || $navHasAdminOrCustomRole)) {
                     $portalContext = 'admin';
                 } elseif ($navUser && $navUser->hasRole('customer') && !$navUser->hasRole('employee')) {
                     $portalContext = 'customer';
                 } elseif ($navUser && $navUser->hasRole('customer') && $navUser->customer()->exists() && !$navUser->employee()->exists()) {
                     $portalContext = 'customer';
-                } elseif ($navUser && ($navUser->hasRole('employee') || $navUser->hasRole('staff'))) {
+                } elseif ($navUser && $navUser->hasRole('employee')) {
                     $portalContext = 'employee';
                 } elseif ($navUser && $navUser->hasRole('customer')) {
                     $portalContext = 'customer';
@@ -107,10 +112,14 @@ unset($__defined_vars, $__key, $__value); ?>
                         </a>
                     <?php endif; ?>
                 <?php endif; ?>
-                <a href="<?php echo e(route('employee.appointments.index', ['salon_slug' => $empMobSalonSlug])); ?>" class="mobile-bottom-nav-item <?php echo e(request()->routeIs('employee.appointments.*') ? 'active' : ''); ?>">
-                    <i class="fas fa-calendar-check"></i>
-                    <span>Appts</span>
-                </a>
+                <?php if (app(\Illuminate\Contracts\Auth\Access\Gate::class)->check('bookings.view')): ?>
+                    <?php if(optional(auth()->user()->salon)->canUseFeature('Booking System') && \App\Helpers\ModuleHelper::appointmentsEnabled()): ?>
+                        <a href="<?php echo e(route('employee.appointments.index', ['salon_slug' => $empMobSalonSlug])); ?>" class="mobile-bottom-nav-item <?php echo e(request()->routeIs('employee.appointments.*') ? 'active' : ''); ?>">
+                            <i class="fas fa-calendar-check"></i>
+                            <span>Appts</span>
+                        </a>
+                    <?php endif; ?>
+                <?php endif; ?>
                 <a href="<?php echo e(route('profile.edit')); ?>" class="mobile-bottom-nav-item <?php echo e(request()->routeIs('profile.edit') || request()->routeIs('employee.profile.*') ? 'active' : ''); ?>">
                     <i class="fas fa-user"></i>
                     <span>Profile</span>

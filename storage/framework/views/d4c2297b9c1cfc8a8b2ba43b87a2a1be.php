@@ -30,11 +30,16 @@ unset($__defined_vars, $__key, $__value); ?>
 <?php
     $headerUser = auth()->user();
     if (!$portalContext) {
+        $headerHasAdminOrCustomRole = $headerUser && $headerUser->roles()
+            ->whereNotIn('name', ['customer', 'employee'])
+            ->get()
+            ->contains(fn ($role) => method_exists($role, 'isActive') ? $role->isActive() : (bool) ($role->status ?? true));
+
         if (request()->routeIs('customer.*')) {
             $portalContext = 'customer';
         } elseif (request()->routeIs('employee.*')) {
             $portalContext = 'employee';
-        } elseif ($headerUser && $headerUser->hasAnyRole(['super_admin', 'salon_admin', 'manager'])) {
+        } elseif ($headerUser && ($headerUser->hasAnyRole(['super_admin', 'salon_admin', 'manager']) || $headerHasAdminOrCustomRole)) {
             $portalContext = 'admin';
         } elseif ($headerUser && $headerUser->hasRole('customer') && !$headerUser->hasRole('employee')) {
             $portalContext = 'customer';
@@ -443,12 +448,18 @@ unset($__defined_vars, $__key, $__value); ?>
                                 <i class="fas fa-chevron-down" style="font-size: 0.75rem;"></i>
                             </button>
                             <div class="user-dropdown-menu" id="userDropdownMenu">
-                                <?php if(auth()->user()->hasRole('customer') && auth()->user()->hasAnyRole(['employee', 'salon_admin', 'manager', 'super_admin'])): ?>
+                                <?php
+                                    $hasNonCustomerRole = auth()->user()->roles()
+                                        ->where('name', '!=', 'customer')
+                                        ->get()
+                                        ->contains(fn ($role) => method_exists($role, 'isActive') ? $role->isActive() : (bool) ($role->status ?? true));
+                                ?>
+                                <?php if(auth()->user()->hasRole('customer') && $hasNonCustomerRole): ?>
                                     <?php
                                         $custSwitchSlug = optional(auth()->user()->salon)->slug ?? request()->current_salon->slug ?? request()->segment(1) ?? 'demo-salon';
                                     ?>
                                     <?php if($portalContext === 'customer'): ?>
-                                        <?php if(auth()->user()->hasRole('employee')): ?>
+                                        <?php if(auth()->user()->hasRole('employee') && !$headerHasAdminOrCustomRole): ?>
                                             <a href="<?php echo e(route('employee.dashboard', ['salon_slug' => $custSwitchSlug])); ?>" class="user-dropdown-item text-primary fw-semibold">
                                                 <i class="fas fa-briefcase"></i>
                                                 Switch to Staff Area

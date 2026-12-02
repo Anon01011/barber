@@ -4,9 +4,11 @@
             <h1 class="h3 mb-0 text-gray-800">
                 <i class="fas fa-percent text-primary me-2"></i>Commission Profiles
             </h1>
-            <a href="<?php echo e(route('admin.commissions.create')); ?>" class="btn btn-primary shadow-sm">
-                <i class="fas fa-plus fa-sm text-white-50"></i> Add Commission Profile
-            </a>
+            <?php if (app(\Illuminate\Contracts\Auth\Access\Gate::class)->check('commissions.manage')): ?>
+                <a href="<?php echo e(route('admin.commissions.create')); ?>" class="btn btn-primary shadow-sm">
+                    <i class="fas fa-plus fa-sm text-white-50"></i> Add Commission Profile
+                </a>
+            <?php endif; ?>
         </div>
 
 
@@ -58,18 +60,22 @@
                                     </td>
                                     <td><?php echo e(format_date($profile->created_at)); ?></td>
                                     <td>
-                                        <a href="<?php echo e(route('admin.commissions.edit', $profile)); ?>" class="btn btn-sm btn-info">
-                                            <i class="fas fa-edit"></i>
-                                        </a>
-                                        <form action="<?php echo e(route('admin.commissions.destroy', $profile)); ?>" method="POST"
-                                            class="d-inline"
-                                            onsubmit="return confirm('Are you sure you want to delete this commission profile?');">
-                                            <?php echo csrf_field(); ?>
-                                            <?php echo method_field('DELETE'); ?>
-                                            <button type="submit" class="btn btn-sm btn-danger">
-                                                <i class="fas fa-trash"></i>
-                                            </button>
-                                        </form>
+                                        <?php if (app(\Illuminate\Contracts\Auth\Access\Gate::class)->check('commissions.manage')): ?>
+                                            <a href="<?php echo e(route('admin.commissions.edit', $profile)); ?>" class="btn btn-sm btn-info">
+                                                <i class="fas fa-edit"></i>
+                                            </a>
+                                            <form action="<?php echo e(route('admin.commissions.destroy', $profile)); ?>" method="POST"
+                                                class="d-inline"
+                                                onsubmit="return confirm('Are you sure you want to delete this commission profile?');">
+                                                <?php echo csrf_field(); ?>
+                                                <?php echo method_field('DELETE'); ?>
+                                                <button type="submit" class="btn btn-sm btn-danger">
+                                                    <i class="fas fa-trash"></i>
+                                                </button>
+                                            </form>
+                                        <?php else: ?>
+                                            <span class="text-muted small">View Only</span>
+                                        <?php endif; ?>
                                     </td>
                                 </tr>
 

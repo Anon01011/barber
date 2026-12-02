@@ -69,15 +69,17 @@
     <link rel="stylesheet" href="<?php echo e(asset('css/impersonation.css')); ?>">
 
     <style>
-        /* Universal Gap Elimination Across All Screens */
+        /* Consistent Top Spacing (Preserves explicit dashboard & utility padding) */
         .main-content {
             padding-top: 0 !important;
         }
 
-        .main-content > .container-fluid,
-        .main-content > .container-fluid.py-4,
-        .main-content > .container-fluid.py-3 {
-            padding-top: 0 !important;
+        :where(.main-content > .container-fluid) {
+            padding-top: 1.25rem;
+        }
+
+        .main-content > .container-fluid.admin-dashboard-container {
+            padding-top: 0;
         }
 
         .filter-wrapper {
