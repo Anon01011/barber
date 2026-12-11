@@ -9,12 +9,12 @@
         <!-- Client Portal Welcome Banner -->
         <div class="row g-4 mb-3">
             <div class="col-12">
-                <div class="card border-0 shadow-sm text-white overflow-hidden position-relative" style="background: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #334155 100%); border-radius: 14px; border: 1px solid rgba(255,255,255,0.1) !important;">
+                <div class="card border-0 shadow-sm text-white overflow-hidden position-relative" style="background: linear-gradient(135deg, var(--theme-gradient-start, #0f172a) 0%, var(--theme-sidebar, #1e293b) 50%, var(--theme-gradient-end, #334155) 100%); border-radius: 14px; border: 1px solid var(--theme-border, rgba(255,255,255,0.1)) !important;">
                     <div class="card-body p-4 position-relative" style="z-index: 2;">
                         <div class="row align-items-center g-3">
                             <div class="col-md-7">
                                 <div class="d-flex align-items-center mb-1">
-                                    <span class="badge px-2 py-1 rounded-pill fw-semibold text-uppercase me-2" style="background: rgba(197, 168, 128, 0.2); color: #c5a880; font-size: 0.7rem; letter-spacing: 0.5px;">
+                                    <span class="badge px-2 py-1 rounded-pill fw-semibold text-uppercase me-2" style="background: rgba(255, 255, 255, 0.16); color: var(--theme-text-on-primary, #ffffff); font-size: 0.7rem; letter-spacing: 0.5px;">
                                         <i class="fas fa-user-circle me-1"></i> Client Portal
                                     </span>
                                     <span class="text-white-50 small">{{ $salon?->name ?? auth()->user()?->salon?->name ?? 'Salon' }}</span>
@@ -35,7 +35,7 @@
                         </div>
                     </div>
                     <!-- Background ambient glow -->
-                    <div class="position-absolute" style="top: -40px; right: -40px; width: 180px; height: 180px; background: rgba(197, 168, 128, 0.12); border-radius: 50%; pointer-events: none; filter: blur(35px);"></div>
+                    <div class="position-absolute" style="top: -40px; right: -40px; width: 180px; height: 180px; background: var(--theme-accent-light, rgba(197, 168, 128, 0.12)); border-radius: 50%; pointer-events: none; filter: blur(35px);"></div>
                 </div>
             </div>
         </div>
@@ -115,7 +115,7 @@
             @if(!empty($hasLoyalty))
             <div class="col-12">
                 <div class="card border-0 shadow-sm text-white overflow-hidden loyalty-hero"
-                    style="background: linear-gradient(135deg, #0b0f17 0%, #1a2232 50%, #0f172a 100%) !important; border-radius: 14px; border: 1px solid rgba(197,168,128,0.3) !important;">
+                    style="background: linear-gradient(135deg, var(--theme-gradient-start, #0b0f17) 0%, var(--theme-gradient-end, #1a2232) 50%, var(--theme-primary, #0f172a) 100%) !important; border-radius: 14px; border: 1px solid var(--theme-border, rgba(197,168,128,0.3)) !important;">
                     <div class="card-body p-4">
                         <div class="row align-items-center">
                             <div class="col-md-7">

@@ -135,7 +135,7 @@
         div.swal2-popup.swal2-luxury .swal2-title {
             font-family: 'Outfit', sans-serif !important;
             font-weight: 700 !important;
-            color: #0b0f17 !important;
+            color: var(--theme-primary, #0b0f17) !important;
             font-size: 1.35rem !important;
         }
         div.swal2-popup.swal2-luxury .swal2-html-container {
@@ -144,12 +144,12 @@
             line-height: 1.55 !important;
         }
         div.swal2-popup.swal2-luxury .swal2-confirm {
-            background: linear-gradient(135deg, #0b0f17 0%, #1e293b 100%) !important;
-            color: #c5a880 !important;
+            background: linear-gradient(135deg, var(--theme-accent, #c5a880) 0%, var(--theme-accent-hover, #b38e5d) 100%) !important;
+            color: var(--theme-text-on-accent, #ffffff) !important;
             border-radius: 10px !important;
             font-weight: 700 !important;
             padding: 0.65rem 1.75rem !important;
-            box-shadow: 0 4px 12px rgba(11, 15, 23, 0.2) !important;
+            box-shadow: 0 4px 12px var(--theme-accent-light, rgba(11, 15, 23, 0.2)) !important;
         }
     </style>
 @endpush

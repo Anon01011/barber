@@ -230,10 +230,10 @@
     <div class="modal fade" id="confirmGenerateAlertsModal" tabindex="-1" aria-labelledby="confirmGenerateAlertsModalLabel" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
-                <div class="modal-header border-0 py-3 px-4 text-white" style="background: linear-gradient(135deg, #0b0f17 0%, #1a2232 100%);">
+                <div class="modal-header border-0 py-3 px-4 text-white" style="background: linear-gradient(135deg, var(--theme-gradient-start, #0b0f17) 0%, var(--theme-gradient-end, #1a2232) 100%);">
                     <div class="d-flex align-items-center">
-                        <div class="p-2 rounded-3 me-3 d-flex align-items-center justify-content-center" style="background: rgba(197, 168, 128, 0.2); width: 40px; height: 40px;">
-                            <i class="fas fa-bell" style="color: #c5a880; font-size: 18px;"></i>
+                        <div class="p-2 rounded-3 me-3 d-flex align-items-center justify-content-center" style="background: rgba(255, 255, 255, 0.16); width: 40px; height: 40px;">
+                            <i class="fas fa-bell" style="color: var(--theme-text-on-primary, #ffffff); font-size: 18px;"></i>
                         </div>
                         <div>
                             <h5 class="modal-title fw-bold mb-0 text-white" id="confirmGenerateAlertsModalLabel" style="font-size: 16px;">Generate Stock Alerts</h5>

@@ -392,7 +392,7 @@
         .btn-primary:focus,
         .btn-luxury:hover,
         .btn-luxury:focus {
-            background: linear-gradient(135deg, var(--theme-accent-hover, #b38e5d) 0%, #9e7a4b 100%) !important;
+            background: linear-gradient(135deg, var(--theme-accent-hover, #b38e5d) 0%, var(--theme-primary, #9e7a4b) 100%) !important;
             border-color: var(--theme-accent-hover, #b38e5d) !important;
             color: var(--theme-text-on-accent, #ffffff) !important;
             box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
@@ -411,35 +411,42 @@
         .btn-luxury-outline:focus {
             background: linear-gradient(135deg, var(--theme-accent, #c5a880) 0%, var(--theme-accent-hover, #b38e5d) 100%) !important;
             border-color: var(--theme-accent, #c5a880) !important;
-            color: #ffffff !important;
-            box-shadow: 0 4px 10px rgba(197, 168, 128, 0.25);
+            color: var(--theme-text-on-accent, #ffffff) !important;
+            box-shadow: 0 4px 10px var(--theme-accent-light, rgba(197, 168, 128, 0.25));
             transform: translateY(-1px);
         }
         .btn-luxury-dark {
-            background: linear-gradient(135deg, #0b0f17 0%, #1a2232 100%) !important;
-            border: 1px solid rgba(197, 168, 128, 0.35) !important;
-            color: #ffffff !important;
-            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
-            font-weight: 500;
+            background: linear-gradient(135deg, var(--theme-gradient-start, #0b0f17) 0%, var(--theme-gradient-end, #1a2232) 100%) !important;
+            border: 1px solid var(--theme-border, rgba(197, 168, 128, 0.35)) !important;
+            color: var(--theme-text-on-primary, #ffffff) !important;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+            font-weight: 600;
         }
         .btn-luxury-dark:hover,
         .btn-luxury-dark:focus {
-            background: linear-gradient(135deg, #141b27 0%, #243045 100%) !important;
+            background: linear-gradient(135deg, var(--theme-primary, #141b27) 0%, var(--theme-accent-hover, #243045) 100%) !important;
             border-color: var(--theme-accent, #c5a880) !important;
-            color: var(--theme-accent, #c5a880) !important;
+            color: var(--theme-text-on-primary, #ffffff) !important;
             transform: translateY(-1px);
         }
+        .theme-pill-active,
+        .nav-pills .nav-link.active.theme-pill-active {
+            background: linear-gradient(135deg, var(--theme-gradient-start, #0b0f17) 0%, var(--theme-accent, #c5a880) 100%) !important;
+            color: var(--theme-text-on-primary, #ffffff) !important;
+            border-color: transparent !important;
+            box-shadow: 0 3px 10px var(--theme-accent-light, rgba(15, 23, 42, 0.2));
+        }
         .btn-luxury-ghost {
-            background: rgba(197, 168, 128, 0.12) !important;
+            background: var(--theme-accent-light, rgba(197, 168, 128, 0.12)) !important;
             border: 1px solid transparent !important;
             color: var(--theme-accent, #c5a880) !important;
             font-weight: 500;
         }
         .btn-luxury-ghost:hover,
         .btn-luxury-ghost:focus {
-            background: rgba(197, 168, 128, 0.22) !important;
+            background: var(--theme-accent-light, rgba(197, 168, 128, 0.22)) !important;
             color: var(--theme-accent-hover, #b38e5d) !important;
-            border-color: rgba(197, 168, 128, 0.3) !important;
+            border-color: var(--theme-accent, rgba(197, 168, 128, 0.3)) !important;
         }
         .btn-outline-secondary,
         .btn-secondary,
@@ -468,17 +475,18 @@
         }
         .form-check-input:focus {
             border-color: var(--theme-accent, #c5a880) !important;
-            box-shadow: 0 0 0 0.2rem rgba(197, 168, 128, 0.25) !important;
+            box-shadow: 0 0 0 0.2rem var(--theme-accent-light, rgba(197, 168, 128, 0.25)) !important;
         }
         .form-control:focus,
         .form-select:focus {
             border-color: var(--theme-accent, #c5a880) !important;
-            box-shadow: 0 0 0 0.2rem rgba(197, 168, 128, 0.2) !important;
+            box-shadow: 0 0 0 0.2rem var(--theme-accent-light, rgba(197, 168, 128, 0.2)) !important;
         }
     </style>
     <script>
         (function () {
             try {
+                const allPalettes = @json(\App\Services\SettingsService::themePalettes());
                 const colorMap = {
                     'luxury': '#0b0f17',
                     'barber': '#B45309',
@@ -493,13 +501,26 @@
 
                 // Client-side override
                 const savedColor = localStorage.getItem('salon_theme_color') || serverColor;
+                const palette = allPalettes[savedColor] || allPalettes[serverColor] || allPalettes['luxury'];
+                const colorHex = colorMap[savedColor] || (palette && palette.sidebar) || colorMap['luxury'];
 
-                const colorHex = colorMap[savedColor] || colorMap['luxury'];
-
-                // Inject style immediately to prevent FOUC
+                // Inject style immediately to prevent FOUC and keep :root CSS vars synced
                 const style = document.createElement('style');
                 style.id = 'theme-css-override';
                 style.innerHTML = `
+                    :root {
+                        --theme-primary: ${palette.primary};
+                        --theme-accent: ${palette.accent};
+                        --theme-accent-hover: ${palette.accent_hover};
+                        --theme-accent-light: ${palette.accent_light};
+                        --theme-sidebar: ${colorHex};
+                        --theme-surface: ${palette.surface};
+                        --theme-border: ${palette.border};
+                        --theme-text-on-primary: ${palette.text_on_primary || '#ffffff'};
+                        --theme-text-on-accent: ${palette.text_on_accent || '#ffffff'};
+                        --theme-gradient-start: ${palette.gradient_start || palette.primary};
+                        --theme-gradient-end: ${palette.gradient_end || palette.sidebar};
+                    }
                     #sidebar { background: ${colorHex} !important; background-color: ${colorHex} !important; transition: none !important; }
                     .sidebar { background: ${colorHex} !important; background-color: ${colorHex} !important; }
                 `;

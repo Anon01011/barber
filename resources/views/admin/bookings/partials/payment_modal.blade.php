@@ -3,7 +3,7 @@
     <div class="modal-dialog modal-dialog-centered modal-md">
         <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
             <div class="modal-header border-0 p-4 text-white"
-                style="background: linear-gradient(135deg, #0b0f17 0%, #1a2232 100%); border-bottom: 1.5px solid rgba(197, 168, 128, 0.35) !important;">
+                style="background: linear-gradient(135deg, var(--theme-gradient-start, #0b0f17) 0%, var(--theme-gradient-end, #1a2232) 100%); border-bottom: 1.5px solid var(--theme-border, rgba(197, 168, 128, 0.35)) !important;">
                 <div>
                     <h5 class="modal-title fw-bold mb-0 text-white" id="paymentModalLabel">
                         <i class="fas fa-wallet me-2" style="color: var(--theme-accent, #c5a880);"></i>Complete Payment

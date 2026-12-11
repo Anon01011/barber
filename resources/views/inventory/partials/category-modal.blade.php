@@ -4,17 +4,17 @@
         <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden" style="background: #ffffff;">
             <!-- Modal Header -->
             <div class="modal-header border-0 py-3 px-4 text-white"
-                style="background: linear-gradient(135deg, #0b0f17 0%, #1a2232 100%); border-bottom: 1px solid rgba(197, 168, 128, 0.25) !important;">
+                style="background: linear-gradient(135deg, var(--theme-gradient-start, #0b0f17) 0%, var(--theme-gradient-end, #1a2232) 100%); border-bottom: 1px solid var(--theme-border, rgba(197, 168, 128, 0.25)) !important;">
                 <div class="d-flex align-items-center">
                     <div class="me-3 p-2 rounded-2 d-flex align-items-center justify-content-center"
-                        style="background: rgba(197, 168, 128, 0.18); width: 36px; height: 36px;">
-                        <i class="fas fa-tags" style="color: #c5a880; font-size: 16px;"></i>
+                        style="background: rgba(255, 255, 255, 0.16); width: 36px; height: 36px; border: 1px solid rgba(255, 255, 255, 0.25);">
+                        <i class="fas fa-tags" style="color: var(--theme-text-on-primary, #ffffff); font-size: 16px;"></i>
                     </div>
                     <div>
                         <h6 class="modal-title fw-bold mb-0 text-white" id="addCategoryModalLabel" style="font-size: 15px;">
                             New Inventory Category
                         </h6>
-                        <small style="color: #94a3b8; font-size: 11px;">Create a product or consumable category</small>
+                        <small style="color: rgba(255, 255, 255, 0.78); font-size: 11px;">Create a product or consumable category</small>
                     </div>
                 </div>
                 <button type="button" class="btn-close btn-close-white btn-sm" data-bs-dismiss="modal" aria-label="Close"></button>
@@ -70,9 +70,8 @@
                     <button type="button" class="btn btn-light rounded-pill px-3 py-1.5 small fw-semibold" data-bs-dismiss="modal">
                         Cancel
                     </button>
-                    <button type="submit" class="btn btn-dark rounded-pill px-4 py-1.5 small fw-semibold" id="categorySubmitBtn"
-                        style="background: #0f172a; border-color: #0f172a;">
-                        <i class="fas fa-plus me-1 text-warning"></i>
+                    <button type="submit" class="btn btn-primary rounded-pill px-4 py-1.5 small fw-semibold" id="categorySubmitBtn">
+                        <i class="fas fa-plus me-1"></i>
                         <span>Create Category</span>
                     </button>
                 </div>

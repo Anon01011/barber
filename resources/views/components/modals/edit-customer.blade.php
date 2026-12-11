@@ -17,8 +17,8 @@
     }
 
     #editCustomerModal .modal-header {
-        background: linear-gradient(135deg, #0b0f17 0%, #1e2638 50%, #0f172a 100%);
-        border-bottom: 1px solid rgba(197, 168, 128, 0.3) !important;
+        background: linear-gradient(135deg, var(--theme-gradient-start, #0b0f17) 0%, var(--theme-gradient-end, #1e2638) 100%);
+        border-bottom: 1px solid var(--theme-border, rgba(197, 168, 128, 0.3)) !important;
         padding: 1.25rem 1.75rem;
         position: relative;
     }

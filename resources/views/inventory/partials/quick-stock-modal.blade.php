@@ -2,10 +2,10 @@
 <div class="modal fade" id="quickStockModal" tabindex="-1" aria-labelledby="quickStockModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
-            <div class="modal-header border-0 bg-dark text-white py-3 px-4">
+            <div class="modal-header border-0 text-white py-3 px-4" style="background: linear-gradient(135deg, var(--theme-gradient-start, #0b0f17) 0%, var(--theme-gradient-end, #1a2232) 100%);">
                 <div class="d-flex align-items-center">
                     <div class="rounded-3 p-2 bg-white bg-opacity-10 me-3">
-                        <i class="fas fa-dolly fa-sm text-warning"></i>
+                        <i class="fas fa-dolly fa-sm text-white"></i>
                     </div>
                     <div>
                         <h6 class="modal-title fw-bold mb-0 text-white" id="quickStockModalLabel">Adjust Stock Level</h6>
@@ -82,7 +82,7 @@
 
                 <div class="modal-footer border-0 p-3 pt-0">
                     <button type="button" class="btn btn-light rounded-pill px-3" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-dark rounded-pill px-4">Save Adjustment</button>
+                    <button type="submit" class="btn btn-primary rounded-pill px-4">Save Adjustment</button>
                 </div>
             </form>
         </div>

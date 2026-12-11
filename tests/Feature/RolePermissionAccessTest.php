@@ -881,17 +881,40 @@ class RolePermissionAccessTest extends TestCase
         ];
 
         $first = $this->actingAs($salonAdmin)
-            ->postJson("/{$this->salon->slug}/admin/pos", $payload)
+            ->postJson("/{$this->salon->slug}/admin/pos/store", $payload)
             ->assertOk()
             ->assertJsonPath('success', true);
 
         $second = $this->actingAs($salonAdmin)
-            ->postJson("/{$this->salon->slug}/admin/pos", $payload)
+            ->postJson("/{$this->salon->slug}/admin/pos/store", $payload)
             ->assertOk()
             ->assertJsonPath('success', true)
             ->assertJsonPath('idempotent_replay', true);
 
         $this->assertSame($first->json('sale.id'), $second->json('sale.id'));
         $this->assertSame(1, \App\Models\PosSale::where('salon_id', $this->salon->id)->count());
+    }
+
+    public function test_inventory_uses_configured_salon_theme_colors_instead_of_dark_defaults(): void
+    {
+        $salonAdmin = $this->createSalonUserWithRole('salon_admin');
+        app(\App\Services\SettingsService::class)->set('theme_color', 'purple', $this->salon->id);
+
+        $response = $this->actingAs($salonAdmin)
+            ->get("/{$this->salon->slug}/admin/inventory")
+            ->assertOk();
+
+        // Purple palette CSS custom properties and client override sync are rendered
+        $response->assertSee('--theme-primary: #4c1d95;', false);
+        $response->assertSee('--theme-accent: #8b5cf6;', false);
+        $response->assertSee('allPalettes', false);
+
+        // Inventory controls & modals use dynamic theme classes/variables instead of hardcoded dark styling
+        $response->assertSee('btn btn-primary btn-sm rounded-pill', false);
+        $response->assertSee('active theme-pill-active text-white', false);
+        $response->assertSee('var(--theme-gradient-start, #0b0f17)', false);
+        $response->assertDontSee('btn btn-dark btn-sm rounded-pill', false);
+        $response->assertDontSee('active bg-dark text-white', false);
+        $response->assertDontSee('background: #0f172a !important;', false);
     }
 }

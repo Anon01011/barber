@@ -6,11 +6,11 @@
         <!-- Welcome Section -->
         <div class="row mb-4">
             <div class="col-12">
-                <div class="card border-0 shadow-sm text-white overflow-hidden position-relative" style="background: linear-gradient(135deg, #0b0f17 0%, #1a2232 100%); border-radius: 14px; border: 1px solid rgba(197, 168, 128, 0.25) !important;">
+                <div class="card border-0 shadow-sm text-white overflow-hidden position-relative" style="background: linear-gradient(135deg, var(--theme-gradient-start, #0b0f17) 0%, var(--theme-gradient-end, #1a2232) 100%); border-radius: 14px; border: 1px solid var(--theme-border, rgba(197, 168, 128, 0.25)) !important;">
                     <div class="card-body p-4 p-md-5 position-relative z-index-2">
                         <div class="row align-items-center">
                             <div class="col-lg-7">
-                                <span class="badge px-3 py-1 mb-2 rounded-pill fw-semibold text-uppercase" style="background: rgba(197, 168, 128, 0.15); color: #c5a880; font-size: 11px; letter-spacing: 0.5px;">Staff Workspace</span>
+                                <span class="badge px-3 py-1 mb-2 rounded-pill fw-semibold text-uppercase" style="background: rgba(255, 255, 255, 0.16); color: var(--theme-text-on-primary, #ffffff); font-size: 11px; letter-spacing: 0.5px;">Staff Workspace</span>
                                 <h2 class="display-6 fw-bold mb-2 text-white">Welcome back, {{ Auth::user()->name }}!</h2>
                                 <p class="lead mb-0 opacity-90" style="color: #cbd5e1; font-size: 1rem;">Here is what is scheduled for your day ahead.</p>
                             </div>
@@ -47,7 +47,7 @@
         <!-- Employee Performance & Earned Points Banner -->
         <div class="row mb-4">
             <div class="col-12">
-                <div class="card border-0 shadow-sm overflow-hidden" style="background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%); border-radius: 12px; border-left: 5px solid #eab308 !important;">
+                <div class="card border-0 shadow-sm overflow-hidden" style="background: linear-gradient(135deg, var(--theme-gradient-start, #1e293b) 0%, var(--theme-primary, #0f172a) 100%); border-radius: 12px; border-left: 5px solid var(--theme-accent, #eab308) !important;">
                     <div class="card-body p-4">
                         <div class="row align-items-center">
                             <div class="col-md-7">

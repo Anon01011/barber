@@ -213,7 +213,7 @@
                                 <h6 class="fw-bold text-dark mb-1">No Products Found</h6>
                                 <p class="text-muted small mb-3">No products match your current filters or search term.</p>
                                 @can('inventory.create')
-                                    <button class="btn btn-dark btn-sm rounded-pill px-3" data-bs-toggle="modal" data-bs-target="#addInventoryModal">
+                                    <button class="btn btn-primary btn-sm rounded-pill px-3" data-bs-toggle="modal" data-bs-target="#addInventoryModal">
                                         <i class="fas fa-plus me-1"></i> Add First Product
                                     </button>
                                 @endcan

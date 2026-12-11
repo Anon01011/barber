@@ -443,11 +443,11 @@ class SettingsService
     }
 
     /**
-     * Get theme color map with primary and accent hex codes
+     * Get all built-in theme palettes keyed by theme slug.
      */
-    public function getThemePalette(?int $salonId = null): array
+    public static function themePalettes(): array
     {
-        $palettes = [
+        return [
             'luxury' => [
                 'primary'         => '#0b0f17', // Obsidian Black
                 'accent'          => '#c5a880', // Champagne Gold
@@ -533,7 +533,14 @@ class SettingsService
                 'name'            => 'Emerald Green',
             ],
         ];
+    }
 
+    /**
+     * Get theme color map with primary and accent hex codes
+     */
+    public function getThemePalette(?int $salonId = null): array
+    {
+        $palettes = static::themePalettes();
         $currentTheme = $this->getThemeColor($salonId);
         return $palettes[$currentTheme] ?? $palettes['luxury'];
     }

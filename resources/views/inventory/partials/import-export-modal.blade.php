@@ -2,16 +2,16 @@
 <div class="modal fade" id="importProductModal" tabindex="-1" aria-labelledby="importProductModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-lg modal-dialog-centered">
         <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
-            <div class="modal-header py-3 px-4 text-white" style="background: linear-gradient(135deg, #0b0f17 0%, #1a2232 100%); border-bottom: 1px solid rgba(197, 168, 128, 0.25);">
+            <div class="modal-header py-3 px-4 text-white" style="background: linear-gradient(135deg, var(--theme-gradient-start, #0b0f17) 0%, var(--theme-gradient-end, #1a2232) 100%); border-bottom: 1px solid var(--theme-border, rgba(197, 168, 128, 0.25));">
                 <div class="d-flex align-items-center">
-                    <div class="p-2 rounded-2 me-3 d-flex align-items-center justify-content-center" style="background: rgba(197, 168, 128, 0.15); width: 34px; height: 34px;">
-                        <i class="fas fa-file-import" style="color: #c5a880; font-size: 15px;"></i>
+                    <div class="p-2 rounded-2 me-3 d-flex align-items-center justify-content-center" style="background: rgba(255, 255, 255, 0.16); width: 34px; height: 34px; border: 1px solid rgba(255, 255, 255, 0.25);">
+                        <i class="fas fa-file-import" style="color: var(--theme-text-on-primary, #ffffff); font-size: 15px;"></i>
                     </div>
                     <div>
                         <h6 class="modal-title fw-bold mb-0 text-white" id="importProductModalLabel" style="font-size: 15px;">
                             Import Products & Consumables via CSV
                         </h6>
-                        <small style="color: #94a3b8; font-size: 11px;">Upload your product catalog or backbar consumables</small>
+                        <small style="color: rgba(255, 255, 255, 0.78); font-size: 11px;">Upload your product catalog or backbar consumables</small>
                     </div>
                 </div>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>

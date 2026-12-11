@@ -59,19 +59,19 @@
 <div class="modal fade" id="editInventoryModal" tabindex="-1" aria-labelledby="editInventoryModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable" style="max-height: calc(100vh - 2.5rem);">
         <div class="modal-content border-0 shadow-2xl rounded-4 overflow-hidden d-flex flex-column" style="background: #ffffff; max-height: calc(100vh - 2.5rem); height: 100%;">
-            <!-- Modal Header with Dark Luxury Gradient -->
+            <!-- Modal Header with Dynamic Theme Gradient -->
             <div class="modal-header border-0 py-3.5 px-4 text-white flex-shrink-0"
-                style="background: linear-gradient(135deg, #0b0f17 0%, #1a2232 100%); border-bottom: 1px solid rgba(197, 168, 128, 0.25) !important;">
+                style="background: linear-gradient(135deg, var(--theme-gradient-start, #0b0f17) 0%, var(--theme-gradient-end, #1a2232) 100%); border-bottom: 1px solid var(--theme-border, rgba(197, 168, 128, 0.25)) !important;">
                 <div class="d-flex align-items-center">
                     <div class="modal-badge-icon me-3 p-2 rounded-3 d-flex align-items-center justify-content-center"
-                        style="background: rgba(197, 168, 128, 0.18); width: 40px; height: 40px; border: 1px solid rgba(197, 168, 128, 0.35);">
-                        <i class="fas fa-edit" style="color: #c5a880; font-size: 18px;"></i>
+                        style="background: rgba(255, 255, 255, 0.16); width: 40px; height: 40px; border: 1px solid rgba(255, 255, 255, 0.28);">
+                        <i class="fas fa-edit" style="color: var(--theme-text-on-primary, #ffffff); font-size: 18px;"></i>
                     </div>
                     <div>
                         <h5 class="modal-title fw-bold mb-0 text-white" id="editInventoryModalLabel" style="font-size: 17px; letter-spacing: -0.2px;">
                             Edit Product
                         </h5>
-                        <small style="color: #94a3b8; font-size: 12px;">Update product catalog details, classification, pricing, packaging and stock levels</small>
+                        <small style="color: rgba(255, 255, 255, 0.78); font-size: 12px;">Update product catalog details, classification, pricing, packaging and stock levels</small>
                     </div>
                 </div>
                 <button type="button" class="btn-close btn-close-white btn-sm" data-bs-dismiss="modal" aria-label="Close"></button>
@@ -84,7 +84,7 @@
                 <!-- Interactive Progress Line -->
                 <div class="progress flex-shrink-0" style="height: 3px; border-radius: 0; background: #e2e8f0;">
                     <div class="progress-bar" role="progressbar" id="editFormProgress"
-                        style="width: 25%; background: linear-gradient(90deg, #5b5fc7, #10b981); transition: width 0.3s ease;"
+                        style="width: 25%; background: linear-gradient(90deg, var(--theme-primary, #5b5fc7), var(--theme-accent, #10b981)); transition: width 0.3s ease;"
                         aria-valuenow="25" aria-valuemin="0" aria-valuemax="100"></div>
                 </div>
 
@@ -545,12 +545,12 @@
     }
     #editInventoryModal .product-tabs-nav .nav-link:hover:not(.active) {
         background: #e2e8f0;
-        color: #0f172a !important;
+        color: var(--theme-primary, #0f172a) !important;
     }
     #editInventoryModal .product-tabs-nav .nav-link.active {
-        background: #0f172a !important;
-        color: #ffffff !important;
-        box-shadow: 0 4px 14px rgba(15, 23, 42, 0.25);
+        background: linear-gradient(135deg, var(--theme-gradient-start, #0f172a) 0%, var(--theme-accent, #1e293b) 100%) !important;
+        color: var(--theme-text-on-primary, #ffffff) !important;
+        box-shadow: 0 4px 14px var(--theme-accent-light, rgba(15, 23, 42, 0.25));
     }
 </style>
 

@@ -29,9 +29,9 @@
             background: rgba(197, 168, 128, 0.05);
         }
         .plan-locked-card {
-            background: linear-gradient(135deg, #0b0f17 0%, #1e293b 100%);
+            background: linear-gradient(135deg, var(--theme-gradient-start, #0b0f17) 0%, var(--theme-gradient-end, #1e293b) 100%);
             border-radius: 20px;
-            border: 1px solid rgba(197, 168, 128, 0.35);
+            border: 1px solid var(--theme-border, rgba(197, 168, 128, 0.35));
             color: #ffffff;
             padding: 3rem 2rem;
             text-align: center;

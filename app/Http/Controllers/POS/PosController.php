@@ -1018,7 +1018,7 @@ class PosController extends Controller
 
                         // Get customer's active membership for discount application
                         $customerMembership = null;
-                        if ($validated['customer_id']) {
+                        if (!empty($validated['customer_id'])) {
                             $customerMembership = CustomerMembership::active()
                                 ->where('customer_id', $validated['customer_id'])
                                 ->with('membership.services', 'membership.inventoryItems')

@@ -10,15 +10,15 @@
                     $baseQuery = request()->except('page');
                 @endphp
                 <a href="{{ route('admin.inventory.index', array_merge($baseQuery, ['type' => null, 'status' => null])) }}" 
-                    class="nav-link rounded-pill py-1 px-3 small fw-semibold {{ empty($currentType) && empty($currentStatus) ? 'active bg-dark text-white' : 'text-muted bg-light' }}">
+                    class="nav-link rounded-pill py-1 px-3 small fw-semibold {{ empty($currentType) && empty($currentStatus) ? 'active theme-pill-active text-white' : 'text-muted bg-light' }}">
                     <i class="fas fa-boxes me-1"></i> All Products
                 </a>
                 <a href="{{ route('admin.inventory.index', array_merge($baseQuery, ['type' => 'retail', 'status' => null])) }}" 
-                    class="nav-link rounded-pill py-1 px-3 small fw-semibold {{ $currentType === 'retail' ? 'active bg-dark text-white' : 'text-muted bg-light' }}">
+                    class="nav-link rounded-pill py-1 px-3 small fw-semibold {{ $currentType === 'retail' ? 'active theme-pill-active text-white' : 'text-muted bg-light' }}">
                     <i class="fas fa-shopping-bag me-1"></i> Retail Shelves
                 </a>
                 <a href="{{ route('admin.inventory.index', array_merge($baseQuery, ['type' => 'consumable', 'status' => null])) }}" 
-                    class="nav-link rounded-pill py-1 px-3 small fw-semibold {{ $currentType === 'consumable' ? 'active bg-dark text-white' : 'text-muted bg-light' }}">
+                    class="nav-link rounded-pill py-1 px-3 small fw-semibold {{ $currentType === 'consumable' ? 'active theme-pill-active text-white' : 'text-muted bg-light' }}">
                     <i class="fas fa-flask me-1"></i> Backbar / In-Service
                 </a>
                 <a href="{{ route('admin.inventory.index', array_merge($baseQuery, ['status' => 'low', 'type' => null])) }}" 
@@ -81,7 +81,7 @@
             @endif
 
             <div class="col-12 col-md-auto ms-auto d-flex gap-2">
-                <button type="submit" class="btn btn-dark btn-sm rounded-3 px-3">
+                <button type="submit" class="btn btn-primary btn-sm rounded-3 px-3">
                     <i class="fas fa-filter me-1"></i> Filter
                 </button>
                 @if(request()->has('search') || request()->has('category') || request()->has('status') || request()->has('branch') || request()->has('type'))
