@@ -724,7 +724,28 @@ class PosController extends Controller
             'payment_method' => 'nullable|string|in:cash,card,online,other,mixed,none,package',
             'tendered_amount' => 'nullable|numeric|min:0',
             'change_amount' => 'nullable|numeric|min:0',
+            'idempotency_key' => 'nullable|string|max:100',
         ]);
+
+        if (!empty($validated['idempotency_key'])) {
+            $idempotencyCacheKey = 'pos_sale_idempotency_' . $salonId . '_' . $validated['idempotency_key'];
+            $existingSaleId = \Illuminate\Support\Facades\Cache::get($idempotencyCacheKey);
+            if ($existingSaleId) {
+                $existingSale = PosSale::where('id', $existingSaleId)
+                    ->where('salon_id', $salonId)
+                    ->where('status', '!=', 'voided')
+                    ->first();
+                if ($existingSale) {
+                    return response()->json([
+                        'success' => true,
+                        'idempotent_replay' => true,
+                        'message' => 'Sale completed successfully',
+                        'sale' => $existingSale->load(['items.item', 'customer', 'employee']),
+                        'receipt_url' => route('admin.pos.receipt', $existingSale->id),
+                    ]);
+                }
+            }
+        }
 
         // Enforce customer selection for package and membership purchases (ISSUE-01)
         $hasPackageOrMembership = collect($validated['items'])->contains(function ($item) {
@@ -2380,6 +2401,11 @@ class PosController extends Controller
                             } catch (\Exception $e) {
                                 \Log::error('Failed to send WhatsApp receipt: ' . $e->getMessage());
                             }
+                        }
+
+                        if (!empty($validated['idempotency_key'])) {
+                            $idempotencyCacheKey = 'pos_sale_idempotency_' . $salonId . '_' . $validated['idempotency_key'];
+                            \Illuminate\Support\Facades\Cache::put($idempotencyCacheKey, $sale->id, now()->addMinutes(10));
                         }
 
                         // Return success response with sale details

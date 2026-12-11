@@ -866,6 +866,7 @@
                             <form id="bookingForm" class="needs-validation" novalidate>
                                 @csrf
                                 <input type="hidden" id="booking_id" name="booking_id">
+                                <input type="hidden" id="booking_group_id" name="booking_group_id">
 
                                 <div class="row g-3">
                                     <!-- Customer Selection -->

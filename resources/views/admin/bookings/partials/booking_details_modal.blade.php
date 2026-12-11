@@ -71,12 +71,12 @@
                             </div>
 
                             <!-- Stylist -->
-                            <div class="row mb-3">
+                            <div class="row mb-3 align-items-center">
                                 <div class="col-4 text-muted fw-medium">Stylist / Staff :</div>
-                                <div class="col-8 fw-medium text-dark d-flex align-items-center flex-wrap gap-2" id="bookingStaffWrapper">
-                                    <span id="bookingStaff"></span>
+                                <div class="col-8 fw-medium text-dark d-flex align-items-center justify-content-between flex-wrap gap-2" id="bookingStaffWrapper">
+                                    <span id="bookingStaff" class="d-inline-flex align-items-center"></span>
                                     @can('bookings.edit')
-                                        <button type="button" class="btn btn-xs btn-outline-primary rounded-pill px-2.5 py-0.5 d-none" id="quickAssignStaffBtn" onclick="toggleStaffAssignDropdown()" style="font-size: 0.75rem;">
+                                        <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-2 py-1 d-none flex-shrink-0" id="quickAssignStaffBtn" onclick="toggleStaffAssignDropdown()" style="font-size: 0.75rem; line-height: 1.2;">
                                             <i class="fas fa-user-plus me-1"></i> Assign Staff
                                         </button>
                                     @endcan
@@ -84,16 +84,18 @@
                                 @can('bookings.edit')
                                     <!-- Quick Staff Assign Dropdown Container -->
                                     <div class="col-12 mt-2 d-none" id="staffAssignContainer">
-                                        <div class="p-2.5 rounded-3 bg-light border d-flex align-items-center gap-2">
-                                            <select class="form-select form-select-sm" id="assignStaffSelect">
+                                        <div class="p-2 rounded-3 bg-light border d-flex align-items-center flex-wrap flex-sm-nowrap gap-2">
+                                            <select class="form-select form-select-sm flex-grow-1" id="assignStaffSelect" style="min-width: 170px;">
                                                 <option value="">Choose Staff Member...</option>
                                             </select>
-                                            <button type="button" class="btn btn-sm btn-primary rounded-pill px-3 text-nowrap" id="confirmAssignStaffBtn" onclick="submitStaffAssignment()">
-                                                <i class="fas fa-check me-1"></i> Save
-                                            </button>
-                                            <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-2" onclick="toggleStaffAssignDropdown()">
-                                                Cancel
-                                            </button>
+                                            <div class="d-flex align-items-center gap-2 flex-shrink-0">
+                                                <button type="button" class="btn btn-sm btn-primary rounded-pill px-3 text-nowrap" id="confirmAssignStaffBtn" onclick="submitStaffAssignment()">
+                                                    <i class="fas fa-check me-1"></i> Save
+                                                </button>
+                                                <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-2 text-nowrap" onclick="toggleStaffAssignDropdown()">
+                                                    Cancel
+                                                </button>
+                                            </div>
                                         </div>
                                     </div>
                                 @endcan
@@ -150,20 +152,20 @@
                             <!-- Group Booking Services & Staff Breakdown -->
                             <div id="groupBookingSection" class="mt-3 p-3 rounded-3 d-none" style="background: rgba(124, 58, 237, 0.05); border: 1.5px solid rgba(124, 58, 237, 0.2);">
                                 <div class="d-flex align-items-center justify-content-between mb-2 flex-wrap gap-2">
-                                    <h6 class="mb-0 fw-bold d-flex align-items-center gap-1.5" style="color: #6d28d9; font-size: 0.88rem;">
+                                    <h6 class="mb-0 fw-bold d-flex align-items-center gap-2" style="color: #6d28d9; font-size: 0.88rem;">
                                         <i class="fas fa-users" style="font-size: 0.82rem;"></i> Group Booking — Services &amp; Assigned Staff
                                     </h6>
                                     <div class="d-flex align-items-center gap-2">
                                         @can('bookings.edit')
                                             <div id="groupBulkAssignContainer" class="d-none">
-                                                <select class="form-select form-select-sm py-0 px-2" id="groupBulkAssignSelect"
-                                                        style="font-size: 0.72rem; height: 26px; border-radius: 6px; border: 1px solid #c4b5fd; background: #fff;"
+                                                <select class="form-select form-select-sm py-1 px-2" id="groupBulkAssignSelect"
+                                                        style="font-size: 0.74rem; height: 28px; min-width: 175px; border-radius: 6px; border: 1px solid #c4b5fd; background-color: #fff;"
                                                         onchange="bulkAssignAllGroupServices(this.value)">
                                                     <option value="">Assign All Services To...</option>
                                                 </select>
                                             </div>
                                         @endcan
-                                        <span class="badge text-white rounded-pill px-2.5 py-1" style="background-color: #7c3aed;" id="groupTotalBadge"></span>
+                                        <span class="badge text-white rounded-pill px-2 py-1" style="background-color: #7c3aed;" id="groupTotalBadge"></span>
                                     </div>
                                 </div>
                                 <div class="table-responsive">
@@ -596,13 +598,13 @@
                             }
 
                             if (booking.staff && booking.staff.name) {
-                                staffEl.innerHTML = `<span class="badge bg-light text-dark border px-2.5 py-1"><i class="fas fa-user-tie me-1 text-primary"></i> ${booking.staff.name}</span>`;
+                                staffEl.innerHTML = `<span class="badge bg-light text-dark border px-2 py-1 d-inline-flex align-items-center"><i class="fas fa-user-tie me-1 text-primary"></i> ${booking.staff.name}</span>`;
                                 if (assignBtn) {
                                     assignBtn.classList.remove('d-none');
                                     assignBtn.innerHTML = '<i class="fas fa-edit me-1"></i> Reassign';
                                 }
                             } else {
-                                staffEl.innerHTML = `<span class="badge bg-warning text-dark"><i class="fas fa-exclamation-triangle me-1"></i> Unassigned</span>`;
+                                staffEl.innerHTML = `<span class="badge bg-warning text-dark px-2 py-1 d-inline-flex align-items-center"><i class="fas fa-exclamation-triangle me-1"></i> Unassigned</span>`;
                                 if (assignBtn) {
                                     assignBtn.classList.remove('d-none');
                                     assignBtn.innerHTML = '<i class="fas fa-user-plus me-1"></i> Assign Staff';
@@ -650,10 +652,10 @@
                                         let staffActionHtml = '';
                                         if (item.staff_name) {
                                             staffActionHtml = `
-                                                <div class="d-inline-flex align-items-center gap-1.5 flex-wrap">
-                                                    <span class="badge bg-light text-dark border px-2 py-0.5"><i class="fas fa-user-tie me-1 text-primary"></i>${item.staff_name}</span>
-                                                    ${canEditGroupStaff ? `<select class="form-select form-select-sm py-0 px-1 border-0 bg-transparent text-muted"
-                                                            style="font-size:0.7rem; height:22px; width:auto; cursor:pointer;"
+                                                <div class="d-flex align-items-center justify-content-between gap-2 flex-nowrap">
+                                                    <span class="badge bg-light text-dark border px-2 py-1 d-inline-flex align-items-center text-truncate" style="max-width: 140px;"><i class="fas fa-user-tie me-1 text-primary"></i><span class="text-truncate">${item.staff_name}</span></span>
+                                                    ${canEditGroupStaff ? `<select class="form-select form-select-sm flex-shrink-0"
+                                                            style="font-size:0.74rem; height:28px; width:126px; padding:0.15rem 1.65rem 0.15rem 0.5rem; border-radius:6px; border-color:#cbd5e1; background-color:#fff; color:#475569; cursor:pointer;"
                                                             title="Reassign Stylist"
                                                             onchange="window.assignGroupItemStaff(${item.id}, this.value, this)">
                                                         <option value="">Reassign...</option>
@@ -662,13 +664,13 @@
                                                 </div>`;
                                         } else {
                                             staffActionHtml = `
-                                                <div class="d-inline-flex align-items-center gap-1.5 flex-wrap">
-                                                    <span class="badge bg-warning text-dark"><i class="fas fa-exclamation-triangle me-1"></i>Unassigned</span>
-                                                    ${canEditGroupStaff ? `<select class="form-select form-select-sm py-0 px-2 border"
-                                                            style="font-size:0.72rem; height:25px; width:auto; border-color:#f59e0b; background:#fffbeb; font-weight:600; color:#92400e; border-radius:6px; cursor:pointer;"
+                                                <div class="d-flex align-items-center justify-content-between gap-2 flex-nowrap">
+                                                    <span class="badge bg-warning text-dark px-2 py-1 d-inline-flex align-items-center"><i class="fas fa-exclamation-triangle me-1"></i>Unassigned</span>
+                                                    ${canEditGroupStaff ? `<select class="form-select form-select-sm flex-shrink-0"
+                                                            style="font-size:0.74rem; height:28px; width:126px; padding:0.15rem 1.65rem 0.15rem 0.5rem; border-color:#f59e0b; background-color:#fffbeb; font-weight:600; color:#92400e; border-radius:6px; cursor:pointer;"
                                                             title="Assign staff to this service"
                                                             onchange="window.assignGroupItemStaff(${item.id}, this.value, this)">
-                                                        <option value="">+ Assign Staff...</option>
+                                                        <option value="">+ Assign Staff</option>
                                                         ${staffOptions}
                                                     </select>` : ''}
                                                 </div>`;
@@ -968,7 +970,7 @@
                     const selectedName = staffSelect.options[staffSelect.selectedIndex]?.textContent || 'Assigned';
                     const staffEl = document.getElementById('bookingStaff');
                     if (staffEl) {
-                        staffEl.innerHTML = `<span class="badge bg-light text-dark border px-2.5 py-1"><i class="fas fa-user-tie me-1 text-primary"></i> ${selectedName}</span>`;
+                        staffEl.innerHTML = `<span class="badge bg-light text-dark border px-2 py-1 d-inline-flex align-items-center"><i class="fas fa-user-tie me-1 text-primary"></i> ${selectedName}</span>`;
                     }
                     const assignBtn = document.getElementById('quickAssignStaffBtn');
                     if (assignBtn) {

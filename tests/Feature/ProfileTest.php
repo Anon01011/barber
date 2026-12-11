@@ -96,4 +96,42 @@ class ProfileTest extends TestCase
 
         $this->assertNotNull($user->fresh());
     }
+
+    public function test_phone_and_address_can_be_updated_in_profile(): void
+    {
+        $user = User::factory()->create();
+
+        $response = $this
+            ->actingAs($user)
+            ->patch('/profile', [
+                'name' => $user->name,
+                'email' => $user->email,
+                'phone' => '+97450433948',
+                'address' => 'Doha Corniche, Qatar',
+            ]);
+
+        $response
+            ->assertSessionHasNoErrors()
+            ->assertRedirect('/profile');
+
+        $user->refresh();
+        $this->assertSame('+97450433948', $user->phone);
+        $this->assertSame('Doha Corniche, Qatar', $user->address);
+    }
+
+    public function test_profile_edit_renders_isolated_phone_wrapper_and_auto_activates_saved_tab(): void
+    {
+        $user = User::factory()->create(['phone' => '+97450433948']);
+
+        $response = $this
+            ->actingAs($user)
+            ->withSession(['status' => 'profile-updated'])
+            ->get('/profile');
+
+        $response->assertOk();
+        $response->assertSee('profile-phone-wrapper', false);
+        $response->assertDontSee('class="form-control border-start-0 ps-0', false);
+        $response->assertSee('id="edit-tab"', false);
+        $response->assertSee('class="tab-pane fade show active" id="edit"', false);
+    }
 }

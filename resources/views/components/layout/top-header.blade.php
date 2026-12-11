@@ -467,10 +467,26 @@
                                         Subscription History
                                     </a>
                                 @endif
-                                <a href="{{ route('profile.edit') }}" class="user-dropdown-item">
-                                    <i class="fas fa-cog"></i>
-                                    Settings
-                                </a>
+                                @php
+                                    $headerSettingsUrl = null;
+                                    if ($headerUser?->hasRole('super_admin') && !session()->has('impersonator_id')) {
+                                        $headerSettingsUrl = route('admin.system-settings.index');
+                                    } elseif ($headerUser && $salonSlug) {
+                                        if ($headerUser->can('salon.manage_settings')) {
+                                            $headerSettingsUrl = route('admin.salon-settings.index', ['salon_slug' => $salonSlug]);
+                                        } elseif ($headerUser->can('salon.manage_email_settings')
+                                            && optional($headerUser->salon)->canUseFeature('Email Notifications')
+                                            && \App\Helpers\ModuleHelper::marketingEnabled()) {
+                                            $headerSettingsUrl = route('admin.saas.settings.mail', ['salon_slug' => $salonSlug]);
+                                        }
+                                    }
+                                @endphp
+                                @if($headerSettingsUrl)
+                                    <a href="{{ $headerSettingsUrl }}" class="user-dropdown-item">
+                                        <i class="fas fa-cog"></i>
+                                        Settings
+                                    </a>
+                                @endif
                                 <div class="dropdown-divider"></div>
                                 <a href="{{ route('logout') }}"
                                     onclick="event.preventDefault(); document.getElementById('logout-form').submit();"

@@ -680,8 +680,10 @@ class RoleController extends Controller
                 ], 403);
             }
 
-            $query = User::whereDoesntHave('roles', function ($query) use ($role) {
-                $query->where('roles.id', $role->id);
+            $query = User::whereDoesntHave('roles', function ($q) use ($role) {
+                if ($role->name !== 'customer') {
+                    $q->where('roles.name', '!=', 'customer');
+                }
             })
                 ->select('users.id', 'users.name', 'users.email');
 
@@ -758,6 +760,16 @@ class RoleController extends Controller
                     'status' => 'error',
                     'message' => 'User already has this role'
                 ], 422);
+            }
+
+            if ($role->name !== 'customer') {
+                $existingRole = $user->roles()->where('name', '!=', 'customer')->first();
+                if ($existingRole) {
+                    return response()->json([
+                        'status' => 'error',
+                        'message' => 'User already has the "' . $existingRole->name . '" role. Remove them from that role before assigning another.'
+                    ], 422);
+                }
             }
 
             $user->assignRole($role);

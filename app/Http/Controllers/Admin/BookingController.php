@@ -228,12 +228,13 @@ class BookingController extends Controller
                 'booking_group_id' => 'nullable',
                 'desired_time' => 'nullable|date_format:H:i'
             ]);
+            $timezone = $this->settingsService->get('timezone', config('app.timezone', 'UTC'), $salonId);
             $staffId = $validated['staff_id'];
-            $date = Carbon::parse($validated['date']);
+            $date = Carbon::parse($validated['date'], $timezone);
             // Get salon working hours as the base
             $salonStart = $this->settingsService->get('working_hours_start', '08:00', $salonId);
             $salonEnd = $this->settingsService->get('working_hours_end', '20:00', $salonId);
-            $slotDuration = (int) $this->settingsService->get('slot_duration', 30, $salonId);
+            $slotDuration = max(5, (int) $this->settingsService->get('slot_duration', 30, $salonId));
             $bufferTime = (int) $this->settingsService->get('appointment_buffer_time', 0, $salonId);
             $allowOverlapping = (bool) $this->settingsService->get('allow_overlapping_bookings', false, $salonId);
 
@@ -259,14 +260,19 @@ class BookingController extends Controller
             $isRegularWorking = $staffSchedule && $staffSchedule->is_working;
             $hasOvertime = $staffSchedule && $staffSchedule->allows_overtime && $staffSchedule->overtime_start && $staffSchedule->overtime_end;
 
-            // If staff is not working on this day (neither regular nor overtime), return empty
+            $scheduleNote = null;
+            // If staff is not working on this day (neither regular nor overtime), block new bookings,
+            // but allow salon fallback slots when editing an existing booking so time selection remains possible.
             if (!$staffSchedule || (!$isRegularWorking && !$hasOvertime)) {
-                return response()->json([
-                    'available_slots' => [],
-                    'blocked_slots' => [],
-                    'staff_working_hours' => null,
-                    'message' => 'Staff is not working on this day'
-                ]);
+                if (empty($validated['booking_id'])) {
+                    return response()->json([
+                        'available_slots' => [],
+                        'blocked_slots' => [],
+                        'staff_working_hours' => null,
+                        'message' => 'Staff is not working on this day'
+                    ]);
+                }
+                $scheduleNote = 'Staff is not scheduled on this day; showing salon hours.';
             }
 
 
@@ -288,7 +294,7 @@ class BookingController extends Controller
                 // Overtime only - use overtime hours directly
                 $workingStart = $staffSchedule->overtime_start;
                 $workingEnd = $staffSchedule->overtime_end;
-            } elseif ($staffSchedule->start_time && $staffSchedule->end_time) {
+            } elseif ($staffSchedule && $staffSchedule->start_time && $staffSchedule->end_time && $isRegularWorking) {
                 // Regular working (potentially with overtime)
                 $staffStart = $staffSchedule->start_time;
                 $staffEnd = $staffSchedule->end_time;
@@ -350,14 +356,8 @@ class BookingController extends Controller
             $existingBookings = $bookingsQuery->get();
 
             // Generate all possible time slots using salon's timezone
-            $timezone = $this->settingsService->get('timezone', config('app.timezone', 'UTC'), $salonId);
-
-            // Ensure time format includes seconds (H:i:s)
-            $workingStartFormatted = strlen($workingStart) === 5 ? $workingStart . ':00' : $workingStart;
-            $workingEndFormatted = strlen($workingEnd) === 5 ? $workingEnd . ':00' : $workingEnd;
-
-            $startTime = Carbon::createFromFormat('H:i:s', $workingStartFormatted, $timezone)->setDateFrom($date);
-            $endTime = Carbon::createFromFormat('H:i:s', $workingEndFormatted, $timezone)->setDateFrom($date);
+            $startTime = Carbon::parse($date->format('Y-m-d') . ' ' . $workingStart, $timezone);
+            $endTime = Carbon::parse($date->format('Y-m-d') . ' ' . $workingEnd, $timezone);
 
             $allSlots = [];
             $bookedSlots = [];
@@ -544,7 +544,8 @@ class BookingController extends Controller
                     'end' => $workingEnd
                 ],
                 'slot_duration' => $slotDuration,
-                'service_duration' => $serviceDuration
+                'service_duration' => $serviceDuration,
+                'schedule_note' => $scheduleNote,
             ]);
 
         } catch (\Exception $e) {

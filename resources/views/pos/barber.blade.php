@@ -1345,6 +1345,11 @@
             let totalTax = 0;
             let tipAmount = 0;
             let isPaidSale = false; // New flag to track if current sale is paid
+            let isProcessingSale = false;
+            function createPosCheckoutToken() {
+                return 'pos_' + Date.now() + '_' + Math.random().toString(36).slice(2, 10);
+            }
+            let currentCheckoutToken = createPosCheckoutToken();
             const taxRate = {{ $taxRate ?? 0 }};
             const salonData = @json($salonData);
 
@@ -3715,6 +3720,7 @@
                 function resetPosTerminal() {
                     pendingLoadReservation = null;
                     nextReservationToken++;
+                    currentCheckoutToken = createPosCheckoutToken();
                     cart = [];
                     discountAmount = 0;
                     discountPercent = 0;
@@ -3826,10 +3832,14 @@
                 $('#checkoutBtn').click(function (e) {
                     e.preventDefault();
 
+                    if (isProcessingSale) {
+                        return false;
+                    }
+
                     // Basic validation
                     if (cart.length === 0) {
                         showAlert('Please add items to the cart before checkout', 'warning');
-                        return;
+                        return false;
                     }
 
                     // Populate confirmation modal
@@ -3860,6 +3870,9 @@
 
                 // Confirm Sale button in modal
                 $('#confirmSaleBtn').click(function () {
+                    if (isProcessingSale) {
+                        return;
+                    }
                     const modalElement = document.getElementById('saleConfirmationModal');
                     const modal = bootstrap.Modal.getInstance(modalElement) || new bootstrap.Modal(modalElement);
                     modal.hide();
@@ -3989,6 +4002,10 @@
 
                 // Process sale
                 function processSale(confirmUnpaid = false) {
+                    if (isProcessingSale) {
+                        return;
+                    }
+
                     const customerId = $('#customerId').val();
                     const tip = parseFloat($('#tipAmount').val()) || 0;
                     const payable = parseFloat($('#payableAmount').text().replace(/[^0-9.-]+/g, "")) || 0;
@@ -4058,9 +4075,14 @@
                     }
 
                     // Show loading state
+                    isProcessingSale = true;
                     const $checkoutBtn = $('#checkoutBtn');
+                    const $confirmSaleBtn = $('#confirmSaleBtn');
+                    const $confirmUnpaidBtn = $('#confirmUnpaidBtn');
                     const originalBtnText = $checkoutBtn.html();
                     $checkoutBtn.prop('disabled', true).html('<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Processing...');
+                    $confirmSaleBtn.prop('disabled', true);
+                    $confirmUnpaidBtn.prop('disabled', true);
 
                     // Prepare items for backend - map package_service to service, exclude display-only package headers? Wait, include package for pricing
                     // Actually, send package as type 'package', and package_service as type 'service' with service_id and package_id
@@ -4105,6 +4127,7 @@
                     const uniqueBookingIds = [...new Set(bookingIds)];
 
                     const saleData = {
+                        idempotency_key: currentCheckoutToken,
                         sale_id: $('#existingSaleId').val() || null,
                         salon_id: {{ $salonId ?? 1 }},
                         customer_id: customerId || null,
@@ -4137,49 +4160,53 @@
                             'X-Requested-With': 'XMLHttpRequest'
                         },
                         success: function (response) {
+                            const completedBookingIds = [...uniqueBookingIds];
 
+                            // Clear cart and reset terminal immediately so settled items cannot be re-charged
+                            resetPosTerminal();
 
                             // Show receipt
-                            if (response.sale) {
-                                showReceipt(response.sale, response.receipt_url);
-                            }
+                            try {
+                                if (response.sale) {
+                                    showReceipt(response.sale, response.receipt_url);
+                                }
 
-                            // Mark completed bookings permanently in the Appointments tab
-                            if (typeof uniqueBookingIds !== 'undefined' && Array.isArray(uniqueBookingIds) && uniqueBookingIds.length > 0) {
-                                uniqueBookingIds.forEach(id => {
-                                    const $card = $(`.pos-appointment-card[data-booking-id="${id}"]`);
-                                    if ($card.length) {
-                                        $card.addClass('appointment-card-completed').removeClass('appointment-card-loaded');
-                                        $card.attr('data-status', 'completed');
-                                        $card.closest('.pos-appointment-col').addClass('has-completed-appointment');
-                                        $card.find('.loaded-status-badge').remove();
-                                        if (!$card.find('.completed-status-badge').length) {
-                                            $card.find('.appointment-badges-container').append('<span class="badge rounded-pill bg-secondary text-white completed-status-badge" style="font-size: 0.68rem; padding: 3px 8px;"><i class="fas fa-check-double me-1"></i>Completed</span>');
+                                // Mark completed bookings permanently in the Appointments tab
+                                if (Array.isArray(completedBookingIds) && completedBookingIds.length > 0) {
+                                    completedBookingIds.forEach(id => {
+                                        const $card = $(`.pos-appointment-card[data-booking-id="${id}"]`);
+                                        if ($card.length) {
+                                            $card.addClass('appointment-card-completed').removeClass('appointment-card-loaded');
+                                            $card.attr('data-status', 'completed');
+                                            $card.closest('.pos-appointment-col').addClass('has-completed-appointment');
+                                            $card.find('.loaded-status-badge').remove();
+                                            if (!$card.find('.completed-status-badge').length) {
+                                                $card.find('.appointment-badges-container').append('<span class="badge rounded-pill bg-secondary text-white completed-status-badge" style="font-size: 0.68rem; padding: 3px 8px;"><i class="fas fa-check-double me-1"></i>Completed</span>');
+                                            }
+                                            $card.find('.btn-load-booking')
+                                                .prop('disabled', true)
+                                                .addClass('disabled')
+                                                .css('pointer-events', 'none')
+                                                .html('<i class="fas fa-check-double me-1"></i>Completed')
+                                                .removeClass('btn-primary btn-purple btn-success')
+                                                .addClass('btn-secondary');
                                         }
-                                        $card.find('.btn-load-booking')
-                                            .prop('disabled', true)
-                                            .addClass('disabled')
-                                            .css('pointer-events', 'none')
-                                            .html('<i class="fas fa-check-double me-1"></i>Completed')
-                                            .removeClass('btn-primary btn-purple btn-success')
-                                            .addClass('btn-secondary');
-                                    }
-                                });
-                                checkAppointmentsVisibility();
+                                    });
+                                    checkAppointmentsVisibility();
+                                }
+                            } catch (postSaleErr) {
+                                console.error('POS post-checkout UI error:', postSaleErr);
                             }
-
-                            // Reset terminal for next sale
-                            resetPosTerminal();
 
                             // Close modal if open
                             const modalElement = document.getElementById('saleConfirmationModal');
-                            const modal = bootstrap.Modal.getInstance(modalElement);
+                            const modal = modalElement ? bootstrap.Modal.getInstance(modalElement) : null;
                             if (modal) {
                                 modal.hide();
                             }
 
                             const unpaidModalElement = document.getElementById('unpaidConfirmationModal');
-                            const unpaidModal = bootstrap.Modal.getInstance(unpaidModalElement);
+                            const unpaidModal = unpaidModalElement ? bootstrap.Modal.getInstance(unpaidModalElement) : null;
                             if (unpaidModal) {
                                 unpaidModal.hide();
                             }
@@ -4187,6 +4214,7 @@
                             showAlert('Sale processed successfully!', 'success');
                         },
                         error: function (xhr, status, error) {
+                            currentCheckoutToken = createPosCheckoutToken();
 
                             let errorMessage = 'Error processing sale. Please try again.';
 
@@ -4210,8 +4238,15 @@
                             showAlert(errorMessage, 'danger');
                         },
                         complete: function () {
-                            // Re-enable button
-                            $checkoutBtn.prop('disabled', false).html(originalBtnText);
+                            isProcessingSale = false;
+                            $confirmSaleBtn.prop('disabled', false);
+                            $confirmUnpaidBtn.prop('disabled', false);
+
+                            if (!isPaidSale && cart.length > 0) {
+                                $checkoutBtn.prop('disabled', false).html(originalBtnText);
+                            } else if (!isPaidSale) {
+                                $checkoutBtn.prop('disabled', true).html('<i class="fas fa-bolt"></i> <span id="chargeBtnText">Charge 0.00</span>');
+                            }
                         }
                     });
                 }
@@ -4499,8 +4534,14 @@
                 }
                 // Handle unpaid confirmation
                 $('#confirmUnpaidBtn').click(function () {
-                    const unpaidModal = bootstrap.Modal.getInstance(document.getElementById('unpaidConfirmationModal'));
-                    unpaidModal.hide();
+                    if (isProcessingSale) {
+                        return;
+                    }
+                    const unpaidModalEl = document.getElementById('unpaidConfirmationModal');
+                    const unpaidModal = unpaidModalEl ? bootstrap.Modal.getInstance(unpaidModalEl) : null;
+                    if (unpaidModal) {
+                        unpaidModal.hide();
+                    }
                     processSale(true); // Call processSale with confirmUnpaid=true
                 });
 

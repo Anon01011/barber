@@ -1354,6 +1354,10 @@ class RoleManagement {
             })
             .then(data => {
                 if (data.status === 'success') {
+                    if (!data.users || data.users.length === 0) {
+                        tbody.innerHTML = '<tr><td colspan="3" class="text-center text-muted py-3">No unassigned users available</td></tr>';
+                        return;
+                    }
                     tbody.innerHTML = data.users.map(user => `
                         <tr>
                             <td>${user.name}</td>
@@ -1402,6 +1406,10 @@ class RoleManagement {
             })
             .then(data => {
                 if (data.status === 'success') {
+                    if (!data.users || data.users.length === 0) {
+                        tbody.innerHTML = '<tr><td colspan="3" class="text-center text-muted py-3">No unassigned users available</td></tr>';
+                        return;
+                    }
                     tbody.innerHTML = data.users.map(user => `
                         <tr>
                             <td>${user.name}</td>
@@ -1437,15 +1445,17 @@ class RoleManagement {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
+                'Accept': 'application/json',
                 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content
             },
             body: JSON.stringify({ user_id: userId })
         })
-            .then(response => {
+            .then(async response => {
+                const data = await response.json().catch(() => ({}));
                 if (!response.ok) {
-                    throw new Error('Failed to add user to role');
+                    throw new Error(data.message || 'Failed to add user to role');
                 }
-                return response.json();
+                return data;
             })
             .then(data => {
                 if (data.status === 'success') {

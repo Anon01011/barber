@@ -2161,6 +2161,10 @@ document.addEventListener('DOMContentLoaded', function () {
                         bookingForm.reset();
                         bookingForm.classList.remove('was-validated');
                     }
+                    const hiddenBookingId = document.getElementById('booking_id');
+                    if (hiddenBookingId) hiddenBookingId.value = '';
+                    const hiddenBookingGroupId = document.getElementById('booking_group_id');
+                    if (hiddenBookingGroupId) hiddenBookingGroupId.value = '';
 
                     // Clear Select2 selections
                     if (typeof jQuery !== 'undefined') {
@@ -2462,13 +2466,18 @@ document.addEventListener('DOMContentLoaded', function () {
                         }
                     }
 
+                    const bookingGroupIdInput = document.getElementById('booking_group_id');
+                    if (bookingGroupIdInput) bookingGroupIdInput.value = data.booking_group_id || '';
+
                     // Populate basic fields
                     if (document.getElementById('customer')) {
                         const customerSelect = jQuery('#customer');
                         const option = new Option(data.customer.name, data.customer.id, true, true);
                         customerSelect.append(option).trigger('change');
                     }
-                    if (document.getElementById('date')) document.getElementById('date').value = data.start_time.split('T')[0];
+                    if (document.getElementById('date') && data.start_time) {
+                        document.getElementById('date').value = String(data.start_time).split(/[T ]/)[0];
+                    }
                     if (document.getElementById('notes')) document.getElementById('notes').value = data.notes || '';
                     if (document.getElementById('status')) document.getElementById('status').value = data.status;
 
@@ -2478,99 +2487,146 @@ document.addEventListener('DOMContentLoaded', function () {
                     if (servicesList) servicesList.innerHTML = '';
                     if (packagesList) packagesList.innerHTML = '';
 
-                    // Populate services
-                    if (data.services && data.services.length > 0) {
-                        data.services.forEach(s => {
-                            // Ensure service exists in window.servicesData (handle inactive services)
-                            if (window.servicesData && !window.servicesData.find(ws => ws.id == s.id)) {
+                    const extractTimeHHMM = (rawDateTime) => {
+                        if (!rawDateTime) return '';
+                        const parts = String(rawDateTime).split(/[T ]/);
+                        return parts.length > 1 ? parts[1].substring(0, 5) : '';
+                    };
 
-                                window.servicesData.push({
-                                    id: s.id,
-                                    name: s.name,
-                                    duration: s.duration,
-                                    price: s.price,
-                                    category_id: s.category_id,
-                                    staff_ids: [] // Allow all staff since we don't have accurate constraints for inactive services
-                                });
-                            }
-                            window.addServiceRow(s.id);
-                            // Find the newly added row and set staff/time
-                            const rows = document.querySelectorAll('.service-row');
-                            const lastRow = rows[rows.length - 1];
-                            if (lastRow) {
-                                const staffSelect = lastRow.querySelector('.service-staff');
-                                const timeSelect = lastRow.querySelector('.service-time');
-                                if (staffSelect) staffSelect.value = s.pivot.staff_id;
-                                if (timeSelect) {
-                                    const time = s.pivot.start_time.split('T')[1].substring(0, 5);
-                                    // Set data-desired-value for fetchAvailableTimeSlots to pick up
-                                    timeSelect.setAttribute('data-desired-value', time);
-                                    // Trigger slot fetch for this row
-                                    const dateEl = document.getElementById('date');
-                                    const date = dateEl ? dateEl.value : null;
-                                    if (staffSelect && staffSelect.value && date) {
-                                        fetchAvailableTimeSlots(staffSelect.value, date, s.id, timeSelect, s.booking_id, data.booking_group_id);
+                    const assignStaffOptionSafe = (staffSelectEl, staffId) => {
+                        if (!staffSelectEl || !staffId) return;
+                        const matchingOpt = staffSelectEl.querySelector(`option[value="${staffId}"]`);
+                        if (matchingOpt) {
+                            matchingOpt.disabled = false;
+                            staffSelectEl.value = staffId;
+                        } else {
+                            const matchedStaff = (window.staffMembers || []).find(st => String(st.id) === String(staffId));
+                            const fallbackOpt = document.createElement('option');
+                            fallbackOpt.value = staffId;
+                            fallbackOpt.textContent = matchedStaff ? matchedStaff.name : `Staff #${staffId}`;
+                            staffSelectEl.appendChild(fallbackOpt);
+                            staffSelectEl.value = staffId;
+                        }
+                    };
+
+                    const slotFetchPromises = [];
+                    window.__hydratingBookingEditModal = true;
+                    try {
+                        // Populate services
+                        if (data.services && data.services.length > 0) {
+                            data.services.forEach(s => {
+                                // Ensure service exists in window.servicesData (handle inactive services)
+                                if (window.servicesData && !window.servicesData.find(ws => ws.id == s.id)) {
+
+                                    window.servicesData.push({
+                                        id: s.id,
+                                        name: s.name,
+                                        duration: s.duration,
+                                        price: s.price,
+                                        category_id: s.category_id,
+                                        staff_ids: [] // Allow all staff since we don't have accurate constraints for inactive services
+                                    });
+                                }
+                                window.addServiceRow(s.id);
+                                // Find the newly added row and set staff/time
+                                const rows = document.querySelectorAll('.service-row');
+                                const lastRow = rows[rows.length - 1];
+                                if (lastRow) {
+                                    const staffSelect = lastRow.querySelector('.service-staff');
+                                    const timeSelect = lastRow.querySelector('.service-time');
+                                    const staffId = s.pivot?.staff_id ?? s.staff_id ?? '';
+                                    assignStaffOptionSafe(staffSelect, staffId);
+
+                                    if (timeSelect) {
+                                        const time = extractTimeHHMM(s.pivot?.start_time || s.start_time);
+                                        if (time) {
+                                            timeSelect.setAttribute('data-desired-value', time);
+                                        }
+                                        const dateEl = document.getElementById('date');
+                                        const date = dateEl ? dateEl.value : null;
+                                        if (staffSelect && staffSelect.value && date) {
+                                            slotFetchPromises.push(fetchAvailableTimeSlots(staffSelect.value, date, s.id, timeSelect, s.booking_id, data.booking_group_id));
+                                        } else if (time) {
+                                            timeSelect.innerHTML = `<option value="">Select Time</option><option value="${time}">${formatTime(time)}</option>`;
+                                            timeSelect.value = time;
+                                            timeSelect.disabled = false;
+                                        }
                                     }
                                 }
-                            }
-                        });
-                    }
+                            });
+                        }
 
-                    // Populate packages
-                    if (data.packages && data.packages.length > 0) {
-                        data.packages.forEach(p => {
-                            window.addPackageRow(p.id);
-                            // Find the newly added package group
-                            const groups = document.querySelectorAll('.package-group');
-                            const lastGroup = groups[groups.length - 1];
-                            if (lastGroup) {
-                                const serviceRows = lastGroup.querySelectorAll('.package-service-row');
+                        // Populate packages
+                        if (data.packages && data.packages.length > 0) {
+                            data.packages.forEach(p => {
+                                window.addPackageRow(p.id);
+                                // Find the newly added package group
+                                const groups = document.querySelectorAll('.package-group');
+                                const lastGroup = groups[groups.length - 1];
+                                if (lastGroup) {
+                                    const serviceRows = lastGroup.querySelectorAll('.package-service-row');
 
-                                // First, uncheck all (we will check only those that are in the booking)
-                                serviceRows.forEach(row => {
-                                    const checkbox = row.querySelector('.package-service-checkbox');
-                                    if (checkbox) {
-                                        checkbox.checked = false;
-                                        checkbox.dispatchEvent(new Event('change'));
-                                    }
-                                });
-
-                                p.services.forEach(bookedService => {
-                                    // Find the row for this service
-                                    const row = Array.from(serviceRows).find(r => r.getAttribute('data-service-id') == bookedService.id);
-                                    if (row) {
+                                    // First, uncheck all (we will check only those that are in the booking)
+                                    serviceRows.forEach(row => {
                                         const checkbox = row.querySelector('.package-service-checkbox');
-                                        const staffSelect = row.querySelector('.service-staff');
-                                        const timeSelect = row.querySelector('.service-time');
-
                                         if (checkbox) {
-                                            checkbox.checked = true;
+                                            checkbox.checked = false;
                                             checkbox.dispatchEvent(new Event('change'));
                                         }
+                                    });
 
-                                        if (staffSelect) staffSelect.value = bookedService.pivot.staff_id;
-                                        if (timeSelect) {
-                                            const time = bookedService.pivot.start_time.split('T')[1].substring(0, 5);
-                                            timeSelect.setAttribute('data-desired-value', time);
+                                    p.services.forEach(bookedService => {
+                                        // Find the row for this service
+                                        const row = Array.from(serviceRows).find(r => r.getAttribute('data-service-id') == bookedService.id);
+                                        if (row) {
+                                            const checkbox = row.querySelector('.package-service-checkbox');
+                                            const staffSelect = row.querySelector('.service-staff');
+                                            const timeSelect = row.querySelector('.service-time');
 
-                                            const dateEl = document.getElementById('date');
-                                            const date = dateEl ? dateEl.value : null;
-                                            if (staffSelect && staffSelect.value && date) {
-                                                fetchAvailableTimeSlots(staffSelect.value, date, bookedService.id, timeSelect, bookedService.booking_id, data.booking_group_id);
+                                            if (checkbox) {
+                                                checkbox.checked = true;
+                                                checkbox.dispatchEvent(new Event('change'));
+                                            }
+
+                                            const staffId = bookedService.pivot?.staff_id ?? bookedService.staff_id ?? '';
+                                            assignStaffOptionSafe(staffSelect, staffId);
+                                            if (timeSelect) {
+                                                const time = extractTimeHHMM(bookedService.pivot?.start_time || bookedService.start_time);
+                                                if (time) {
+                                                    timeSelect.setAttribute('data-desired-value', time);
+                                                }
+
+                                                const dateEl = document.getElementById('date');
+                                                const date = dateEl ? dateEl.value : null;
+                                                if (staffSelect && staffSelect.value && date) {
+                                                    slotFetchPromises.push(fetchAvailableTimeSlots(staffSelect.value, date, bookedService.id, timeSelect, bookedService.booking_id, data.booking_group_id));
+                                                } else if (time) {
+                                                    timeSelect.innerHTML = `<option value="">Select Time</option><option value="${time}">${formatTime(time)}</option>`;
+                                                    timeSelect.value = time;
+                                                    timeSelect.disabled = false;
+                                                }
                                             }
                                         }
-                                    }
-                                });
-                            }
-                        });
+                                    });
+                                }
+                            });
+                        }
+                    } finally {
+                        window.__hydratingBookingEditModal = false;
                     }
 
-                    // Enable form
+                    // Enable non-slot controls immediately, then wait for slot dropdowns to settle cleanly
                     if (form) {
                         form.classList.remove('loading');
                         Array.from(form.elements).forEach(element => {
-                            element.disabled = false;
+                            if (!element.classList.contains('service-time') && !element.classList.contains('package-service-time')) {
+                                element.disabled = false;
+                            }
                         });
+                    }
+
+                    if (slotFetchPromises.length > 0) {
+                        await Promise.allSettled(slotFetchPromises);
                     }
 
                     // Update customer details panel
@@ -2961,11 +3017,13 @@ document.addEventListener('DOMContentLoaded', function () {
 
             // Function to fetch available time slots from API
             function fetchAvailableTimeSlots(staffId, date, serviceId, timeSelectElement, bookingId = null, bookingGroupId = null) {
+                if (!timeSelectElement) return Promise.resolve();
+
                 // Preserve current selection BEFORE clearing the dropdown
                 const currentValue = timeSelectElement.value;
                 const desiredValue = timeSelectElement.getAttribute('data-desired-value'); // Get desired value from attribute
-
-
+                const seq = (parseInt(timeSelectElement.dataset.fetchSeq || '0', 10) || 0) + 1;
+                timeSelectElement.dataset.fetchSeq = String(seq);
 
                 // Show loading state
                 timeSelectElement.innerHTML = '<option value="">Loading...</option>';
@@ -2992,29 +3050,37 @@ document.addEventListener('DOMContentLoaded', function () {
                     params.append('booking_group_id', bookingGroupId);
                 }
 
-                fetch(`/${getSalonSlug()}/admin/api/available-time-slots?${params.toString()}`, {
+                return fetch(`/${getSalonSlug()}/admin/api/available-time-slots?${params.toString()}`, {
                     headers: {
                         'Accept': 'application/json'
                     }
                 })
-                    .then(response => response.json())
+                    .then(async response => {
+                        const data = await response.json().catch(() => ({}));
+                        if (!response.ok) {
+                            throw new Error(data.message || data.error || 'Error loading slots');
+                        }
+                        return data;
+                    })
                     .then(data => {
+                        // Ignore stale responses if a newer fetch was triggered for this dropdown
+                        if (String(timeSelectElement.dataset.fetchSeq) !== String(seq)) {
+                            return;
+                        }
+
                         timeSelectElement.innerHTML = '<option value="">Select Time</option>';
 
-                        if (data.message) {
-                            // Staff not working or absent
+                        if (data.message && (!bookingId || (!desiredValue && (!data.available_slots || data.available_slots.length === 0)))) {
+                            // Staff not working or absent (for new bookings without existing time)
                             timeSelectElement.innerHTML += `<option value="" disabled>${data.message}</option>`;
                             timeSelectElement.disabled = true;
                             return;
                         }
 
-                        const availableSlots = data.available_slots || [];
-                        const bookedSlots = data.booked_slots || [];
-                        const unavailableSlots = data.unavailable_slots || [];
+                        const availableSlots = Array.isArray(data.available_slots) ? [...data.available_slots] : [];
 
-                        // Ensure desiredValue is in availableSlots to respect user selection from calendar
+                        // Ensure desiredValue is in availableSlots when editing or pre-selected from calendar
                         if (desiredValue && !availableSlots.includes(desiredValue)) {
-                            // Check if it's not explicitly blocked (optional, but let's be permissive to allow backend validation on save)
                             availableSlots.push(desiredValue);
                             availableSlots.sort();
                         }
@@ -3042,15 +3108,10 @@ document.addEventListener('DOMContentLoaded', function () {
                             }
                         });
 
-
-
-
-                        // Booked and Unavailable slots are hidden as requested by user
-
                         // Restore previous selection if it's still available
                         if (currentValue && Array.from(timeSelectElement.options).some(opt => opt.value === currentValue && !opt.disabled)) {
                             timeSelectElement.value = currentValue;
-                            timeSelectElement.setAttribute('data-last-valid-time', currentValue); // Save valid time
+                            timeSelectElement.setAttribute('data-last-valid-time', currentValue);
                         } else if (desiredValue) {
                             // Try to find exact match or closest available slot
                             const [dHours, dMinutes] = desiredValue.split(':').map(Number);
@@ -3075,28 +3136,37 @@ document.addEventListener('DOMContentLoaded', function () {
 
                             if (closestOption) {
                                 timeSelectElement.value = closestOption.value;
-                                timeSelectElement.setAttribute('data-last-valid-time', closestOption.value); // Save valid time
+                                timeSelectElement.setAttribute('data-last-valid-time', closestOption.value);
                             } else {
                                 timeSelectElement.value = '';
                             }
                         } else {
-                            timeSelectElement.value = ''; // Clear if previous selection is no longer valid
+                            timeSelectElement.value = '';
                         }
 
                         // Clear the attribute
                         timeSelectElement.removeAttribute('data-desired-value');
 
-                        timeSelectElement.disabled = false;
-
                         if (availableSlots.length === 0) {
                             timeSelectElement.innerHTML = '<option value="">No available slots</option>';
                             timeSelectElement.disabled = true;
+                        } else {
+                            timeSelectElement.disabled = false;
                         }
                     })
                     .catch(error => {
-
-                        timeSelectElement.innerHTML = '<option value="">Error loading slots</option>';
-                        timeSelectElement.disabled = true;
+                        if (String(timeSelectElement.dataset.fetchSeq) !== String(seq)) {
+                            return;
+                        }
+                        if (desiredValue) {
+                            timeSelectElement.innerHTML = `<option value="">Select Time</option><option value="${desiredValue}">${formatTime(desiredValue)}</option>`;
+                            timeSelectElement.value = desiredValue;
+                            timeSelectElement.disabled = false;
+                            timeSelectElement.removeAttribute('data-desired-value');
+                        } else {
+                            timeSelectElement.innerHTML = '<option value="">Error loading slots</option>';
+                            timeSelectElement.disabled = true;
+                        }
                     });
             }
 
@@ -3363,8 +3433,8 @@ document.addEventListener('DOMContentLoaded', function () {
                         });
                     }
 
-                    // Initial fetch if staff is auto-selected
-                    if (staffSelect.value) {
+                    // Initial fetch if staff is auto-selected (skip while showEditModal hydrates rows)
+                    if (!window.__hydratingBookingEditModal && staffSelect.value) {
                         fetchSlots();
                     }
 
@@ -3588,7 +3658,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                     timeSelect.classList.remove('is-invalid');
                                 } else {
                                     // Re-fetch slots if enabled
-                                    if (staffSelect.value) fetchSlots();
+                                    if (!window.__hydratingBookingEditModal && staffSelect.value) fetchSlots();
                                 }
 
                                 // Update select all checkbox state
@@ -3691,8 +3761,8 @@ document.addEventListener('DOMContentLoaded', function () {
                                 });
                             }
 
-                            // Initial fetch if staff is auto-selected
-                            if (staffSelect.value) {
+                            // Initial fetch if staff is auto-selected (skip while showEditModal hydrates rows)
+                            if (!window.__hydratingBookingEditModal && staffSelect.value) {
                                 fetchSlots();
                             }
                         });

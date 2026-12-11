@@ -703,4 +703,195 @@ class RolePermissionAccessTest extends TestCase
             ->assertSee(':where(.main-content > .container-fluid)', false)
             ->assertDontSee('class="container-fluid admin-dashboard-container"', false);
     }
+
+    public function test_top_header_settings_link_routes_to_settings_instead_of_profile(): void
+    {
+        $salonAdmin = $this->createSalonUserWithRole('salon_admin');
+        $customerUser = $this->createSalonUserWithRole('customer');
+
+        $this->actingAs($salonAdmin);
+        app()->instance('current_salon', $this->salon);
+        $adminHeader = view('components.layout.top-header', [
+            'salonSlug' => $this->salon->slug,
+        ])->render();
+
+        $expectedSettingsUrl = route('admin.salon-settings.index', ['salon_slug' => $this->salon->slug]);
+        $this->assertStringContainsString('<a href="' . $expectedSettingsUrl . '" class="user-dropdown-item">', $adminHeader);
+        $this->assertMatchesRegularExpression('/<a href="' . preg_quote($expectedSettingsUrl, '/') . '" class="user-dropdown-item">\s*<i class="fas fa-cog"><\/i>\s*Settings\s*<\/a>/', $adminHeader);
+
+        $this->actingAs($customerUser);
+        $customerHeader = view('components.layout.top-header', [
+            'salonSlug' => $this->salon->slug,
+        ])->render();
+
+        $this->assertDoesNotMatchRegularExpression('/<a href="[^"]*profile" class="user-dropdown-item">\s*<i class="fas fa-cog"><\/i>\s*Settings\s*<\/a>/', $customerHeader);
+    }
+
+    public function test_role_user_assignment_prevents_selecting_same_user_for_multiple_roles(): void
+    {
+        $salonAdmin = $this->createSalonUserWithRole('salon_admin');
+
+        $adminRole = Role::withoutGlobalScopes()->where('salon_id', $this->salon->id)->where('name', 'manager')->first()
+            ?? Role::create(['name' => 'manager', 'guard_name' => 'web', 'salon_id' => $this->salon->id, 'status' => true]);
+        $staffRole = Role::withoutGlobalScopes()->where('salon_id', $this->salon->id)->where('name', 'employee')->first()
+            ?? Role::create(['name' => 'employee', 'guard_name' => 'web', 'salon_id' => $this->salon->id, 'status' => true]);
+
+        $ramesh = User::create([
+            'name' => 'Ramesh Stylist',
+            'email' => 'ramesh-' . uniqid() . '@salon.test',
+            'password' => bcrypt('password123'),
+            'salon_id' => $this->salon->id,
+            'status' => 1,
+        ]);
+        $ramesh->assignRole($adminRole);
+
+        $unassignedUser = User::create([
+            'name' => 'Unassigned User',
+            'email' => 'unassigned-' . uniqid() . '@salon.test',
+            'password' => bcrypt('password123'),
+            'salon_id' => $this->salon->id,
+            'status' => 1,
+        ]);
+
+        // Ramesh already has manager role -> must not appear in available users for employee role
+        $availableResp = $this->actingAs($salonAdmin)
+            ->getJson("/{$this->salon->slug}/admin/roles/{$staffRole->id}/available-users")
+            ->assertOk()
+            ->assertJsonPath('status', 'success');
+
+        $availableIds = collect($availableResp->json('users'))->pluck('id')->all();
+        $this->assertNotContains($ramesh->id, $availableIds);
+        $this->assertContains($unassignedUser->id, $availableIds);
+
+        // Direct POST attempt to assign Ramesh a second role must fail with 422
+        $this->actingAs($salonAdmin)
+            ->postJson("/{$this->salon->slug}/admin/roles/{$staffRole->id}/users", [
+                'user_id' => $ramesh->id,
+            ])
+            ->assertStatus(422)
+            ->assertJsonPath('status', 'error');
+
+        // Assigning the unassigned user succeeds
+        $this->actingAs($salonAdmin)
+            ->postJson("/{$this->salon->slug}/admin/roles/{$staffRole->id}/users", [
+                'user_id' => $unassignedUser->id,
+            ])
+            ->assertOk()
+            ->assertJsonPath('status', 'success');
+    }
+
+    public function test_edit_booking_available_time_slots_handles_missing_schedule_and_short_hours(): void
+    {
+        $salonAdmin = $this->createSalonUserWithRole('salon_admin');
+        $staff = $this->createSalonUserWithRole('employee');
+
+        app(\App\Services\SettingsService::class)->set('working_hours_start', '8:00', $this->salon->id);
+        app(\App\Services\SettingsService::class)->set('working_hours_end', '20:00', $this->salon->id);
+
+        $category = ServiceCategory::create([
+            'salon_id' => $this->salon->id,
+            'name' => 'Grooming ' . uniqid(),
+            'status' => 'active',
+        ]);
+
+        $service = Service::create([
+            'salon_id' => $this->salon->id,
+            'category_id' => $category->id,
+            'name' => 'Haircut ' . uniqid(),
+            'duration' => 30,
+            'price' => 45.00,
+            'status' => 'active',
+        ]);
+
+        $customer = Customer::create([
+            'salon_id' => $this->salon->id,
+            'name' => 'Booking Customer',
+            'email' => 'bkcust-' . uniqid() . '@salon.test',
+            'phone' => '5550001122',
+            'status' => 'active',
+        ]);
+
+        $targetDate = now()->addDays(2)->toDateString();
+        $booking = Booking::create([
+            'salon_id' => $this->salon->id,
+            'customer_id' => $customer->id,
+            'service_id' => $service->id,
+            'staff_id' => $staff->id,
+            'start_time' => $targetDate . ' 10:00:00',
+            'end_time' => $targetDate . ' 10:30:00',
+            'status' => 'confirmed',
+            'amount' => 45.00,
+            'created_by' => $salonAdmin->id,
+        ]);
+
+        // New booking without StaffSchedule still indicates staff is not working
+        $this->actingAs($salonAdmin)
+            ->getJson("/{$this->salon->slug}/admin/api/available-time-slots?staff_id={$staff->id}&date={$targetDate}&service_id={$service->id}")
+            ->assertOk()
+            ->assertJsonPath('message', 'Staff is not working on this day')
+            ->assertJsonCount(0, 'available_slots');
+
+        // Edit mode (with booking_id) falls back cleanly to salon hours without failing on '8:00'
+        $editResp = $this->actingAs($salonAdmin)
+            ->getJson("/{$this->salon->slug}/admin/api/available-time-slots?staff_id={$staff->id}&date={$targetDate}&service_id={$service->id}&booking_id={$booking->id}&desired_time=10:00")
+            ->assertOk();
+
+        $slots = $editResp->json('available_slots');
+        $this->assertNotEmpty($slots);
+        $this->assertContains('10:00', $slots);
+    }
+
+    public function test_pos_store_deduplicates_duplicate_idempotency_key_requests(): void
+    {
+        $salonAdmin = $this->createSalonUserWithRole('salon_admin');
+
+        $category = ServiceCategory::create([
+            'salon_id' => $this->salon->id,
+            'name' => 'Hair ' . uniqid(),
+            'status' => 'active',
+        ]);
+
+        $service = Service::create([
+            'salon_id' => $this->salon->id,
+            'category_id' => $category->id,
+            'name' => 'Shave ' . uniqid(),
+            'duration' => 30,
+            'price' => 50.00,
+            'status' => 'active',
+        ]);
+
+        $payload = [
+            'idempotency_key' => 'pos_test_token_' . uniqid(),
+            'items' => [
+                [
+                    'type' => 'service',
+                    'id' => $service->id,
+                    'name' => $service->name,
+                    'quantity' => 1,
+                    'price' => 50.00,
+                ],
+            ],
+            'cash_amount' => 50.00,
+            'card_amount' => 0,
+            'online_amount' => 0,
+            'other_amount' => 0,
+            'payment_method' => 'cash',
+            'tendered_amount' => 50.00,
+            'change_amount' => 0,
+        ];
+
+        $first = $this->actingAs($salonAdmin)
+            ->postJson("/{$this->salon->slug}/admin/pos", $payload)
+            ->assertOk()
+            ->assertJsonPath('success', true);
+
+        $second = $this->actingAs($salonAdmin)
+            ->postJson("/{$this->salon->slug}/admin/pos", $payload)
+            ->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('idempotent_replay', true);
+
+        $this->assertSame($first->json('sale.id'), $second->json('sale.id'));
+        $this->assertSame(1, \App\Models\PosSale::where('salon_id', $this->salon->id)->count());
+    }
 }
