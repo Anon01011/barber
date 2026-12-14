@@ -137,23 +137,23 @@
                             Follow Our Craft
                         </span>
                         <div class="pub-social-row" style="margin-top: 0;">
-                            @if(!empty($cms['socialFacebook']))
-                                <a href="{{ $cms['socialFacebook'] }}" target="_blank" rel="noopener noreferrer" class="pub-social-btn" aria-label="Facebook">
+                            @if(!empty($cms['socialFacebook']) && safe_http_url($cms['socialFacebook']))
+                                <a href="{{ safe_http_url($cms['socialFacebook']) }}" target="_blank" rel="noopener noreferrer" class="pub-social-btn" aria-label="Facebook">
                                     <i class="fab fa-facebook-f"></i>
                                 </a>
                             @endif
-                            @if(!empty($cms['socialInstagram']))
-                                <a href="{{ $cms['socialInstagram'] }}" target="_blank" rel="noopener noreferrer" class="pub-social-btn" aria-label="Instagram">
+                            @if(!empty($cms['socialInstagram']) && safe_http_url($cms['socialInstagram']))
+                                <a href="{{ safe_http_url($cms['socialInstagram']) }}" target="_blank" rel="noopener noreferrer" class="pub-social-btn" aria-label="Instagram">
                                     <i class="fab fa-instagram"></i>
                                 </a>
                             @endif
-                            @if(!empty($cms['socialTwitter']))
-                                <a href="{{ $cms['socialTwitter'] }}" target="_blank" rel="noopener noreferrer" class="pub-social-btn" aria-label="Twitter">
+                            @if(!empty($cms['socialTwitter']) && safe_http_url($cms['socialTwitter']))
+                                <a href="{{ safe_http_url($cms['socialTwitter']) }}" target="_blank" rel="noopener noreferrer" class="pub-social-btn" aria-label="Twitter">
                                     <i class="fab fa-twitter"></i>
                                 </a>
                             @endif
-                            @if(!empty($cms['socialLinkedin']))
-                                <a href="{{ $cms['socialLinkedin'] }}" target="_blank" rel="noopener noreferrer" class="pub-social-btn" aria-label="LinkedIn">
+                            @if(!empty($cms['socialLinkedin']) && safe_http_url($cms['socialLinkedin']))
+                                <a href="{{ safe_http_url($cms['socialLinkedin']) }}" target="_blank" rel="noopener noreferrer" class="pub-social-btn" aria-label="LinkedIn">
                                     <i class="fab fa-linkedin-in"></i>
                                 </a>
                             @endif
@@ -249,10 +249,11 @@
                     if (preg_match('/src=["\']([^"\']+)["\']/', $rawMap, $matches)) {
                         $mapSrc = $matches[1];
                     }
+                    $safeMapUrl = (str_starts_with(strtolower($mapSrc), 'https://') && filter_var($mapSrc, FILTER_VALIDATE_URL)) ? $mapSrc : null;
                 @endphp
-                @if(filter_var($mapSrc, FILTER_VALIDATE_URL))
+                @if($safeMapUrl)
                     <div style="margin-top: 3.5rem; border-radius: 1.25rem; overflow: hidden; border: 1px solid #e2e8f0; box-shadow: 0 10px 30px rgba(0,0,0,0.05); aspect-ratio: 21/9; min-height: 340px;">
-                        <iframe src="{{ $mapSrc }}" width="100%" height="100%" style="border:0; min-height: 340px;" allowfullscreen="" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+                        <iframe src="{{ $safeMapUrl }}" width="100%" height="100%" style="border:0; min-height: 340px;" allowfullscreen="" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
                     </div>
                 @endif
             @endif

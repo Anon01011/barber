@@ -29,7 +29,11 @@ class DatabaseBackupService
      */
     public function createBackup(bool $isReplicaOnly = false): array
     {
-        $dbName = config('database.connections.mysql.database');
+        $dbName = (string) config('database.connections.mysql.database');
+        if (!preg_match('/^[A-Za-z0-9_]+$/', $dbName)) {
+            throw new \InvalidArgumentException('Invalid database identifier.');
+        }
+        $pdo = DB::connection()->getPdo();
         $timestamp = now()->format('Y-m-d_H-i-s');
         $filename = "backup_{$dbName}_{$timestamp}.sql";
         $filePath = $this->backupDir . DIRECTORY_SEPARATOR . $filename;
@@ -98,7 +102,7 @@ class DatabaseBackupService
                                 } elseif (is_numeric($val) && !is_string($val)) {
                                     $rowValues[] = $val;
                                 } else {
-                                    $rowValues[] = "'" . addslashes((string)$val) . "'";
+                                    $rowValues[] = $pdo->quote((string) $val);
                                 }
                             }
                             $insertValues[] = '(' . implode(', ', $rowValues) . ')';

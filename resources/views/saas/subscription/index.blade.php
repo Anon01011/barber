@@ -55,8 +55,9 @@
     @if($subscription)
         @php
             $daysRemaining = $subscription->daysUntilExpiration();
-            if ($daysRemaining === null && $salon->trial_ends_at) {
-                $daysRemaining = (int) now()->diffInDays($salon->trial_ends_at, false);
+            $effectiveTrialEnd = $salon->effectiveTrialEndsAt();
+            if ($daysRemaining === null && $effectiveTrialEnd) {
+                $daysRemaining = (int) now()->startOfDay()->diffInDays($effectiveTrialEnd->copy()->startOfDay(), false);
                 $isTrial = true;
             } else {
                 $daysRemaining = $daysRemaining !== null ? (int) $daysRemaining : null;
@@ -95,7 +96,7 @@
                                 <i class="fas fa-calendar-alt text-white-50"></i>
                                 <span class="small text-white-50">Valid Until:</span>
                                 <strong class="text-white small">
-                                    {{ $subscription->ends_at ? $subscription->ends_at->format('M d, Y') : ($salon->trial_ends_at ? $salon->trial_ends_at->format('M d, Y') : 'Ongoing') }}
+                                    {{ $subscription->ends_at ? $subscription->ends_at->format('M d, Y') : ($effectiveTrialEnd ? $effectiveTrialEnd->format('M d, Y') : 'Ongoing') }}
                                 </strong>
                             </div>
 
@@ -152,10 +153,11 @@
                 </div>
             </div>
         </div>
-    @elseif($salon->trial_ends_at)
+    @elseif($salon->effectiveTrialEndsAt())
         <!-- Trial Period Hero Banner -->
         @php
-            $trialDays = now()->diffInDays($salon->trial_ends_at, false);
+            $effectiveTrialEnd = $salon->effectiveTrialEndsAt();
+            $trialDays = (int) now()->startOfDay()->diffInDays($effectiveTrialEnd->copy()->startOfDay(), false);
         @endphp
         <div class="card border-0 shadow-sm rounded-4 mb-5 overflow-hidden"
              style="background: linear-gradient(135deg, #1e3a8a 0%, #0369a1 100%); color: #ffffff;">
@@ -169,7 +171,9 @@
                         <p class="text-white-50 mb-3">
                             You currently have full access to explore the salon management platform.
                             @if($trialDays > 0)
-                                Your trial will conclude in <strong class="text-white">{{ $trialDays }} {{ Str::plural('day', $trialDays) }}</strong> on {{ $salon->trial_ends_at->format('M d, Y') }}.
+                                Your trial will conclude in <strong class="text-white">{{ $trialDays }} {{ Str::plural('day', $trialDays) }}</strong> on {{ $effectiveTrialEnd->format('M d, Y') }}.
+                            @elseif($trialDays === 0)
+                                Your trial <strong class="text-white">expires today</strong> ({{ $effectiveTrialEnd->format('M d, Y') }}). Subscribe below to continue uninterrupted access.
                             @else
                                 Your trial has expired. Subscribe below to continue uninterrupted access.
                             @endif

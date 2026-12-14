@@ -323,43 +323,7 @@
     <?php echo $__env->yieldPushContent('styles'); ?>
 
     <!-- Integrations -->
-    <?php
-        $settingsService = app(\App\Services\SettingsService::class);
-        $googleAnalyticsId = $settingsService->get('google_analytics_id');
-        $facebookPixelId = $settingsService->get('facebook_pixel_id');
-    ?>
-
-    <?php if($googleAnalyticsId): ?>
-        <!-- Google Analytics -->
-        <script async src="https://www.googletagmanager.com/gtag/js?id=<?php echo e($googleAnalyticsId); ?>"></script>
-        <script>
-            window.dataLayer = window.dataLayer || [];
-            function gtag() { dataLayer.push(arguments); }
-            gtag('js', new Date());
-            gtag('config', '<?php echo e($googleAnalyticsId); ?>');
-        </script>
-    <?php endif; ?>
-
-    <?php if($facebookPixelId): ?>
-        <!-- Facebook Pixel -->
-        <script>
-            !function (f, b, e, v, n, t, s) {
-                if (f.fbq) return; n = f.fbq = function () {
-                    n.callMethod ?
-                        n.callMethod.apply(n, arguments) : n.queue.push(arguments)
-                };
-                if (!f._fbq) f._fbq = n; n.push = n; n.loaded = !0; n.version = '2.0';
-                n.queue = []; t = b.createElement(e); t.async = !0;
-                t.src = v; s = b.getElementsByTagName(e)[0];
-                s.parentNode.insertBefore(t, s)
-            }(window, document, 'script',
-                'https://connect.facebook.net/en_US/fbevents.js');
-            fbq('init', '<?php echo e($facebookPixelId); ?>');
-            fbq('track', 'PageView');
-        </script>
-        <noscript><img height="1" width="1" style="display:none"
-                src="https://www.facebook.com/tr?id=<?php echo e($facebookPixelId); ?>&ev=PageView&noscript=1" /></noscript>
-    <?php endif; ?>
+    <?php echo $__env->make('partials.analytics-scripts', array_diff_key(get_defined_vars(), ['__data' => 1, '__path' => 1]))->render(); ?>
     <!-- Anti-flicker Theme Script & Dynamic Theme Variables -->
     <?php
         $activePalette = app(\App\Services\SettingsService::class)->getThemePalette();
@@ -719,17 +683,17 @@
                 $planTitle = 'Subscription';
 
                 if ($activeSub && $activeSub->ends_at && $activeSub->ends_at->isFuture()) {
-                    $daysRemaining = (int) ceil(now()->floatDiffInDays($activeSub->ends_at, false));
-                    if ($daysRemaining <= $notifyThreshold) {
+                    $daysRemaining = $activeSub->daysUntilExpiration();
+                    if ($daysRemaining !== null && $daysRemaining <= $notifyThreshold) {
                         $isSubExpiring = true;
                         $expiryDateFormatted = $activeSub->ends_at->format('M d, Y');
                         $planTitle = $activeSub->plan->name ?? 'Subscription';
                     }
-                } elseif ($authSalon->isOnTrial() && $authSalon->trial_ends_at && $authSalon->trial_ends_at->isFuture()) {
-                    $daysRemaining = (int) ceil(now()->floatDiffInDays($authSalon->trial_ends_at, false));
-                    if ($daysRemaining <= $notifyThreshold) {
+                } elseif ($authSalon->isOnTrial() && $authSalon->effectiveTrialEndsAt()) {
+                    $daysRemaining = $authSalon->trialDaysLeft();
+                    if ($daysRemaining !== null && $daysRemaining <= $notifyThreshold) {
                         $isSubExpiring = true;
-                        $expiryDateFormatted = $authSalon->trial_ends_at->format('M d, Y');
+                        $expiryDateFormatted = $authSalon->effectiveTrialEndsAt()->format('M d, Y');
                         $planTitle = 'Free Trial';
                     }
                 }

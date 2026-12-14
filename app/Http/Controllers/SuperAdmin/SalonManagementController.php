@@ -107,6 +107,7 @@ class SalonManagementController extends Controller
             }
 
             \DB::commit();
+            DashboardController::clearCache();
 
             // Log action
             SuperAdminAuditLog::logAction(
@@ -224,20 +225,35 @@ class SalonManagementController extends Controller
             }
 
             // Create subscription if plan selected
-            if ($plan) {
-                $trialDays = $validated['trial_days'] ?? 0;
+            $trialDays = (int) ($validated['trial_days'] ?? 0);
+            $trialEndsAt = $trialDays > 0 ? now()->addDays($trialDays)->endOfDay() : null;
 
-                \App\Models\Subscription::create([
+            if ($plan) {
+                $subscription = \App\Models\Subscription::create([
                     'salon_id' => $salon->id,
                     'plan_id' => $plan->id,
                     'status' => 'active',
-                    'trial_ends_at' => $trialDays > 0 ? now()->addDays($trialDays) : null,
+                    'trial_ends_at' => $trialEndsAt,
                     'starts_at' => now(),
-                    'ends_at' => now()->addDays($plan->duration_in_days),
+                    'ends_at' => $trialEndsAt && $plan->price <= 0
+                        ? $trialEndsAt->copy()
+                        : now()->addDays((int) $plan->duration_in_days)->endOfDay(),
+                ]);
+
+                $salon->update([
+                    'trial_ends_at' => $trialEndsAt,
+                    'subscription_id' => $subscription->id,
+                    'subscription_status' => 'active',
+                ]);
+            } elseif ($trialEndsAt) {
+                $salon->update([
+                    'trial_ends_at' => $trialEndsAt,
+                    'subscription_status' => 'trial',
                 ]);
             }
 
             \DB::commit();
+            DashboardController::clearCache();
 
             // Initialize AI domain profile for new salon (non-fatal)
             try {
@@ -420,6 +436,7 @@ class SalonManagementController extends Controller
             'is_active' => 'boolean',
             'plan_id' => 'nullable|exists:plans,id',
             'trial_ends_at' => 'nullable|date',
+            'subscription_ends_at' => 'nullable|date',
             'mail_driver' => 'nullable|string|max:50',
             'mail_host' => 'nullable|string|max:255',
             'mail_port' => 'nullable|integer',
@@ -440,7 +457,24 @@ class SalonManagementController extends Controller
 
             $oldData = $salon->only(['name', 'email', 'is_active', 'phone', 'website', 'address', 'trial_ends_at']);
             $newPlanId = $request->plan_id;
-            $currentSubscription = $salon->activeSubscription;
+            $activeSubscription = $salon->activeSubscription;
+            $latestSubscription = $activeSubscription ?? $salon->subscription;
+            $oldSalonTrial = $salon->trial_ends_at;
+            $oldSubTrial = $latestSubscription?->trial_ends_at;
+            $oldSubEnds = $latestSubscription?->ends_at;
+
+            $trialEndsAt = $request->filled('trial_ends_at')
+                ? \Carbon\Carbon::parse($request->trial_ends_at)->endOfDay()
+                : null;
+            $subscriptionEndsAt = $request->filled('subscription_ends_at')
+                ? \Carbon\Carbon::parse($request->subscription_ends_at)->endOfDay()
+                : null;
+
+            $trialDateChanged = ($oldSalonTrial?->format('Y-m-d') !== $trialEndsAt?->format('Y-m-d'))
+                || ($oldSubTrial?->format('Y-m-d') !== $trialEndsAt?->format('Y-m-d'));
+            $endDateExplicitlyChanged = $subscriptionEndsAt !== null
+                && $oldSubEnds?->format('Y-m-d') !== $subscriptionEndsAt->format('Y-m-d');
+
             $data = [
                 'name' => $request->name,
                 'business_type' => $request->business_type,
@@ -449,8 +483,8 @@ class SalonManagementController extends Controller
                 'phone' => $request->phone,
                 'website' => $request->website,
                 'address' => $request->address,
-                'trial_ends_at' => $request->trial_ends_at,
-                'mail_driver' => $request->mail_driver,
+                'trial_ends_at' => $trialEndsAt,
+                'mail_driver' => $request->input('mail_driver') ?: ($salon->mail_driver ?? 'smtp'),
                 'mail_host' => $request->mail_host,
                 'mail_port' => $request->mail_port,
                 'mail_username' => $request->mail_username,
@@ -485,34 +519,111 @@ class SalonManagementController extends Controller
                 ]);
             }
 
-            // Handle plan change
-            if ($newPlanId && (!$currentSubscription || $currentSubscription->plan_id != $newPlanId)) {
+            // Handle plan assignment, custom subscription end date, and trial synchronization.
+            // Assign/activate a fresh subscription whenever there is no active subscription (e.g. expired) OR plan changed.
+            if ($newPlanId && (!$activeSubscription || (int) $activeSubscription->plan_id !== (int) $newPlanId)) {
                 $newPlan = \App\Models\Plan::find($newPlanId);
 
-                if ($currentSubscription) {
-                    $newSubscription = $currentSubscription->upgradeTo($newPlan);
+                if ($activeSubscription) {
+                    $newSubscription = $activeSubscription->upgradeTo($newPlan);
                 } else {
+                    // Close out any stale expired subscriptions marked 'active' so history stays clean
+                    \App\Models\Subscription::where('salon_id', $salon->id)
+                        ->where('status', 'active')
+                        ->update(['status' => 'expired']);
+
                     $newSubscription = \App\Models\Subscription::create([
                         'salon_id' => $salon->id,
                         'plan_id' => $newPlan->id,
                         'status' => 'active',
                         'starts_at' => now(),
-                        'ends_at' => now()->addDays($newPlan->duration_in_days),
+                        'ends_at' => now()->addDays(max(1, (int) $newPlan->duration_in_days))->endOfDay(),
                     ]);
                 }
 
+                // Clear stale past trial date if admin didn't explicitly update it while assigning a new plan
+                $effectiveTrialEndsAt = ($trialEndsAt && ($trialEndsAt->isFuture() || $trialDateChanged))
+                    ? $trialEndsAt
+                    : null;
+
+                if ($endDateExplicitlyChanged || ($subscriptionEndsAt && !$oldSubEnds && $subscriptionEndsAt->isFuture())) {
+                    $targetEndsAt = $subscriptionEndsAt;
+                } elseif ($effectiveTrialEndsAt && $effectiveTrialEndsAt->isFuture() && ((float) $newPlan->price <= 0 || $trialDateChanged)) {
+                    $targetEndsAt = $effectiveTrialEndsAt->copy();
+                } else {
+                    $targetEndsAt = now()->addDays(max(1, (int) $newPlan->duration_in_days))->endOfDay();
+                }
+
+                $newSubscription->update([
+                    'trial_ends_at' => $effectiveTrialEndsAt,
+                    'ends_at' => $targetEndsAt,
+                    'status' => 'active',
+                ]);
+
                 \App\Services\SalonRoleSeederService::seedDefaultRoles($salon->id, $newPlan);
+                app(\Spatie\Permission\PermissionRegistrar::class)->forgetCachedPermissions();
 
                 $salon->update([
                     'subscription_status' => 'active',
                     'subscription_id' => $newSubscription->id,
-                    'is_active' => true
+                    'trial_ends_at' => $effectiveTrialEndsAt,
                 ]);
 
+                $salon->unsetRelation('activeSubscription');
+                $salon->unsetRelation('subscription');
+                $salon->refresh();
+            } elseif ($newPlanId && $activeSubscription) {
+                if ($endDateExplicitlyChanged) {
+                    $targetEndsAt = $subscriptionEndsAt;
+                } elseif ($trialDateChanged && $trialEndsAt) {
+                    $endsTrackedTrial = ($oldSubTrial && $oldSubEnds && $oldSubEnds->isSameDay($oldSubTrial))
+                        || ($oldSalonTrial && $oldSubEnds && $oldSubEnds->isSameDay($oldSalonTrial));
+
+                    $targetEndsAt = (!$oldSubEnds || $trialEndsAt->gt($oldSubEnds) || $endsTrackedTrial)
+                        ? $trialEndsAt->copy()
+                        : ($subscriptionEndsAt ?? $oldSubEnds);
+                } else {
+                    $targetEndsAt = $subscriptionEndsAt ?? $oldSubEnds;
+                }
+
+                $shouldBeActive = ($targetEndsAt && $targetEndsAt->isFuture())
+                    || ($trialEndsAt && $trialEndsAt->isFuture())
+                    || $targetEndsAt === null;
+
+                $activeSubscription->update([
+                    'trial_ends_at' => $trialEndsAt,
+                    'ends_at' => $targetEndsAt,
+                    'status' => $shouldBeActive ? 'active' : $activeSubscription->status,
+                ]);
+
+                $salon->update([
+                    'subscription_id' => $activeSubscription->id,
+                    'subscription_status' => $shouldBeActive ? 'active' : $salon->subscription_status,
+                ]);
+
+                $salon->unsetRelation('activeSubscription');
+                $salon->unsetRelation('subscription');
+                $salon->refresh();
+            } elseif (!$newPlanId) {
+                if ($activeSubscription) {
+                    $activeSubscription->update([
+                        'status' => 'cancelled',
+                        'cancelled_at' => now(),
+                    ]);
+                }
+
+                $salon->update([
+                    'subscription_id' => null,
+                    'subscription_status' => ($trialEndsAt && $trialEndsAt->isFuture()) ? 'trial' : 'inactive',
+                ]);
+
+                $salon->unsetRelation('activeSubscription');
+                $salon->unsetRelation('subscription');
                 $salon->refresh();
             }
 
             \DB::commit();
+            DashboardController::clearCache();
 
             // Initialize AI domain profile for new salon (non-fatal)
             try {
@@ -550,6 +661,7 @@ class SalonManagementController extends Controller
 
         // Soft delete or deactivate
         $salon->update(['is_active' => false]);
+        DashboardController::clearCache();
 
         // Log super admin action
         SuperAdminAuditLog::logAction(

@@ -36,7 +36,7 @@ Route::get('/privacy', [LandingPageController::class, 'privacy'])->name('privacy
 Route::middleware(['throttle:60,1'])->group(function () {
     Route::get('/register-salon', [App\Http\Controllers\SaaS\RegisterController::class, 'showRegistrationForm'])->name('saas.register');
     Route::post('/register-salon', [App\Http\Controllers\SaaS\RegisterController::class, 'register'])->name('saas.register.store');
-    Route::post('/register-salon/check-availability', [App\Http\Controllers\SaaS\RegisterController::class, 'checkAvailability'])->name('saas.register.check-availability');
+    Route::post('/register-salon/check-availability', [App\Http\Controllers\SaaS\RegisterController::class, 'checkAvailability'])->name('saas.register.check-availability')->middleware('throttle:20,1');
 });
 
 Route::get('/pending-approval', [App\Http\Controllers\SaaS\RegisterController::class, 'pendingApproval'])
@@ -190,12 +190,12 @@ Route::middleware(['auth', 'verified', 'role:super_admin'])
         Route::get('/email-templates/{id}/edit', [App\Http\Controllers\SuperAdmin\EmailTemplateController::class, 'edit'])->name('email-templates.edit');
         Route::put('/email-templates/{id}', [App\Http\Controllers\SuperAdmin\EmailTemplateController::class, 'update'])->name('email-templates.update');
 
-        // Legacy Settings (for backward compatibility)
+        // Legacy Settings (redirect safely to Super Admin System Settings)
         Route::prefix('settings')
             ->name('settings.')
             ->group(function () {
-            Route::get('/', [SettingsController::class, 'index'])->name('index');
-            Route::put('/', [SettingsController::class, 'update'])->name('update');
+            Route::get('/', fn () => redirect()->route('admin.system-settings.index'))->name('index');
+            Route::put('/', fn () => redirect()->route('admin.system-settings.index'))->name('update');
         });
 
         // Roles & Permissions
@@ -747,7 +747,7 @@ Route::prefix('{salon_slug}')->middleware([\App\Http\Middleware\CheckSalonSlug::
                 Route::get('/subscription/invoice/{id}', [App\Http\Controllers\SaaS\SubscriptionController::class, 'invoice'])->name('saas.subscription.invoice');
                 Route::post('/subscription/upgrade', [App\Http\Controllers\SaaS\SubscriptionController::class, 'upgrade'])->name('saas.subscription.upgrade');
                 Route::post('/subscription/renew', [App\Http\Controllers\SaaS\SubscriptionController::class, 'renew'])->name('saas.subscription.renew');
-                Route::post('/subscription/cancel', [App\Http\Controllers\SaaS\SubscriptionController::class, 'cancel'])->name('saas.subscription.cancel');
+                Route::post('/subscription/cancel', [App\Http\Controllers\SaaS\SubscriptionController::class, 'cancel'])->name('saas.subscription.cancel')->middleware('role:salon_admin');
 
                 // Payment Routes
                 Route::post('/payment/create-intent', [App\Http\Controllers\SaaS\PaymentController::class, 'createPaymentIntent'])->name('saas.payment.create-intent');

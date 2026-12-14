@@ -303,7 +303,9 @@
                                         <div class="col-md-6">
                                             <label class="form-label text-muted small">Secret Key</label>
                                             <input type="password" class="form-control" name="stripe_secret_key"
-                                                value="{{ $settings['stripe_secret_key'] ?? '' }}">
+                                                autocomplete="new-password"
+                                                placeholder="{{ !empty($configuredSecrets['stripe_secret_key']) ? '•••••••• (Configured — leave blank to keep)' : 'Enter Stripe secret key' }}"
+                                                value="">
                                         </div>
 
                                         <div class="col-12 mt-4 mb-2">
@@ -317,7 +319,9 @@
                                         <div class="col-md-6">
                                             <label class="form-label text-muted small">Secret</label>
                                             <input type="password" class="form-control" name="paypal_secret"
-                                                value="{{ $settings['paypal_secret'] ?? '' }}">
+                                                autocomplete="new-password"
+                                                placeholder="{{ !empty($configuredSecrets['paypal_secret']) ? '•••••••• (Configured — leave blank to keep)' : 'Enter PayPal secret' }}"
+                                                value="">
                                         </div>
                                     </div>
                                 </div>
@@ -382,7 +386,9 @@
                                             <div class="col-md-6">
                                                 <label class="form-label text-muted small">Password</label>
                                                 <input type="password" class="form-control" name="mail_password"
-                                                    value="{{ $settings['mail_password'] ?? '' }}">
+                                                    autocomplete="new-password"
+                                                    placeholder="{{ !empty($configuredSecrets['mail_password']) ? '•••••••• (Configured — leave blank to keep)' : 'Enter SMTP password' }}"
+                                                    value="">
                                             </div>
                                             <div class="col-md-6">
                                                 <label class="form-label text-muted small">Encryption</label>
@@ -404,8 +410,9 @@
                                                     name="mailgun_domain" placeholder="Domain"
                                                     value="{{ $settings['mailgun_domain'] ?? '' }}"></div>
                                             <div class="col-md-6"><input type="password" class="form-control"
-                                                    name="mailgun_secret" placeholder="Secret"
-                                                    value="{{ $settings['mailgun_secret'] ?? '' }}"></div>
+                                                    name="mailgun_secret" autocomplete="new-password"
+                                                    placeholder="{{ !empty($configuredSecrets['mailgun_secret']) ? '•••••••• (Configured — leave blank to keep)' : 'Secret' }}"
+                                                    value=""></div>
                                         </div>
                                     </div>
                                 </div>
@@ -534,7 +541,9 @@
                                         </div>
                                         <div class="col-md-4">
                                             <input type="password" class="form-control" name="twilio_token"
-                                                placeholder="Auth Token" value="{{ $settings['twilio_token'] ?? '' }}">
+                                                autocomplete="new-password"
+                                                placeholder="{{ !empty($configuredSecrets['twilio_token']) ? '•••••••• (Configured — leave blank to keep)' : 'Auth Token' }}"
+                                                value="">
                                         </div>
                                         <div class="col-md-4">
                                             <input type="text" class="form-control" name="twilio_from"

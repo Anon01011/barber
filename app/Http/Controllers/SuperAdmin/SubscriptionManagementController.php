@@ -78,6 +78,8 @@ class SubscriptionManagementController extends Controller
             ]);
         }
 
+        DashboardController::clearCache();
+
         return redirect()->route('admin.subscriptions.show', $subscription->id)
             ->with('success', 'Subscription created successfully');
     }
@@ -96,6 +98,8 @@ class SubscriptionManagementController extends Controller
         $subscription->update([
             'ends_at' => $subscription->ends_at->addDays($validated['days']),
         ]);
+
+        DashboardController::clearCache();
 
         return back()->with('success', "Subscription extended by {$validated['days']} days");
     }
@@ -121,6 +125,8 @@ class SubscriptionManagementController extends Controller
         if ($request->has('status')) {
             app(\Spatie\Permission\PermissionRegistrar::class)->forgetCachedPermissions();
         }
+
+        DashboardController::clearCache();
 
         return back()->with('success', 'Subscription updated successfully');
     }
@@ -152,7 +158,7 @@ class SubscriptionManagementController extends Controller
             if ($request->cancellation_reason) {
                 \App\Models\SuperAdminAuditLog::logAction(
                     'subscription.cancel',
-                    auth()->id(),
+                    $subscription->salon_id,
                     Subscription::class,
                     $subscription->id,
                     [
@@ -163,6 +169,7 @@ class SubscriptionManagementController extends Controller
             }
 
             \DB::commit();
+            DashboardController::clearCache();
 
             return back()->with('success', 'Subscription cancelled successfully.');
 
@@ -202,13 +209,14 @@ class SubscriptionManagementController extends Controller
 
             \App\Models\SuperAdminAuditLog::logAction(
                 'subscription.pause',
-                auth()->id(),
+                $subscription->salon_id,
                 Subscription::class,
                 $subscription->id,
                 ['salon_id' => $subscription->salon_id]
             );
 
             \DB::commit();
+            DashboardController::clearCache();
 
             return back()->with('success', 'Subscription paused successfully.');
 
@@ -257,7 +265,7 @@ class SubscriptionManagementController extends Controller
 
             \App\Models\SuperAdminAuditLog::logAction(
                 'subscription.resume',
-                auth()->id(),
+                $subscription->salon_id,
                 Subscription::class,
                 $subscription->id,
                 [
@@ -267,6 +275,7 @@ class SubscriptionManagementController extends Controller
             );
 
             \DB::commit();
+            DashboardController::clearCache();
 
             return back()->with('success', "Subscription resumed successfully. Extended by {$pausedDuration} days.");
 
@@ -320,24 +329,31 @@ class SubscriptionManagementController extends Controller
                 $pendingPayment->update([
                     'status' => 'completed',
                     'paid_at' => now(),
-                    'notes' => 'Manually approved by admin'
+                    'metadata' => array_merge($pendingPayment->metadata ?? [], [
+                        'approved_by' => auth()->id(),
+                        'notes' => 'Manually approved by admin',
+                    ]),
                 ]);
             } else {
                 // Create payment record for manual payment
                 SaasPayment::create([
                     'salon_id' => $subscription->salon_id,
                     'subscription_id' => $subscription->id,
-                    'amount' => $subscription->plan->price,
+                    'amount' => $subscription->plan?->price ?? 0,
                     'currency' => system_currency(),
                     'payment_method' => 'manual',
                     'transaction_id' => 'MANUAL-APPROVED-' . uniqid(),
                     'status' => 'completed',
                     'paid_at' => now(),
-                    'notes' => 'Manually approved by admin'
+                    'metadata' => [
+                        'approved_by' => auth()->id(),
+                        'notes' => 'Manually approved by admin',
+                    ],
                 ]);
             }
 
             \DB::commit();
+            DashboardController::clearCache();
 
             // Send approval email
             try {

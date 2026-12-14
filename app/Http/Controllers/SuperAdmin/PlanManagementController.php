@@ -78,8 +78,8 @@ class PlanManagementController extends Controller
                 in_array('multi_branch', $features) ||
                 in_array('branches', $features);
 
-            // Only set max_branches if branch feature is enabled, otherwise set to 0
-            if (!isset($validated['max_branches'])) {
+            // Preserve explicit null (unlimited) when max_branches was left blank; only default if absent
+            if (!array_key_exists('max_branches', $validated)) {
                 $validated['max_branches'] = $hasBranchFeature ? 1 : 0;
             }
 
@@ -136,7 +136,7 @@ class PlanManagementController extends Controller
                 'description' => 'nullable|string',
                 'features' => 'nullable|json',
                 'limits' => 'nullable|array',
-                'limits.*' => 'nullable|min:0',  // Removed integer type to allow string numbers
+                'limits.*' => 'nullable|integer|min:0',
                 'max_users' => 'nullable|integer',
                 'max_branches' => 'nullable|integer',
                 'is_active' => 'nullable',
@@ -145,10 +145,10 @@ class PlanManagementController extends Controller
 
             \Log::info('Validation passed', ['validated_limits' => $validated['limits'] ?? null]);
 
-            // Handle limits - convert empty strings to null for unlimited
+            // Handle limits - convert empty strings/null to null for unlimited, keep 0 intact
             if (isset($validated['limits'])) {
                 foreach ($validated['limits'] as $key => $value) {
-                    if ($value === '' || $value === null || $value === '0') {
+                    if ($value === '' || $value === null) {
                         $validated['limits'][$key] = null;
                     } else {
                         $validated['limits'][$key] = (int) $value;
@@ -176,8 +176,8 @@ class PlanManagementController extends Controller
                 in_array('multi_branch', $features) ||
                 in_array('branches', $features);
 
-            // Only set max_branches if branch feature is enabled, otherwise set to 0
-            if (!isset($validated['max_branches'])) {
+            // Preserve explicit null (unlimited) when max_branches was left blank; only default if absent
+            if (!array_key_exists('max_branches', $validated)) {
                 $validated['max_branches'] = $hasBranchFeature ? 1 : 0;
             }
 
@@ -216,7 +216,7 @@ class PlanManagementController extends Controller
     {
         $plan = Plan::findOrFail($id);
 
-        if ($plan->subscriptions()->count() > 0) {
+        if ($plan->subscriptions()->active()->exists()) {
             return back()->with('error', 'Cannot delete plan with active subscriptions');
         }
 

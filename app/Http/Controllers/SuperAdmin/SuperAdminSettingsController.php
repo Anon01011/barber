@@ -21,7 +21,12 @@ class SuperAdminSettingsController extends Controller
     public function index()
     {
         $settings = $this->settingsService->getAll();
-        return view('super-admin.settings.index', compact('settings'));
+        $configuredSecrets = [];
+        foreach (SettingsService::SECRET_KEYS as $secretKey) {
+            $configuredSecrets[$secretKey] = !empty($settings[$secretKey]);
+            $settings[$secretKey] = ''; // Never render plaintext secrets into HTML DOM
+        }
+        return view('super-admin.settings.index', compact('settings', 'configuredSecrets'));
     }
 
     public function update(Request $request)
@@ -68,8 +73,8 @@ class SuperAdminSettingsController extends Controller
             'resend_key' => 'nullable|string',
 
             // Integration Settings
-            'google_analytics_id' => 'nullable|string',
-            'facebook_pixel_id' => 'nullable|string',
+            'google_analytics_id' => ['nullable', 'string', 'max:40', 'regex:/^([GU]A|GTM|AW)-[A-Za-z0-9-]+$/i'],
+            'facebook_pixel_id' => ['nullable', 'string', 'max:30', 'regex:/^\d{5,30}$/'],
             'enable_sms' => 'nullable|boolean',
             'sms_provider' => 'nullable|in:twilio',
             'twilio_sid' => 'nullable|string',
@@ -120,11 +125,11 @@ class SuperAdminSettingsController extends Controller
             'contact_address' => 'nullable|string|max:255',
             'contact_working_hours' => 'nullable|string|max:150',
             'contact_map_iframe' => 'nullable|string',
-            'social_facebook' => 'nullable|string|max:255',
-            'social_instagram' => 'nullable|string|max:255',
-            'social_twitter' => 'nullable|string|max:255',
-            'social_linkedin' => 'nullable|string|max:255',
-            'social_youtube' => 'nullable|string|max:255',
+            'social_facebook' => ['nullable', 'url', 'max:255', 'regex:/^https?:\/\//i'],
+            'social_instagram' => ['nullable', 'url', 'max:255', 'regex:/^https?:\/\//i'],
+            'social_twitter' => ['nullable', 'url', 'max:255', 'regex:/^https?:\/\//i'],
+            'social_linkedin' => ['nullable', 'url', 'max:255', 'regex:/^https?:\/\//i'],
+            'social_youtube' => ['nullable', 'url', 'max:255', 'regex:/^https?:\/\//i'],
 
             'about_hero_title' => 'nullable|string|max:255',
             'about_hero_subtitle' => 'nullable|string',
@@ -314,8 +319,11 @@ class SuperAdminSettingsController extends Controller
             $validated['faq_answers']
         );
 
-        // Save all settings
+        // Save all settings (preserve existing secrets if left blank on submit)
         foreach ($validated as $key => $value) {
+            if (SettingsService::isSecretKey($key) && ($value === null || $value === '')) {
+                continue;
+            }
             $this->settingsService->set($key, $value);
         }
 

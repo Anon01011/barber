@@ -68,10 +68,10 @@
                     <table>
                         <tr>
                             <td class="title">
-                                Salon CMS
+                                {{ app(\App\Services\SettingsService::class)->get('app_name', config('app.name', 'Salon CMS')) }}
                             </td>
                             <td>
-                                Invoice #: {{ $payment->transaction_id }}<br>
+                                Invoice #: {{ $payment->transaction_id ?? $payment->id }}<br>
                                 Created: {{ $payment->created_at->format('M d, Y') }}<br>
                             </td>
                         </tr>
@@ -83,13 +83,14 @@
                     <table>
                         <tr>
                             <td>
-                                Salon CMS, Inc.<br>
-                                123 Admin Street<br>
-                                New York, NY 10001
+                                @php $pdfSettings = app(\App\Services\SettingsService::class); @endphp
+                                {{ $pdfSettings->get('app_name', config('app.name', 'Salon CMS')) }}<br>
+                                {{ $pdfSettings->get('contact_address', '') }}<br>
+                                {{ $pdfSettings->get('contact_email', config('mail.from.address', '')) }}
                             </td>
                             <td>
-                                {{ $payment->salon->name }}<br>
-                                {{ $payment->salon->email }}
+                                {{ $payment->salon->name ?? 'Deleted Salon' }}<br>
+                                {{ $payment->salon->email ?? 'N/A' }}
                             </td>
                         </tr>
                     </table>
@@ -100,7 +101,7 @@
                 <td>Price</td>
             </tr>
             <tr class="item">
-                <td>{{ $payment->subscription->plan->name }} Subscription</td>
+                <td>{{ $payment->subscription?->plan?->name ?? 'Platform Subscription' }}</td>
                 <td>{{ $payment->currency }} {{ number_format($payment->amount, 2) }}</td>
             </tr>
             <tr class="total">

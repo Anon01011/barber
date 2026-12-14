@@ -232,8 +232,40 @@
                                         <div class="card border bg-light h-100">
                                             <div class="card-body">
                                                 <h6 class="text-uppercase text-muted fw-bold mb-3 small">Subscription Status</h6>
-                                                @if($salon->isOnTrial())
-                                                    <div class="d-flex align-items-center mb-3">
+                                                @php
+                                                    $overviewTrialEnd = $salon->effectiveTrialEndsAt();
+                                                    $overviewActiveSub = $salon->activeSubscription;
+                                                @endphp
+                                                @if($overviewActiveSub)
+                                                    <div class="d-flex align-items-center {{ $salon->isOnTrial() ? 'mb-3 pb-3 border-bottom' : '' }}">
+                                                        <div class="bg-success-subtle text-success rounded-circle p-2 me-3">
+                                                            <i class="fas fa-gem fa-lg"></i>
+                                                        </div>
+                                                        <div class="flex-grow-1">
+                                                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                                                <h6 class="fw-bold text-dark mb-0">{{ $overviewActiveSub->plan->name ?? 'Plan' }} Plan</h6>
+                                                                @php
+                                                                    $subDaysLeft = $overviewActiveSub->daysUntilExpiration();
+                                                                @endphp
+                                                                @if($subDaysLeft !== null && $subDaysLeft <= 7)
+                                                                    <span class="badge bg-warning-subtle text-warning border border-warning-subtle rounded-pill">{{ $subDaysLeft === 0 ? 'Expires Today' : 'Expiring Soon' }}</span>
+                                                                @else
+                                                                    <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill">Active</span>
+                                                                @endif
+                                                            </div>
+                                                            <p class="small text-muted mb-0">
+                                                                @if($overviewActiveSub->ends_at)
+                                                                    Ends on <strong>{{ $overviewActiveSub->ends_at->format('M d, Y') }}</strong>
+                                                                    ({{ $subDaysLeft > 0 ? $subDaysLeft . ' days remaining' : ($subDaysLeft === 0 ? 'Expires today' : 'Expired') }})
+                                                                @else
+                                                                    Never Expires
+                                                                @endif
+                                                            </p>
+                                                        </div>
+                                                    </div>
+                                                @endif
+                                                @if($salon->isOnTrial() && $overviewTrialEnd)
+                                                    <div class="d-flex align-items-center">
                                                         <div class="bg-info-subtle text-info rounded-circle p-2 me-3">
                                                             <i class="fas fa-clock fa-lg"></i>
                                                         </div>
@@ -244,42 +276,18 @@
                                                             </div>
                                                             <div class="progress" style="height: 6px;">
                                                                 @php
-                                                                    $totalTrialDays = $salon->created_at->diffInDays($salon->trial_ends_at);
-                                                                    $daysLeft = $salon->trialDaysLeft();
-                                                                    $percent = $totalTrialDays > 0 ? (1 - ($daysLeft / $totalTrialDays)) * 100 : 100;
+                                                                    $totalTrialDays = max(1, (int) $salon->created_at->copy()->startOfDay()->diffInDays($overviewTrialEnd->copy()->startOfDay()));
+                                                                    $daysLeft = (int) ($salon->trialDaysLeft() ?? 0);
+                                                                    $percent = min(100, max(0, (1 - ($daysLeft / $totalTrialDays)) * 100));
                                                                 @endphp
                                                                 <div class="progress-bar bg-info" role="progressbar" style="width: {{ $percent }}%"></div>
                                                             </div>
                                                             <p class="small text-muted mt-2 mb-0">
-                                                                <strong>{{ $daysLeft }} days remaining</strong>. Ends on {{ $salon->trial_ends_at->format('M d, Y') }}
+                                                                <strong>{{ $daysLeft }} {{ $daysLeft === 1 ? 'day' : 'days' }} remaining</strong>. Ends on {{ $overviewTrialEnd->format('M d, Y') }}
                                                             </p>
                                                         </div>
                                                     </div>
-                                                @elseif($salon->activeSubscription)
-                                                    <div class="d-flex align-items-center">
-                                                        <div class="bg-success-subtle text-success rounded-circle p-2 me-3">
-                                                            <i class="fas fa-gem fa-lg"></i>
-                                                        </div>
-                                                        <div class="flex-grow-1">
-                                                            <div class="d-flex justify-content-between align-items-center mb-1">
-                                                                <h6 class="fw-bold text-dark mb-0">{{ $salon->activeSubscription->plan->name }} Plan</h6>
-                                                                @if($salon->activeSubscription->ends_at && $salon->activeSubscription->ends_at->diffInDays(now()) <= 7)
-                                                                    <span class="badge bg-warning-subtle text-warning border border-warning-subtle rounded-pill">Expiring Soon</span>
-                                                                @else
-                                                                    <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill">Active</span>
-                                                                @endif
-                                                            </div>
-                                                            <p class="small text-muted mb-0">
-                                                                @if($salon->activeSubscription->ends_at)
-                                                                    Renews on <strong>{{ $salon->activeSubscription->ends_at->format('M d, Y') }}</strong>
-                                                                    ({{ $salon->activeSubscription->ends_at->diffForHumans() }})
-                                                                @else
-                                                                    Never Expires
-                                                                @endif
-                                                            </p>
-                                                        </div>
-                                                    </div>
-                                                @else
+                                                @elseif(!$overviewActiveSub)
                                                     <div class="d-flex align-items-center">
                                                         <div class="bg-danger-subtle text-danger rounded-circle p-2 me-3">
                                                             <i class="fas fa-times-circle fa-lg"></i>
@@ -453,7 +461,7 @@
                                                 </div>
                                                 <div>
                                                     <h4 class="mb-1 fw-bold text-dark">
-                                                        {{ $salon->activeSubscription->plan->name }}
+                                                        {{ $salon->activeSubscription->plan->name ?? 'Plan' }}
                                                     </h4>
                                                     <span
                                                         class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-3">Active</span>
@@ -463,17 +471,22 @@
                                                 <span class="text-muted">Price</span>
                                                 <span
                                                     class="fw-bold text-dark">{{ app(\App\Services\SettingsService::class)->get('currency_symbol', '$', $salon->id) }}
-                                                    {{ number_format($salon->activeSubscription->plan->price, 2) }} /
+                                                    {{ number_format($salon->activeSubscription->plan->price ?? 0, 2) }} /
                                                     month</span>
                                             </div>
                                             <div class="d-flex justify-content-between mb-2">
                                                 <span class="text-muted">Billing Cycle</span>
-                                                <span class="fw-medium text-dark">Monthly</span>
+                                                <span class="fw-medium text-dark">{{ ($salon->activeSubscription->plan->duration_in_days ?? 30) }} days</span>
                                             </div>
                                             <div class="d-flex justify-content-between">
-                                                <span class="text-muted">Next Renewal</span>
-                                                <span
-                                                    class="fw-medium text-dark">{{ $salon->activeSubscription->ends_at ? $salon->activeSubscription->ends_at->format('M d, Y') : 'N/A' }}</span>
+                                                <span class="text-muted">Expires / Renewal</span>
+                                                @php $subTabDaysLeft = $salon->activeSubscription->daysUntilExpiration(); @endphp
+                                                <span class="fw-medium text-dark">
+                                                    {{ $salon->activeSubscription->ends_at ? $salon->activeSubscription->ends_at->format('M d, Y') : 'N/A' }}
+                                                    @if($subTabDaysLeft !== null)
+                                                        ({{ $subTabDaysLeft > 0 ? $subTabDaysLeft . 'd remaining' : ($subTabDaysLeft === 0 ? 'Expires today' : 'Expired') }})
+                                                    @endif
+                                                </span>
                                             </div>
                                         @else
                                             <div class="text-center py-4">
@@ -491,7 +504,8 @@
                                 <div class="card bg-white border shadow-sm h-100">
                                     <div class="card-body p-4">
                                         <h6 class="text-uppercase text-muted small fw-bold mb-4">Trial Status</h6>
-                                        @if($salon->isOnTrial())
+                                        @php $tabTrialEndsAt = $salon->effectiveTrialEndsAt(); @endphp
+                                        @if($salon->isOnTrial() && $tabTrialEndsAt)
                                             <div class="alert alert-info border-0 bg-info-subtle text-info-emphasis mb-0">
                                                 <div class="d-flex">
                                                     <div class="me-3">
@@ -501,7 +515,7 @@
                                                         <h5 class="alert-heading h6 fw-bold">Active Trial Period</h5>
                                                         <p class="mb-0 small">{{ $salon->trialDaysLeft() }} days remaining.
                                                             Trial ends on <span
-                                                                class="fw-bold">{{ $salon->trial_ends_at->format('M d, Y') }}</span>.
+                                                                class="fw-bold">{{ $tabTrialEndsAt->format('M d, Y') }}</span>.
                                                         </p>
                                                     </div>
                                                 </div>
@@ -549,10 +563,10 @@
                                                 <tbody>
                                                     @foreach($salon->subscriptions as $sub)
                                                         <tr>
-                                                            <td class="px-4 fw-medium">{{ $sub->plan->name }}</td>
+                                                            <td class="px-4 fw-medium">{{ $sub->plan->name ?? 'Deleted Plan' }}</td>
                                                             <td class="px-4">
                                                                 {{ app(\App\Services\SettingsService::class)->get('currency_symbol', '$', $salon->id) }}
-                                                                {{ number_format($sub->plan->price, 2) }}
+                                                                {{ number_format($sub->plan->price ?? 0, 2) }}
                                                             </td>
                                                             <td class="px-4">
                                                                 <span

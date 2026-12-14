@@ -83,8 +83,8 @@
                             <div class="text-xs font-weight-bold text-primary text-uppercase">Monthly Rev</div>
                             <i class="fas fa-info-circle text-muted x-small" data-bs-toggle="tooltip" title="Total revenue collected from all subscriptions in the current calendar month."></i>
                         </div>
-                        <div class="h5 mb-0 font-weight-bold text-gray-800">{{ system_currency_symbol() }}{{ number_format($stats['total_revenue'], 2) }}</div>
-                        <div class="mt-1 x-small text-success font-weight-bold"><i class="fas fa-arrow-up me-1"></i> 3.5%</div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">{{ system_currency_symbol() }}{{ number_format($stats['this_month_revenue'] ?? 0, 2) }}</div>
+                        <div class="mt-1 x-small text-{{ ($momGrowth ?? 0) >= 0 ? 'success' : 'danger' }} font-weight-bold"><i class="fas fa-arrow-{{ ($momGrowth ?? 0) >= 0 ? 'up' : 'down' }} me-1"></i> {{ number_format(abs($momGrowth ?? 0), 1) }}%</div>
                     </div>
                 </div>
             </div>
@@ -163,8 +163,8 @@
                     </div>
                     <div class="card-body p-3 d-flex align-items-center justify-content-between">
                         <div>
-                            <div class="h5 mb-0 font-weight-bold text-gray-800">{{ $stats['pending_payments'] }}</div>
-                            <div class="x-small text-muted">{{ system_currency_symbol() }}{{ number_format($stats['pending_amount'], 2) }} Pending</div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">{{ $stats['pending_payments'] ?? 0 }}</div>
+                            <div class="x-small text-muted">{{ system_currency_symbol() }}{{ number_format($stats['pending_amount'] ?? 0, 2) }} Pending</div>
                         </div>
                         <a href="{{ route('admin.payments.index') }}?status=pending" class="btn btn-xs btn-warning-accessible">Review</a>
                     </div>
@@ -318,7 +318,7 @@
                                                 <div class="text-xs font-weight-bold text-amber-accessible text-uppercase">Pending Approvals</div>
                                                 <i class="fas fa-info-circle text-muted x-small" data-bs-toggle="tooltip" title="Payments waiting for manual verification and approval."></i>
                                             </div>
-                                            <div class="h6 mb-0 font-weight-bold text-gray-800">{{ $stats['pending_payments'] }}</div>
+                                            <div class="h6 mb-0 font-weight-bold text-gray-800">{{ $stats['pending_payments'] ?? 0 }}</div>
                                             <div class="x-small text-muted">Waiting for review</div>
                                         </div>
                                     </div>
@@ -364,13 +364,15 @@
                                             <table class="table table-hover align-middle x-small">
                                                 <thead class="bg-light"><tr><th>Salon</th><th>Amount</th><th class="text-end">Status</th></tr></thead>
                                                 <tbody>
-                                                    @foreach($recent_payments as $payment)
+                                                    @forelse($recent_payments as $payment)
                                                         <tr>
-                                                            <td class="font-weight-bold">{{ $payment->salon->name }}</td>
+                                                            <td class="font-weight-bold">{{ $payment->salon->name ?? 'Unknown' }}</td>
                                                             <td class="font-weight-bold">{{ system_currency_symbol() }}{{ number_format($payment->amount, 2) }}</td>
                                                             <td class="text-end"><span class="badge bg-{{ $payment->status == 'completed' ? 'success' : 'warning' }}-light text-{{ $payment->status == 'completed' ? 'success' : 'warning' }} px-2">{{ ucfirst($payment->status) }}</span></td>
                                                         </tr>
-                                                    @endforeach
+                                                    @empty
+                                                        <tr><td colspan="3" class="text-center py-4 text-muted">No recent payments found.</td></tr>
+                                                    @endforelse
                                                 </tbody>
                                             </table>
                                         </div>
@@ -386,9 +388,9 @@
                                                 <tbody>
                                                     @forelse($expiring_subscriptions as $sub)
                                                         <tr>
-                                                            <td class="font-weight-bold">{{ $sub->salon->name }}</td>
-                                                            <td><span class="badge bg-info-light text-info">{{ $sub->plan->name }}</span></td>
-                                                            <td class="text-end text-amber-accessible font-weight-bold">{{ $sub->ends_at->diffForHumans() }}</td>
+                                                            <td class="font-weight-bold">{{ $sub->salon->name ?? 'Unknown' }}</td>
+                                                            <td><span class="badge bg-info-light text-info">{{ $sub->plan->name ?? 'N/A' }}</span></td>
+                                                            <td class="text-end text-amber-accessible font-weight-bold">{{ optional($sub->ends_at)->diffForHumans() ?? 'N/A' }}</td>
                                                         </tr>
                                                     @empty
                                                         <tr><td colspan="3" class="text-center py-4 text-muted">No subscriptions expiring soon.</td></tr>
@@ -578,8 +580,8 @@
                                                 <tbody>
                                                     @forelse($expiringTrials as $trial)
                                                         <tr>
-                                                            <td class="font-weight-bold">{{ $trial->salon->name }}</td>
-                                                            <td class="text-amber-accessible font-weight-bold">{{ $trial->trial_ends_at->diffForHumans() }}</td>
+                                                            <td class="font-weight-bold">{{ $trial->salon->name ?? 'Unknown' }}</td>
+                                                            <td class="text-amber-accessible font-weight-bold">{{ optional($trial->trial_ends_at)->diffForHumans() ?? 'N/A' }}</td>
                                                             <td class="text-end"><a href="{{ route('admin.salons.show', $trial->salon ?? $trial->salon_id) }}" class="btn btn-xs btn-warning-accessible">Convert</a></td>
                                                         </tr>
                                                     @empty
@@ -780,10 +782,11 @@
     @push('scripts')
         <script>
             window.saasDashboardConfig = {
-                revenueTrend: @json($revenueTrend ?? ['labels' => [], 'data' => []]),
-                planDistribution: @json($planDistribution ?? ['labels' => [], 'data' => [], 'colors' => []])
+                currencySymbol: @json(system_currency_symbol()),
+                revenueTrend: @json($revenueTrend ?? []),
+                planDistribution: @json($planDistribution ?? [])
             };
         </script>
-        <script src="{{ asset('js/saas-dashboard.js') }}"></script>
+        <script src="{{ asset('js/saas-dashboard.js') }}?v={{ file_exists(public_path('js/saas-dashboard.js')) ? filemtime(public_path('js/saas-dashboard.js')) : '1.0' }}"></script>
     @endpush
 @endsection

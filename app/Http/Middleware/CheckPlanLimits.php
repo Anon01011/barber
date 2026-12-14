@@ -47,8 +47,14 @@ class CheckPlanLimits
         };
 
         if (!$canAdd) {
-            $featureName = ucfirst($resource);
-            $limit = $salon->getFeatureLimit("max_{$resource}");
+            $featureName = ucfirst(str_replace('_', ' ', $resource));
+            $limitKey = match ($resource) {
+                'staff', 'users' => 'max_users',
+                'bookings' => 'max_bookings_per_month',
+                'guest_bookings' => 'max_guest_bookings_per_month',
+                default => "max_{$resource}",
+            };
+            $limit = $salon->getFeatureLimit($limitKey);
 
             if ($request->expectsJson()) {
                 return response()->json([

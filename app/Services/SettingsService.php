@@ -4,11 +4,46 @@ namespace App\Services;
 
 use App\Models\Setting;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Crypt;
 
 class SettingsService
 {
     protected $cachePrefix = 'settings_';
     protected $cacheTime = 3600; // 1 hour
+
+    public const SECRET_KEYS = [
+        'stripe_secret_key',
+        'paypal_secret',
+        'mail_password',
+        'mailgun_secret',
+        'ses_secret',
+        'postmark_token',
+        'resend_key',
+        'twilio_token',
+    ];
+
+    public static function isSecretKey(string $key): bool
+    {
+        return in_array($key, self::SECRET_KEYS, true);
+    }
+
+    protected function decryptIfEncrypted(string $key, mixed $value): mixed
+    {
+        if (!is_string($value) || $value === '' || !static::isSecretKey($key)) {
+            return $value;
+        }
+
+        if (str_starts_with($value, 'enc:')) {
+            try {
+                return Crypt::decryptString(substr($value, 4));
+            } catch (\Throwable $e) {
+                \Log::warning("SettingsService: Failed to decrypt {$key}");
+                return '';
+            }
+        }
+
+        return $value;
+    }
 
     protected $defaults = [
         // Theme & Branding
@@ -283,8 +318,8 @@ class SettingsService
                 $value = trim($value, '"\'');
             }
 
-            $this->runtimeMemoryCache[$cacheKey] = $value;
-            return $value;
+            $this->runtimeMemoryCache[$cacheKey] = $this->decryptIfEncrypted((string) $key, $value);
+            return $this->runtimeMemoryCache[$cacheKey];
 
         } catch (\Exception $e) {
             // Log the error but don't crash or hang
@@ -296,6 +331,12 @@ class SettingsService
 
     public function set($key, $value, $salonId = null, $branchId = null)
     {
+        $storeValue = $value;
+        $isSecret = static::isSecretKey((string) $key);
+        if ($isSecret && is_string($value) && $value !== '' && !str_starts_with($value, 'enc:')) {
+            $storeValue = 'enc:' . Crypt::encryptString($value);
+        }
+
         // When storing a global setting (no salonId or false), bypass the BelongsToSalon
         // creating hook that would auto-assign the current_salon context.
         if ($salonId === null || $salonId === false) {
@@ -305,7 +346,7 @@ class SettingsService
                     'salon_id'  => null,
                     'branch_id' => $branchId ? $branchId : null,
                 ],
-                ['value' => $value]
+                ['value' => $storeValue]
             );
             // Force salon_id to null in case the creating hook already fired on a new record
             if ($setting->wasRecentlyCreated && $setting->salon_id !== null) {
@@ -319,14 +360,14 @@ class SettingsService
                     'salon_id'  => $salonId,
                     'branch_id' => $branchId,
                 ],
-                ['value' => $value]
+                ['value' => $storeValue]
             );
         }
 
         \Log::info("SettingsService: Set $key", [
-            'value'    => $value,
+            'value'    => $isSecret ? '[REDACTED]' : $value,
             'salon_id' => $salonId,
-            'db_value' => $setting->value
+            'db_value' => $isSecret ? '[REDACTED]' : $setting->value,
         ]);
 
         $this->clearCache($key, $salonId, $branchId);
@@ -397,8 +438,9 @@ class SettingsService
                     // Keep scalar types as-is — trim() on non-string is TypeError in PHP 8
                     // $settings[$key] stays unchanged
                 } elseif (is_string($value)) {
-                    // Remove surrounding quotes if present
-                    $settings[$key] = trim($value, '"\'');
+                    // Remove surrounding quotes if present, then decrypt secret keys if encrypted
+                    $trimmed = trim($value, '"\'');
+                    $settings[$key] = $this->decryptIfEncrypted((string) $key, $trimmed);
                 }
             }
 

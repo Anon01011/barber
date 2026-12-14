@@ -97,7 +97,7 @@
     @endif
 
     <!-- CRITICAL FAILOVER ALERT BANNER (If Active) -->
-    @if(!empty($failoverStatus['is_failover_active']))
+    @if(!empty($failoverStatus['failover_active']))
         <div class="alert alert-danger border-0 shadow-sm mb-4 d-flex align-items-center justify-content-between flex-wrap gap-3 p-3 rounded-3" role="alert">
             <div class="d-flex align-items-center gap-3">
                 <div class="bg-danger text-white rounded-circle d-flex align-items-center justify-content-center p-3">
@@ -107,8 +107,8 @@
                     <h5 class="alert-heading mb-1 fw-bold">FAILOVER MODE ACTIVE — Application Running on Database Replica</h5>
                     <p class="mb-0 small">
                         Primary database is unreachable or offline. All read/write traffic is redirected to the standby replica.
-                        @if(!empty($failoverStatus['failover_reason']))
-                            <br><span class="opacity-75">Reason: {{ $failoverStatus['failover_reason'] }} ({{ $failoverStatus['failover_at'] }})</span>
+                        @if(!empty($failoverStatus['failover_since']))
+                            <br><span class="opacity-75">Active since: {{ $failoverStatus['failover_since'] }}</span>
                         @endif
                     </p>
                 </div>
@@ -125,17 +125,17 @@
     @endif
 
     <!-- Health Hero Banner -->
-    <div class="health-hero mb-4 position-relative overflow-hidden shadow-sm {{ !empty($failoverStatus['is_failover_active']) ? 'failover-mode' : '' }}">
+    <div class="health-hero mb-4 position-relative overflow-hidden shadow-sm {{ !empty($failoverStatus['failover_active']) ? 'failover-mode' : '' }}">
         <div class="row align-items-center g-3 position-relative" style="z-index: 2;">
             <div class="col-lg-7">
                 <div class="d-flex align-items-center gap-3">
-                    <div class="rounded-circle d-flex align-items-center justify-content-center" style="width: 54px; height: 54px; background: {{ !empty($failoverStatus['is_failover_active']) ? 'rgba(239, 68, 68, 0.2)' : 'rgba(16, 185, 129, 0.2)' }}; border: 2px solid {{ !empty($failoverStatus['is_failover_active']) ? '#ef4444' : '#10b981' }}; color: {{ !empty($failoverStatus['is_failover_active']) ? '#ef4444' : '#10b981' }};">
+                    <div class="rounded-circle d-flex align-items-center justify-content-center" style="width: 54px; height: 54px; background: {{ !empty($failoverStatus['failover_active']) ? 'rgba(239, 68, 68, 0.2)' : 'rgba(16, 185, 129, 0.2)' }}; border: 2px solid {{ !empty($failoverStatus['failover_active']) ? '#ef4444' : '#10b981' }}; color: {{ !empty($failoverStatus['failover_active']) ? '#ef4444' : '#10b981' }};">
                         <i class="fas fa-shield-alt fa-2x"></i>
                     </div>
                     <div>
                         <div class="d-flex align-items-center gap-2 flex-wrap mb-1">
                             <h5 class="mb-0 fw-bold text-white">Database Safety &amp; High Availability</h5>
-                            @if(empty($failoverStatus['is_failover_active']))
+                            @if(empty($failoverStatus['failover_active']))
                                 <span class="chip-pill chip-pill-success"><span class="pulse-indicator bg-success"></span> Primary DB Active &bull; Replica Standby Ready</span>
                             @else
                                 <span class="chip-pill chip-pill-danger"><span class="pulse-indicator bg-danger pulse-danger"></span> Failover Mode &bull; Replica in Use</span>
@@ -146,7 +146,7 @@
                             {{ $metrics['database']['table_count'] }} Tables &bull;
                             Uptime: <strong class="text-white">{{ $metrics['database']['uptime_days'] }} Days</strong> &bull;
                             Memory: <strong class="text-white">{{ $metrics['server']['memory_used_mb'] }} MB</strong> &bull;
-                            Replica Synced: <strong class="text-white">{{ $failoverStatus['replica_last_synced'] ?? 'Recent' }}</strong>
+                            Replica Synced: <strong class="text-white">{{ $failoverStatus['replica_synced_at'] ?? 'Never' }}</strong>
                         </p>
                     </div>
                 </div>

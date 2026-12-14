@@ -566,8 +566,15 @@
                                 <td>
                                     @if($salon->activeSubscription && $salon->activeSubscription->plan)
                                         @php
-                                            $subPlan = $salon->activeSubscription->plan;
-                                            $daysRemaining = $salon->activeSubscription->daysUntilExpiration();
+                                            $activeSub = $salon->activeSubscription;
+                                            $subPlan = $activeSub->plan;
+                                            $isSubTrial = $activeSub->isOnTrial();
+                                            $effectiveEnd = $isSubTrial && $activeSub->trial_ends_at && (!$activeSub->ends_at || $activeSub->trial_ends_at->equalTo($activeSub->ends_at))
+                                                ? $activeSub->trial_ends_at
+                                                : $activeSub->ends_at;
+                                            $daysRemaining = $effectiveEnd
+                                                ? (int) now()->startOfDay()->diffInDays($effectiveEnd->copy()->startOfDay(), false)
+                                                : null;
                                         @endphp
                                         <div>
                                             <div class="d-flex align-items-center gap-1 mb-1 flex-wrap">
@@ -578,16 +585,21 @@
                                                 <span class="badge bg-light text-secondary border rounded-pill" style="font-size:0.65rem;">
                                                     {{ ucfirst($subPlan->business_type ?? 'All') }}
                                                 </span>
+                                                @if($isSubTrial)
+                                                    <span class="badge bg-info-subtle text-info border border-info-subtle rounded-pill" style="font-size:0.65rem;">
+                                                        Trial
+                                                    </span>
+                                                @endif
                                             </div>
-                                            <div class="text-muted small d-flex align-items-center gap-1" style="font-size:0.72rem;">
+                                            <div class="text-muted small d-flex align-items-center gap-1 flex-wrap" style="font-size:0.72rem;">
                                                 <i class="fas fa-clock text-muted"></i>
                                                 @if($daysRemaining !== null)
                                                     @if($daysRemaining > 0)
-                                                        <span>{{ $daysRemaining }}d remaining</span>
-                                                    @elseif($daysRemaining == 0)
-                                                        <span class="text-warning fw-bold">Expires today</span>
+                                                        <span>{{ $daysRemaining }}d remaining &middot; {{ $effectiveEnd->format('d M Y') }}</span>
+                                                    @elseif($daysRemaining === 0)
+                                                        <span class="text-warning fw-bold">Expires today &middot; {{ $effectiveEnd->format('d M Y') }}</span>
                                                     @else
-                                                        <span class="text-danger fw-bold">Expired</span>
+                                                        <span class="text-danger fw-bold">Expired ({{ $effectiveEnd->format('d M Y') }})</span>
                                                     @endif
                                                 @else
                                                     <span>{{ $subPlan->duration_in_days }}d cycle</span>
@@ -596,7 +608,7 @@
                                         </div>
                                     @elseif($salon->trial_ends_at)
                                         @php
-                                            $trialDays = now()->diffInDays($salon->trial_ends_at, false);
+                                            $trialDays = (int) now()->startOfDay()->diffInDays($salon->trial_ends_at->copy()->startOfDay(), false);
                                         @endphp
                                         <div>
                                             <span class="sa-badge sa-badge-trial mb-1">
@@ -604,9 +616,11 @@
                                             </span>
                                             <div class="text-muted small" style="font-size:0.72rem;">
                                                 @if($trialDays > 0)
-                                                    <span>{{ $trialDays }}d remaining</span>
+                                                    <span>{{ $trialDays }}d remaining &middot; {{ $salon->trial_ends_at->format('d M Y') }}</span>
+                                                @elseif($trialDays === 0)
+                                                    <span class="text-warning fw-semibold">Expires today &middot; {{ $salon->trial_ends_at->format('d M Y') }}</span>
                                                 @else
-                                                    <span class="text-danger fw-semibold">Trial ended</span>
+                                                    <span class="text-danger fw-semibold">Trial ended ({{ $salon->trial_ends_at->format('d M Y') }})</span>
                                                 @endif
                                             </div>
                                         </div>

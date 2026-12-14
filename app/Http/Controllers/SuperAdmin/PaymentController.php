@@ -125,14 +125,18 @@ class PaymentController extends Controller
                 ]);
             }
 
-            // Mark payment as completed
+            // Mark payment as completed and record audit metadata
             $payment->update([
                 'status' => 'completed',
                 'paid_at' => now(),
-                'notes' => 'Manually approved by admin'
+                'metadata' => array_merge($payment->metadata ?? [], [
+                    'approved_by' => auth()->id(),
+                    'notes' => 'Manually approved by admin',
+                ]),
             ]);
 
             \DB::commit();
+            DashboardController::clearCache();
 
             // Send approval email
             try {
@@ -178,24 +182,29 @@ class PaymentController extends Controller
             // Update payment status
             $payment->update([
                 'status' => 'failed',
-                'notes' => 'Rejected: ' . $request->rejection_reason,
-                'processed_at' => now(),
+                'metadata' => array_merge($payment->metadata ?? [], [
+                    'rejection_reason' => $request->rejection_reason,
+                    'rejected_by' => auth()->id(),
+                    'processed_at' => now()->toIso8601String(),
+                    'notes' => 'Rejected: ' . $request->rejection_reason,
+                ]),
             ]);
 
-            // If payment has a subscription, mark it as cancelled
+            // If payment has a pending subscription, mark it as cancelled
             if ($payment->subscription_id) {
                 $subscription = $payment->subscription;
-                if ($subscription->status === 'pending') {
+                if ($subscription && $subscription->status === 'pending') {
                     $subscription->update(['status' => 'cancelled']);
                 }
             }
 
             \DB::commit();
+            DashboardController::clearCache();
 
             // Log action
             \App\Models\SuperAdminAuditLog::logAction(
                 'payment.reject',
-                auth()->id(),
+                $payment->salon_id,
                 \App\Models\SaasPayment::class,
                 $payment->id,
                 ['reason' => $request->rejection_reason, 'salon_id' => $payment->salon_id]
@@ -237,24 +246,37 @@ class PaymentController extends Controller
                 'salon_id' => $payment->salon_id,
                 'subscription_id' => $payment->subscription_id,
                 'amount' => -$request->refund_amount,
+                'currency' => $payment->currency ?? system_currency(),
                 'payment_method' => $payment->payment_method,
+                'transaction_id' => 'REFUND-' . strtoupper(uniqid()),
                 'status' => 'completed',
-                'type' => 'refund',
-                'notes' => 'Refund for payment #' . $payment->id . ': ' . $request->refund_reason,
-                'processed_at' => now(),
+                'paid_at' => now(),
+                'metadata' => [
+                    'type' => 'refund',
+                    'parent_payment_id' => $payment->id,
+                    'refund_reason' => $request->refund_reason,
+                    'refunded_by' => auth()->id(),
+                    'notes' => 'Refund for payment #' . $payment->id . ': ' . $request->refund_reason,
+                ],
             ]);
 
-            // Update original payment
+            // Record refund note inside original payment metadata
+            $existingMeta = $payment->metadata ?? [];
+            $existingNotes = $existingMeta['notes'] ?? '';
             $payment->update([
-                'notes' => ($payment->notes ?? '') . "\nRefunded: $" . $request->refund_amount . ' on ' . now()->format('Y-m-d'),
+                'metadata' => array_merge($existingMeta, [
+                    'refunded_amount' => ($existingMeta['refunded_amount'] ?? 0) + (float) $request->refund_amount,
+                    'notes' => trim($existingNotes . "\nRefunded: " . $request->refund_amount . ' on ' . now()->format('Y-m-d')),
+                ]),
             ]);
 
             \DB::commit();
+            DashboardController::clearCache();
 
             // Log action
             \App\Models\SuperAdminAuditLog::logAction(
                 'payment.refund',
-                auth()->id(),
+                $payment->salon_id,
                 \App\Models\SaasPayment::class,
                 $payment->id,
                 [

@@ -220,12 +220,12 @@ class Salon extends Model
     }
 
     /**
-     * Check if salon is active (has active subscription and is not suspended)
+     * Check if salon is active (has active subscription or active trial and is not suspended).
      */
     public function isActive(): bool
     {
         $subscription = $this->activeSubscription;
-        return $this->is_active && ($subscription ? $subscription->isActive() : false);
+        return (bool) ($this->is_active && (($subscription && $subscription->isActive()) || $this->isOnTrial()));
     }
 
     public function currentSubscription()
@@ -280,23 +280,42 @@ class Salon extends Model
     }
 
     /**
+     * Resolve effective trial end timestamp from active subscription or salon record.
+     */
+    public function effectiveTrialEndsAt(): ?\Carbon\Carbon
+    {
+        $subscription = $this->activeSubscription;
+        if ($subscription && $subscription->trial_ends_at) {
+            return $subscription->trial_ends_at;
+        }
+
+        return $this->trial_ends_at;
+    }
+
+    /**
      * Check if salon is on trial
      */
     public function isOnTrial(): bool
     {
-        return $this->trial_ends_at && $this->trial_ends_at->isFuture() && !$this->currentSubscription();
+        $subscription = $this->activeSubscription;
+        if ($subscription) {
+            return (bool) ($subscription->trial_ends_at && $subscription->trial_ends_at->isFuture() && $subscription->isActive());
+        }
+
+        return (bool) ($this->trial_ends_at && $this->trial_ends_at->isFuture());
     }
 
     /**
-     * Get days left in trial
+     * Get whole calendar days left in trial
      */
     public function trialDaysLeft(): ?int
     {
-        if (!$this->isOnTrial()) {
+        $trialEndsAt = $this->effectiveTrialEndsAt();
+        if (!$trialEndsAt || !$trialEndsAt->isFuture()) {
             return null;
         }
 
-        return (int) Carbon::now()->diffInDays($this->trial_ends_at, false);
+        return (int) now()->startOfDay()->diffInDays($trialEndsAt->copy()->startOfDay(), false);
     }
 
     /**

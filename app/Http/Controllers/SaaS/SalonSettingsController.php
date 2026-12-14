@@ -55,10 +55,8 @@ class SalonSettingsController extends Controller
 
             $this->performSalonUpdate($request, $salon);
 
-            // Automatically clear cache after saving settings
-            \Artisan::call('cache:clear');
-            \Artisan::call('config:clear');
-            \Artisan::call('view:clear');
+            // Clear only this salon's settings cache (do not flush global platform caches)
+            $this->settingsService->clearCache(null, $salon->id);
 
             return redirect()->route('admin.salon-settings.index')->with('success', 'Salon settings updated and cache cleared successfully.');
         } catch (\Exception $e) {
@@ -69,11 +67,12 @@ class SalonSettingsController extends Controller
 
     public function clearCache()
     {
-        \Artisan::call('cache:clear');
-        \Artisan::call('config:clear');
-        \Artisan::call('view:clear');
+        $salon = auth()->user()->salon;
+        if ($salon) {
+            $this->settingsService->clearCache(null, $salon->id);
+        }
 
-        return back()->with('success', 'System cache cleared successfully.');
+        return back()->with('success', 'Salon settings cache cleared successfully.');
     }
 
     // Mail Settings Methods

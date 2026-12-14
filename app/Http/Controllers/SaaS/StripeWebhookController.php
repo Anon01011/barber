@@ -90,30 +90,81 @@ class StripeWebhookController extends Controller
     {
         Log::info('Payment succeeded', ['payment_intent' => $paymentIntent->id]);
 
-        // Update payment record
-        $payment = SaasPayment::where('transaction_id', $paymentIntent->id)->first();
+        \Illuminate\Support\Facades\DB::transaction(function () use ($paymentIntent) {
+            $payment = SaasPayment::where('transaction_id', $paymentIntent->id)
+                ->lockForUpdate()
+                ->first();
 
-        if ($payment) {
-            $payment->update([
-                'status' => 'completed',
-                'paid_at' => now(),
-            ]);
+            if ($payment && $payment->status === 'completed') {
+                return; // Idempotent replay protection
+            }
 
-            // Activate subscription if it exists
-            if ($payment->subscription) {
-                $payment->subscription->update(['status' => 'active']);
+            $salonId = (int) ($paymentIntent->metadata->salon_id ?? ($payment->salon_id ?? 0));
+            $planId = (int) ($paymentIntent->metadata->plan_id ?? ($payment->metadata['plan_id'] ?? 0));
+            $amountReceived = ((int) ($paymentIntent->amount_received ?? $paymentIntent->amount ?? 0)) / 100;
 
-                // Update salon status and current subscription ID
-                $payment->salon->update([
-                    'subscription_id' => $payment->subscription_id,
-                    'subscription_status' => 'active',
-                    'is_active' => true
+            if (!$payment && $salonId && $planId) {
+                $salon = \App\Models\Salon::find($salonId);
+                $plan = \App\Models\Plan::find($planId);
+
+                if ($salon && $plan && ($amountReceived + 0.01) >= (float) $plan->price) {
+                    $currentSub = $salon->subscription;
+                    $sub = $currentSub ? $currentSub->upgradeTo($plan) : Subscription::create([
+                        'salon_id' => $salon->id,
+                        'plan_id' => $plan->id,
+                        'starts_at' => now(),
+                        'ends_at' => now()->addDays((int) $plan->duration_in_days),
+                        'status' => 'active',
+                    ]);
+
+                    \App\Services\SalonRoleSeederService::seedDefaultRoles($salon->id, $plan);
+
+                    $salon->update([
+                        'subscription_id' => $sub->id,
+                        'subscription_status' => 'active',
+                        'is_active' => true,
+                    ]);
+
+                    SaasPayment::create([
+                        'salon_id' => $salon->id,
+                        'subscription_id' => $sub->id,
+                        'amount' => $amountReceived > 0 ? $amountReceived : $plan->price,
+                        'currency' => strtoupper($paymentIntent->currency ?? system_currency()),
+                        'payment_method' => 'stripe',
+                        'transaction_id' => $paymentIntent->id,
+                        'status' => 'completed',
+                        'paid_at' => now(),
+                        'metadata' => ['salon_id' => $salon->id, 'plan_id' => $plan->id],
+                    ]);
+                }
+
+                return;
+            }
+
+            if ($payment) {
+                $payment->update([
+                    'status' => 'completed',
+                    'paid_at' => now(),
                 ]);
 
-                // Sync permissions for the plan
-                \App\Services\SalonRoleSeederService::seedDefaultRoles($payment->salon_id, $payment->subscription->plan);
+                if ($payment->subscription) {
+                    $payment->subscription->update(['status' => 'active']);
+                    if ($payment->salon && $payment->subscription->plan) {
+                        \App\Services\SalonRoleSeederService::seedDefaultRoles($payment->salon_id, $payment->subscription->plan);
+                    }
+                }
+
+                if ($payment->salon) {
+                    $payment->salon->update([
+                        'subscription_id' => $payment->subscription_id ?? $payment->salon->subscription_id,
+                        'subscription_status' => 'active',
+                        'is_active' => true,
+                    ]);
+                }
             }
-        }
+        });
+
+        \App\Http\Controllers\SuperAdmin\DashboardController::clearCache();
     }
 
     /**
@@ -130,6 +181,7 @@ class StripeWebhookController extends Controller
             $payment->update([
                 'status' => 'failed',
             ]);
+            \App\Http\Controllers\SuperAdmin\DashboardController::clearCache();
         }
     }
 
@@ -174,6 +226,7 @@ class StripeWebhookController extends Controller
                 'status' => $subscription->status,
                 'stripe_status' => $status,
             ]);
+            \App\Http\Controllers\SuperAdmin\DashboardController::clearCache();
         } else {
             Log::warning('Could not find subscription for Stripe update', [
                 'stripe_subscription_id' => $stripeSubscription->id,
@@ -209,7 +262,14 @@ class StripeWebhookController extends Controller
                 'cancelled_at' => now(),
             ]);
 
+            if ($subscription->salon) {
+                $subscription->salon->update([
+                    'subscription_status' => 'cancelled',
+                ]);
+            }
+
             Log::info('Local subscription cancelled via webhook', ['id' => $subscription->id]);
+            \App\Http\Controllers\SuperAdmin\DashboardController::clearCache();
         } else {
             Log::warning('Could not find subscription for Stripe deletion', [
                 'stripe_subscription_id' => $stripeSubscription->id,

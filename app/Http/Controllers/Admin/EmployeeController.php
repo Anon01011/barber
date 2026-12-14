@@ -11,19 +11,43 @@ use Illuminate\Validation\Rule;
 
 class EmployeeController extends Controller
 {
+    public function __construct()
+    {
+        $this->middleware(['auth', 'verified']);
+        $this->middleware('role_or_permission:super_admin|salon_admin|staff.manage');
+    }
+
     public function index()
     {
-        $employees = Employee::where('salon_id', auth()->user()->salon_id)->with('salon', 'user', 'services')->paginate(10);
+        $salonId = app()->bound('current_salon') && app('current_salon')
+            ? app('current_salon')->id
+            : auth()->user()->salon_id;
+
+        if (!$salonId && auth()->user()->isSuperAdmin()) {
+            return redirect()->route('admin.salons.index')
+                ->with('info', 'Select and impersonate a salon workspace to manage its employees.');
+        }
+
+        $employees = Employee::where('salon_id', $salonId)->with('salon', 'user', 'services')->paginate(10);
         $roles = \Spatie\Permission\Models\Role::where('name', '!=', 'super_admin')->get();
-        $services = \App\Models\Service::where('salon_id', auth()->user()->salon_id)->get();
+        $services = \App\Models\Service::where('salon_id', $salonId)->get();
         return view('admin.employees.index', compact('employees', 'roles', 'services'));
     }
 
     public function create()
     {
+        $salonId = app()->bound('current_salon') && app('current_salon')
+            ? app('current_salon')->id
+            : auth()->user()->salon_id;
+
+        if (!$salonId && auth()->user()->isSuperAdmin()) {
+            return redirect()->route('admin.salons.index')
+                ->with('info', 'Select and impersonate a salon workspace to create employees.');
+        }
+
         $salons = Salon::all();
         $roles = \Spatie\Permission\Models\Role::where('name', '!=', 'super_admin')->get();
-        $services = \App\Models\Service::where('salon_id', auth()->user()->salon_id)->get();
+        $services = \App\Models\Service::where('salon_id', $salonId)->get();
         return view('admin.employees.create', compact('salons', 'roles', 'services'));
     }
 

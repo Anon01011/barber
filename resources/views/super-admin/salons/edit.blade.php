@@ -252,11 +252,53 @@
                                 @error('plan_id') <div class="text-danger small mt-1">{{ $message }}</div> @enderror
                             </div>
 
-                            <div class="mb-4">
+                            @php
+                                $effectiveTrialEndsAt = $salon->effectiveTrialEndsAt();
+                                $activeSub = $salon->activeSubscription;
+                                $currentEndDate = $activeSub?->ends_at;
+                            @endphp
+                            <div class="mb-3">
                                 <label for="trial_ends_at" class="form-label fw-medium text-dark">Trial Ends On</label>
-                                <input type="date" class="form-control" id="trial_ends_at" name="trial_ends_at"
-                                    value="{{ old('trial_ends_at', $salon->trial_ends_at ? $salon->trial_ends_at->format('Y-m-d') : '') }}">
+                                <input type="date" class="form-control @error('trial_ends_at') is-invalid @enderror" id="trial_ends_at" name="trial_ends_at"
+                                    value="{{ old('trial_ends_at', $effectiveTrialEndsAt ? $effectiveTrialEndsAt->format('Y-m-d') : '') }}">
+                                @error('trial_ends_at') <div class="text-danger small mt-1">{{ $message }}</div> @enderror
+                                <div class="form-text">Syncs both salon and subscription trial end dates.</div>
                             </div>
+
+                            <div class="mb-4">
+                                <label for="subscription_ends_at" class="form-label fw-medium text-dark">Plan / Subscription Ends On</label>
+                                <input type="date" class="form-control @error('subscription_ends_at') is-invalid @enderror" id="subscription_ends_at" name="subscription_ends_at"
+                                    value="{{ old('subscription_ends_at', $currentEndDate ? $currentEndDate->format('Y-m-d') : '') }}">
+                                @error('subscription_ends_at') <div class="text-danger small mt-1">{{ $message }}</div> @enderror
+                                <div class="form-text">Optional custom expiry date for the assigned plan.</div>
+                            </div>
+
+                            @if($activeSub || $effectiveTrialEndsAt)
+                                <div class="p-3 mb-4 rounded bg-light border small">
+                                    <div class="fw-semibold text-dark mb-1">Current Access Window</div>
+                                    @if($activeSub && $activeSub->plan)
+                                        <div class="text-muted">Plan: <strong class="text-dark">{{ $activeSub->plan->name }}</strong></div>
+                                    @endif
+                                    @if($currentEndDate)
+                                        @php
+                                            $subDaysLeft = $activeSub->daysUntilExpiration();
+                                        @endphp
+                                        <div class="text-muted">
+                                            Plan Ends: <strong class="text-dark">{{ $currentEndDate->format('M d, Y') }}</strong>
+                                            ({{ $subDaysLeft > 0 ? $subDaysLeft . 'd remaining' : ($subDaysLeft === 0 ? 'Expires today' : 'Expired') }})
+                                        </div>
+                                    @endif
+                                    @if($effectiveTrialEndsAt)
+                                        @php
+                                            $tDaysLeft = (int) now()->startOfDay()->diffInDays($effectiveTrialEndsAt->copy()->startOfDay(), false);
+                                        @endphp
+                                        <div class="text-muted">
+                                            Trial Ends: <strong class="text-dark">{{ $effectiveTrialEndsAt->format('M d, Y') }}</strong>
+                                            ({{ $tDaysLeft > 0 ? $tDaysLeft . 'd remaining' : ($tDaysLeft === 0 ? 'Expires today' : 'Ended') }})
+                                        </div>
+                                    @endif
+                                </div>
+                            @endif
 
                             <hr class="my-4">
 
@@ -308,6 +350,22 @@
                 }).then((result) => {
                     if (result.isConfirmed) {
                         document.getElementById('deactivateForm').submit();
+                    }
+                });
+            }
+
+            // Clear stale subscription end date when switching plans unless manually edited
+            const planSelect = document.getElementById('plan_id');
+            const subEndsInput = document.getElementById('subscription_ends_at');
+            if (planSelect && subEndsInput) {
+                const initialPlanId = planSelect.value;
+                let subEndsManuallyEdited = false;
+                subEndsInput.addEventListener('input', function () {
+                    subEndsManuallyEdited = true;
+                });
+                planSelect.addEventListener('change', function () {
+                    if (!subEndsManuallyEdited && planSelect.value !== initialPlanId) {
+                        subEndsInput.value = '';
                     }
                 });
             }

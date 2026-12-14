@@ -78,6 +78,7 @@ class SubscriptionController extends Controller
                         'proration' => $proration,
                     ],
                 ]);
+                \App\Http\Controllers\SuperAdmin\DashboardController::clearCache();
 
                 // Send Email to Admin
                 try {
@@ -137,6 +138,7 @@ class SubscriptionController extends Controller
                         'plan_id' => $subscription->plan_id,
                     ],
                 ]);
+                \App\Http\Controllers\SuperAdmin\DashboardController::clearCache();
 
                 // Send Email to Admin
                 try {
@@ -198,6 +200,7 @@ class SubscriptionController extends Controller
             $salon->update([
                 'subscription_status' => 'cancelled'
             ]);
+            \App\Http\Controllers\SuperAdmin\DashboardController::clearCache();
 
             // Log cancellation reason if provided
             if ($request->reason) {

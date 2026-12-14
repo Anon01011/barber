@@ -17,15 +17,17 @@ class ReportController extends Controller
      */
     public function index()
     {
-        // Executive Summary Data
-        $totalRevenue = SaasPayment::where('status', 'completed')->sum('amount');
+        // Executive Summary Data (consistent gross collected revenue across reports)
+        $totalRevenue = SaasPayment::where('status', 'completed')->where('amount', '>', 0)->sum('amount');
 
         $thisMonthRevenue = SaasPayment::where('status', 'completed')
-            ->whereBetween('created_at', [now()->startOfMonth(), now()->endOfMonth()])
+            ->where('amount', '>', 0)
+            ->whereRaw('COALESCE(paid_at, created_at) BETWEEN ? AND ?', [now()->startOfMonth(), now()->endOfMonth()])
             ->sum('amount');
 
         $lastMonthRevenue = SaasPayment::where('status', 'completed')
-            ->whereBetween('created_at', [now()->subMonth()->startOfMonth(), now()->subMonth()->endOfMonth()])
+            ->where('amount', '>', 0)
+            ->whereRaw('COALESCE(paid_at, created_at) BETWEEN ? AND ?', [now()->subMonthNoOverflow()->startOfMonth(), now()->subMonthNoOverflow()->endOfMonth()])
             ->sum('amount');
 
         // Calculate growth
@@ -260,7 +262,7 @@ class ReportController extends Controller
                     $payment->payment_method ?? 'N/A',
                     $payment->transaction_id ?? 'N/A',
                     $payment->status,
-                    $payment->notes ?? ''
+                    $payment->metadata['notes'] ?? ($payment->metadata['refund_reason'] ?? '')
                 ]);
             }
 

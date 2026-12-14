@@ -89,10 +89,7 @@ class RestrictPlatformAdminWrites
                 ], 403);
             }
 
-            return redirect()->back()->with(
-                'error',
-                'Platform administrators cannot perform write actions directly on a salon. Please use the Impersonate button to act as the salon owner.'
-            );
+            abort(403, 'Platform administrators cannot perform write actions directly on a salon. Please use the Impersonate button to act as the salon owner.');
         }
 
         return $next($request);

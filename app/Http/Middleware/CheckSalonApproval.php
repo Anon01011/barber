@@ -25,11 +25,12 @@ class CheckSalonApproval
 
                 // Check if subscription exists and is pending approval
                 if ($subscription && $subscription->status === 'pending') {
-                    // Allow logout and payment routes
+                    // Allow logout, payment routes, and online checkout subscription routes
                     if (
                         $request->routeIs('logout') ||
                         $request->routeIs('saas.payment.*') ||
-                        $request->routeIs('admin.saas.payment.*')
+                        $request->routeIs('admin.saas.payment.*') ||
+                        ($subscription->payment_method === 'online' && $request->routeIs('admin.saas.subscription.*'))
                     ) {
                         return $next($request);
                     }

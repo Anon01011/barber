@@ -101,7 +101,7 @@ class Subscription extends Model
     }
 
     /**
-     * Get days until subscription expiration
+     * Get whole calendar days until subscription expiration.
      */
     public function daysUntilExpiration(): ?int
     {
@@ -109,11 +109,7 @@ class Subscription extends Model
             return null; // No end date
         }
 
-        if ($this->ends_at->isPast()) {
-            return 0; // Already expired
-        }
-
-        return (int) now()->diffInDays($this->ends_at, false);
+        return (int) now()->startOfDay()->diffInDays($this->ends_at->copy()->startOfDay(), false);
     }
 
     /**

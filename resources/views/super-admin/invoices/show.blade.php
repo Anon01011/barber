@@ -14,21 +14,27 @@
 
     <div class="card shadow mb-4">
         <div class="card-body">
+            @php
+                $settingsSvc = app(\App\Services\SettingsService::class);
+                $platformName = $settingsSvc->get('app_name', config('app.name', 'Salon CMS'));
+                $platformEmail = $settingsSvc->get('contact_email', config('mail.from.address', ''));
+                $platformPhone = $settingsSvc->get('contact_phone', '');
+                $platformAddress = $settingsSvc->get('contact_address', '');
+            @endphp
             <div class="row mb-4">
                 <div class="col-sm-6">
                     <h5 class="mb-3">From:</h5>
-                    <h3 class="text-dark mb-1">Salon CMS</h3>
-                    <div>123 Admin Street</div>
-                    <div>New York, NY 10001</div>
-                    <div>Email: support@saloncms.com</div>
-                    <div>Phone: +1 (555) 123-4567</div>
+                    <h3 class="text-dark mb-1">{{ $platformName }}</h3>
+                    @if($platformAddress)<div>{{ $platformAddress }}</div>@endif
+                    @if($platformEmail)<div>Email: {{ $platformEmail }}</div>@endif
+                    @if($platformPhone)<div>Phone: {{ $platformPhone }}</div>@endif
                 </div>
                 <div class="col-sm-6 text-sm-end">
                     <h5 class="mb-3">To:</h5>
-                    <h3 class="text-dark mb-1">{{ $payment->salon->name }}</h3>
-                    <div>{{ $payment->salon->address }}</div>
-                    <div>Email: {{ $payment->salon->email }}</div>
-                    <div>Phone: {{ $payment->salon->phone }}</div>
+                    <h3 class="text-dark mb-1">{{ $payment->salon->name ?? 'Deleted Salon' }}</h3>
+                    @if($payment->salon?->address)<div>{{ $payment->salon->address }}</div>@endif
+                    <div>Email: {{ $payment->salon->email ?? 'N/A' }}</div>
+                    <div>Phone: {{ $payment->salon->phone ?? 'N/A' }}</div>
                 </div>
             </div>
 
@@ -47,8 +53,8 @@
                     <tbody>
                         <tr>
                             <td class="center">1</td>
-                            <td class="strong">{{ $payment->subscription->plan->name }} Subscription</td>
-                            <td class="left">Subscription for {{ $payment->subscription->plan->duration_in_days }} days</td>
+                            <td class="strong">{{ $payment->subscription?->plan?->name ?? 'Platform Subscription' }}</td>
+                            <td class="left">Subscription for {{ $payment->subscription?->plan?->duration_in_days ?? 30 }} days</td>
                             <td class="right">{{ $payment->currency }} {{ number_format($payment->amount, 2) }}</td>
                             <td class="center">1</td>
                             <td class="right">{{ $payment->currency }} {{ number_format($payment->amount, 2) }}</td>

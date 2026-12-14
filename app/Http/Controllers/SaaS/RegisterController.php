@@ -149,7 +149,7 @@ class RegisterController extends Controller
             // Bind newly created salon to app container for subsequent model creations
             app()->instance('current_salon', $salon);
 
-            \Illuminate\Support\Facades\Log::info('Salon object after creation:', $salon->toArray());
+            \Illuminate\Support\Facades\Log::info('Salon created during registration', ['salon_id' => $salon->id, 'slug' => $salon->slug]);
 
             // Sync localization settings to the settings table
             $settingsService = app(\App\Services\SettingsService::class);
@@ -179,9 +179,10 @@ class RegisterController extends Controller
             $currencySymbol = $currencySymbols[$request->currency] ?? '$';
             $settingsService->set('currency_symbol', $currencySymbol, $salon->id);
 
-            \Illuminate\Support\Facades\Log::info('Salon created and settings synced', [
+            \Illuminate\Support\Facades\Log::info('Salon localization settings synced', [
                 'salon_id' => $salon->id,
-                'settings' => \App\Models\Setting::where('salon_id', $salon->id)->get()->toArray()
+                'timezone' => $request->timezone,
+                'currency' => $request->currency,
             ]);
 
             // 2. Create Owner User
@@ -336,6 +337,7 @@ class RegisterController extends Controller
             $salon->save();
 
             DB::commit();
+            \App\Http\Controllers\SuperAdmin\DashboardController::clearCache();
             \Illuminate\Support\Facades\Log::info('Transaction committed');
 
             // Login the user with "remember" set to true for persistence
@@ -366,8 +368,9 @@ class RegisterController extends Controller
                 return redirect()->route('saas.pending-approval')
                     ->with('success', 'Registration successful! Your account is pending approval.');
             } else {
-                // For online payment, redirect to payment gateway
-                return redirect()->route('saas.payment', ['salon_id' => $salon->id]);
+                // Redirect to tenant subscription management page so the owner can complete online payment
+                return redirect()->route('admin.saas.subscription.index', ['salon_slug' => $salon->slug])
+                    ->with('info', 'Your salon account was created. Please complete your subscription payment to activate access.');
             }
 
         } catch (\Exception $e) {

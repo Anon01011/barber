@@ -184,7 +184,11 @@ class SystemHealthService
                 fclose($fp);
 
                 $lines = explode("\n", $buffer);
-                $recentLines = array_slice(array_reverse(array_filter(array_map('trim', $lines))), 0, 30);
+                $rawEntries = array_slice(array_reverse(array_filter(array_map('trim', $lines))), 0, 30);
+                $recentLines = array_map(function (string $entry): string {
+                    $sanitized = preg_replace('/(["\']?(?:password|secret|token|api_key|authorization|cookie|stripe_secret_key|paypal_secret|mail_password|twilio_token)["\']?\s*[:=]\s*)(?:"[^"]*"|\'[^\']*\'|\S+)/i', '$1[REDACTED]', $entry);
+                    return preg_replace('/(Bearer\s+)[A-Za-z0-9\-._~+\/]+=*/i', '$1[REDACTED]', $sanitized ?? $entry) ?? $entry;
+                }, $rawEntries);
 
                 foreach ($lines as $line) {
                     if (stripos($line, '.ERROR:') !== false || stripos($line, '.CRITICAL:') !== false || stripos($line, '.EMERGENCY:') !== false) {

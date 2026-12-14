@@ -238,9 +238,9 @@ class DatabaseFailoverService
             'size_mb' => $fileSizeMb,
         ]);
 
-        $replicaDb = config('database.connections.' . self::REPLICA_CONN . '.database');
-        if (!$replicaDb) {
-            throw new \RuntimeException('mysql_replica connection not configured in database.php.');
+        $replicaDb = (string) config('database.connections.' . self::REPLICA_CONN . '.database');
+        if (!$replicaDb || !preg_match('/^[A-Za-z0-9_]+$/', $replicaDb)) {
+            throw new \RuntimeException('mysql_replica connection database not configured or invalid identifier.');
         }
 
         // Ensure replica DB exists
@@ -250,31 +250,78 @@ class DatabaseFailoverService
             // May already exist — ignore
         }
 
-        // Execute the snapshot SQL in chunks
-        $sql = file_get_contents($snapshotPath);
-        $statements = array_filter(array_map('trim', explode(";\n", $sql)));
+        // Stream and execute SQL statements safely without splitting inside quoted string literals
         $executed = 0;
         $errors = 0;
 
         DB::connection(self::REPLICA_CONN)->statement('SET FOREIGN_KEY_CHECKS=0');
         DB::connection(self::REPLICA_CONN)->statement('SET SQL_MODE=""');
 
-        foreach ($statements as $stmt) {
-            if (empty($stmt) || str_starts_with($stmt, '--')) continue;
-            try {
-                DB::connection(self::REPLICA_CONN)->unprepared($stmt . ';');
-                $executed++;
-            } catch (\Exception $e) {
-                $errors++;
-                Log::warning('[FailoverService] Replica sync stmt error: ' . $e->getMessage());
-            }
+        $handle = fopen($snapshotPath, 'r');
+        if (!$handle) {
+            throw new \RuntimeException('Unable to open snapshot file for replica sync.');
         }
 
-        DB::connection(self::REPLICA_CONN)->statement('SET FOREIGN_KEY_CHECKS=1');
+        try {
+            $buffer = '';
+            $inSingleQuote = false;
+            while (($line = fgets($handle)) !== false) {
+                $trimmedLine = trim($line);
+                if (!$inSingleQuote && ($trimmedLine === '' || str_starts_with($trimmedLine, '--'))) {
+                    continue;
+                }
 
-        // Stamp sync time
-        Cache::put(self::KEY_REPLICA_SYNCED, now()->toIso8601String(), 86400 * 7);
-        Cache::put('last_run:db-sync-replica', now()->toIso8601String(), 7200);
+                $buffer .= $line;
+                $len = strlen($line);
+                for ($i = 0; $i < $len; $i++) {
+                    $ch = $line[$i];
+                    if ($inSingleQuote) {
+                        if ($ch === '\\') {
+                            $i++; // skip escaped char
+                        } elseif ($ch === "'") {
+                            if ($i + 1 < $len && $line[$i + 1] === "'") {
+                                $i++; // skip SQL doubled quote ''
+                            } else {
+                                $inSingleQuote = false;
+                            }
+                        }
+                    } elseif ($ch === "'") {
+                        $inSingleQuote = true;
+                    }
+                }
+
+                if (!$inSingleQuote && str_ends_with(rtrim($buffer), ';')) {
+                    $stmt = trim($buffer);
+                    $buffer = '';
+                    try {
+                        DB::connection(self::REPLICA_CONN)->unprepared($stmt);
+                        $executed++;
+                    } catch (\Exception $e) {
+                        $errors++;
+                        Log::warning('[FailoverService] Replica sync stmt error: ' . $e->getMessage());
+                    }
+                }
+            }
+
+            if (trim($buffer) !== '') {
+                try {
+                    DB::connection(self::REPLICA_CONN)->unprepared(trim($buffer));
+                    $executed++;
+                } catch (\Exception $e) {
+                    $errors++;
+                    Log::warning('[FailoverService] Replica sync trailing stmt error: ' . $e->getMessage());
+                }
+            }
+        } finally {
+            fclose($handle);
+            DB::connection(self::REPLICA_CONN)->statement('SET FOREIGN_KEY_CHECKS=1');
+        }
+
+        if ($errors === 0) {
+            // Stamp sync time only on clean sync
+            Cache::put(self::KEY_REPLICA_SYNCED, now()->toIso8601String(), 86400 * 7);
+            Cache::put('last_run:db-sync-replica', now()->toIso8601String(), 7200);
+        }
 
         Log::info('[FailoverService] ✅ Replica sync complete', [
             'statements_executed' => $executed,

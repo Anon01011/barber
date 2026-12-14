@@ -65,11 +65,19 @@ class StripeService
         try {
             $paymentIntent = PaymentIntent::retrieve($paymentIntentId);
             
+            $metadata = [];
+            if (isset($paymentIntent->metadata)) {
+                $metadata = is_array($paymentIntent->metadata)
+                    ? $paymentIntent->metadata
+                    : (method_exists($paymentIntent->metadata, 'toArray') ? $paymentIntent->metadata->toArray() : (array) $paymentIntent->metadata);
+            }
+
             return [
                 'id' => $paymentIntent->id,
                 'status' => $paymentIntent->status,
                 'amount_received' => $paymentIntent->amount_received / 100, // Convert from cents
                 'currency' => $paymentIntent->currency,
+                'metadata' => $metadata,
             ];
         } catch (\Stripe\Exception\ApiErrorException $e) {
             throw new Exception('Stripe API Error: ' . $e->getMessage());
